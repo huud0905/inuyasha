@@ -186,7 +186,7 @@ local function drawCopy(d)
     d:drawSegment(cc.p(-10, 4), cc.p(-10, -10), 1.0, line)
 end
 
-function RoleInforLayer:ctor(alterInforCallBack, viewPlayerId)
+function RoleInforLayer:ctor(alterInforCallBack, viewPlayerId, openFights)
     self.mAlterCallBack = alterInforCallBack
     self.mProfile = nil
     local myId = tostring((NetworkResData:getPlayerInfo() or {}).PlayerId or "")
@@ -195,7 +195,16 @@ function RoleInforLayer:ctor(alterInforCallBack, viewPlayerId)
     
     self:createShowcase()
     self:createTabs()
-    self:showTab(1)
+    local first = 1
+    if openFights then
+        for idx, def in ipairs(self.mTabDefs or {}) do
+            if def[2] == "buildFightTab" then
+                first = idx
+                break
+            end
+        end
+    end
+    self:showTab(first)
 
     HttpRequest("Profile", self.mViewId and "GetPlayer" or "GetInfo", self.mViewId and {self.mViewId} or {}, function(ret)
         if tolua.isnull(self) then return end
@@ -996,12 +1005,12 @@ function RoleInforLayer:buildFightTab(node)
 
         for _, f in ipairs(fights) do
             local itemLayout = ccui.Layout:create()
-            itemLayout:setContentSize(cc.size(420, 64))
+            itemLayout:setContentSize(cc.size(420, 116))
 
-            local bg = newCard(itemLayout, 210, 32, 416, 60)
+            local bg = newCard(itemLayout, 210, 58, 416, 112)
 
             local isWin = tonumber(f.Win) == 1
-            local resLabel = newText(itemLayout, isWin and TR("THẮNG") or TR("THUA"), 16, 32, 20, isWin and cc.c3b(144, 255, 176) or cc.c3b(255, 144, 144), true)
+            local resLabel = newText(itemLayout, isWin and TR("THẮNG") or TR("THUA"), 16, 88, 20, isWin and cc.c3b(144, 255, 176) or cc.c3b(255, 144, 144), true)
             resLabel:setAnchorPoint(cc.p(0, 0.5))
 
             local modeStr = tostring(f.Mode or "")
@@ -1011,32 +1020,141 @@ function RoleInforLayer:buildFightTab(node)
             end
 
             local foeName = tostring(f.Foe or "")
-            local foeLabel = newText(itemLayout, foeName, 110, 43, 18, cc.c3b(240, 240, 250), false)
+            local foeLabel = newText(itemLayout, foeName, 110, 90, 18, cc.c3b(240, 240, 250), false)
             foeLabel:setAnchorPoint(cc.p(0, 0.5))
+            if type(fitLabelText) == "function" then
+                fitLabelText(foeLabel, foeName, 170)
+            end
 
-            local modeLabel = newText(itemLayout, modeStr, 110, 20, 14, cc.c3b(150, 200, 255), false)
+            local modeLabel = newText(itemLayout, modeStr, 110, 66, 14, cc.c3b(150, 200, 255), false)
             modeLabel:setAnchorPoint(cc.p(0, 0.5))
 
             local ts = tonumber(f.Ts) or nowTime
-            local diff = nowTime - ts
-            if diff < 0 then diff = 0 end
-            local timeStr = ""
-            if diff < 60 then
-                timeStr = TR("vừa xong")
-            elseif diff < 3600 then
-                timeStr = string.format(TR("%d phút"), math.floor(diff / 60))
-            elseif diff < 86400 then
-                timeStr = string.format(TR("%d giờ"), math.floor(diff / 3600))
+            local timeStr = os.date("!%d/%m/%Y %H:%M", ts + 7 * 3600)
+
+            local timeLabel = newText(itemLayout, timeStr, 402, 92, 14, cc.c3b(240, 240, 250), false)
+            timeLabel:setAnchorPoint(cc.p(1, 0.5))
+
+            if (tonumber(f.R) or 0) > 0 then
+                local numStr = string.format("{FFE08A}%d hiệp{FFFFFF}   Ta {90FFB0}%s{FFFFFF}   Địch {FF9090}%s", f.R, NumberToBigUnit(f.D or 0), NumberToBigUnit(f.E or 0))
+                local numLabel = ui.newLabel({
+                    text = numStr,
+                    size = 15,
+                    font = _FONT_DEFAULT,
+                    color = cc.c3b(255, 255, 255),
+                })
+                numLabel:setAnchorPoint(cc.p(0, 0.5))
+                numLabel:setPosition(cc.p(16, 28))
+                itemLayout:addChild(numLabel)
             else
-                timeStr = string.format(TR("%d ngày"), math.floor(diff / 86400))
+                local numLabel = newText(itemLayout, TR("Chưa có số liệu trận này"), 16, 28, 15, cc.c3b(150, 155, 180), false)
+                numLabel:setAnchorPoint(cc.p(0, 0.5))
             end
 
-            local timeLabel = newText(itemLayout, timeStr, 402, 32, 14, cc.c3b(240, 240, 250), false)
-            timeLabel:setAnchorPoint(cc.p(1, 0.5))
+            if tonumber(f.Rp) == 1 then
+                local btnReplay = ui.newButton({
+                    normalImage = "c_7.png",
+                    text = TR("Xem Lại"),
+                    fontSize = 26,
+                    position = cc.p(352, 62),
+                    clickAction = function()
+                        RoleInforLayer.playReplay(f.K, true)
+                    end,
+                })
+                btnReplay:setScale(0.62)
+                itemLayout:addChild(btnReplay)
+
+                local btnShare = ui.newButton({
+                    normalImage = "c_7.png",
+                    text = TR("Gửi Chat"),
+                    fontSize = 26,
+                    position = cc.p(352, 25),
+                    clickAction = function()
+                        self:shareFight(f)
+                    end,
+                })
+                btnShare:setScale(0.62)
+                itemLayout:addChild(btnShare)
+            end
 
             listView:pushBackCustomItem(itemLayout)
         end
     end
+end
+
+-- Diễn lại một trận từ dữ liệu máy chủ đã lưu. id là số trận trong lịch sử của mình, hoặc mã "TR..." lấy từ chat.
+function RoleInforLayer.playReplay(id, backToFights)
+    LoadingWait:begin()
+    HttpRequest("Profile", "GetReplay", {id}, function(ret)
+        LoadingWait:ends()
+        if not ret or ret.Status ~= 0 or not ret.Value or not ret.Value.FightInfo then
+            ui.showFlashView({
+                text = (ret and ret.Message) or TR("Trận này không còn lưu để xem lại")
+            })
+            return
+        end
+        local display0 = getBattleDisplayInfo(BattleType.eCheckBattle)
+        require("ComBattle.BattleEntry"):startBattle({
+            data = ret.Value.FightInfo,
+            skip = display0.skip,
+            tuoguan = display0.tuoguan,
+            skill = display0.skill,
+            mapId = ConfigFunc:getBattleNodeBgList(),
+            callback = function()
+                -- Bản exe/apk huỷ màn cũ khi vào trận nên ở đây phải dựng màn mới
+                local scene = require("Home.HomeScene").new()
+                game.replaceScene(scene, "CCtransitionCrossFade", 0.1)
+                if backToFights then
+                    scene:addChild(require("Home.RoleInforLayer").new(function()
+                        if not tolua.isnull(scene) then
+                            scene:refreshPage()
+                        end
+                    end, nil, true), 100) -- trên khung chat của sảnh
+                end
+            end
+        })
+    end)
+end
+
+-- Chia sẻ trận đấu lên kênh chat
+function RoleInforLayer:shareFight(f)
+    if NetworkResData:getPlayerInfo().IfDisableSendMsg then
+        ui.showFlashView({text = TR("你被禁止发送信息")})
+        return
+    end
+    local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eChat)
+    if not isOpen then
+        ui.showFlashView({text = retInfo.openMessage})
+        return
+    end
+    local ChatMng = ChatMng or require("Chat.ChatMng")
+    if not ChatMng:isConnected() then
+        ui.showFlashView({text = TR("网络未连接")})
+        return
+    end
+    local box
+    box = require("Common.MessageBoxLayer").new({
+        bgImage = "c_43.png",
+        title = "Gửi trận đấu",
+        content = "Gửi trận này lên kênh Thế Giới\nđể mọi người bấm vào xem?",
+        leftBtnTitle = TR("取消"),
+        rightBtnTitle = TR("确定"),
+        leftBtnCallback = function()
+            box:removeFromParent()
+        end,
+        rightBtnCallback = function()
+            box:removeFromParent()
+            HttpRequest("Profile", "ShareFight", {f.K}, function(ret)
+                if ret and ret.Status == 0 and ret.Value and ret.Value.Text then
+                    ChatMng:sendMessage(ChatMng.CHANNEL_TYPE_WORLD, ret.Value.Text)
+                    ui.showFlashView({text = "Đã gửi lên kênh Thế Giới"})
+                else
+                    ui.showFlashView({text = (ret and ret.Message) or "Chưa gửi được trận này"})
+                end
+            end)
+        end
+    })
+    display.getRunningScene():addChild(box, 1100)
 end
 
 -- Thẻ Danh Hiệu cũ, dùng tới hết 31/12/2026

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { nowTs, uuid4, loadCfg } from "./runtime_env.js";
 import { nextNumericEntityId } from "./seq_id.js";
+import { settleFight, stabilize } from "./fight_replay.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as rpc_pvp_social from "./rpc_pvp_social.js";
@@ -2996,6 +2997,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
       "pvp_inter",
       target
     );
+    stabilize(fightPayload, args);
     const isWin = fightPayload.IsWinFight === 1;
     const winInt = isWin ? 1 : 0;
 
@@ -3156,6 +3158,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
       "pvp_inter",
       target
     );
+    stabilize(fightPayload, args);
     const isWin = fightPayload.IsWinFight === 1;
     const winInt = isWin ? 1 : 0;
 
@@ -3382,6 +3385,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
       lf.serverWin = actualWinInt;
       lf.serverIsSucess = isSucess;
       settledWin = actualWinInt;
+      settleFight(conn, player_id, "pvp_inter", lf, actualWin);
       save_feature_state(conn, player_id, "pvp_inter", state);
     }
 

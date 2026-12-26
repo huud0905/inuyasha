@@ -5,6 +5,7 @@
 import crypto from "node:crypto";
 import { nowTs, uuid4 } from "./runtime_env.js";
 import * as apk_config_engine from "./apk_config_engine.js";
+import { settleFight, stabilize } from "./fight_replay.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
@@ -517,6 +518,7 @@ function settleArenaDaily(conn, now) {
 
 function _reconcile_pvp_last_fight(conn, player_id, state, ctx, finalWin) {
   const lf = state.lastFight;
+  settleFight(conn, player_id, "pvp", lf, finalWin === 1);
   const serverWin = _safe_int(lf.serverWin, 0);
   let av = {};
   let outRewards = undefined;
@@ -701,6 +703,7 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       "pvp",
       target_opp
     );
+    stabilize(fight_payload, data);
     const isWin = fight_payload.IsWinFight === 1;
     const winInt = isWin ? 1 : 0;
 

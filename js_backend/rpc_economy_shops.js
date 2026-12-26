@@ -29,6 +29,7 @@ import * as rpc_v600_features from "./rpc_v600_features.js";
 import { trustClaimedWin } from "./pve_win_check.js";
 import { kc2027On } from "./kc_2027.js";
 import { charge_sweep } from "./sweep_cost.js";
+import { FIGHT_HP, tuneBoss } from "./yeu_vuong.js";
 
 const emptyObject = () => ({});
 const ascending = (a, b) => a - b;
@@ -833,10 +834,13 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
         { modelId: 12010055, name: "Yêu Vương Cao Cấp", lv: 55, hp: 180000, gold: 6000 },
         { modelId: 12010054, name: "Xà Cốt Đại Yêu", lv: 75, hp: 450000, gold: 12000 },
     ];
+    // Sức boss tính theo đội hình hiện tại của chính người chơi
+    const tune = (modelId) => tuneBoss(buildTeamSideFighters(conn, player_id, ctx, false).fighters, modelId);
     const makeFreshBoss = (prevId = "boss_1", modelId = 12010050, seq = 1, isAdvanced = false) => {
         const tpl = BOSS_POOL.find((b) => b.modelId === Number(modelId))
             || (isAdvanced ? BOSS_POOL[1] : BOSS_POOL[0]);
         const nextId = `boss_${Math.max(1, seq)}`;
+        const hp = tune(tpl.modelId)?.hp || tpl.hp;
         return {
             Id: prevId && prevId !== "0" ? nextId : "boss_1",
             PlayerId: player_id,
@@ -844,8 +848,9 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
             BossModelId: tpl.modelId,
             Name: tpl.name,
             Lv: tpl.lv,
-            CurHP: tpl.hp,
-            TotalHP: tpl.hp,
+            CurHP: hp,
+            TotalHP: hp,
+            V: 2,
             AwayTime: now + 3600,
             CanHelpTime: 0,
             DropResource: { TypeId: 1112, ModelId: 0, Num: tpl.gold },
@@ -923,6 +928,16 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
         stateMutated = true;
     }
 
+    // Boss lưu từ trước luật này: đổi sang máu mới, giữ nguyên phần trăm đang còn.
+    // Trận mở trước lúc cập nhật thì vẫn tính theo máu cũ, không để người chơi mất lượt oan.
+    if (boss.V !== 2 && method !== "fight") {
+        const hp = tune(boss.BossModelId)?.hp || boss.TotalHP;
+        boss.CurHP = Math.max(1, Math.round(hp * Math.min(1, boss.CurHP / Math.max(1, boss.TotalHP))));
+        boss.TotalHP = hp;
+        boss.V = 2;
+        stateMutated = true;
+    }
+
     switch (method) {
         case "getbosslist":
             if (stateMutated) save_feature_state(conn, player_id, feature, state);
@@ -975,12 +990,36 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
                 info.AttackNum = 5;
                 stateMutated = true;
             }
-            if (stateMutated || reqId) save_feature_state(conn, player_id, feature, state);
+            const rawFull = _round32g_arg(data, 1, false);
+            const full = rawFull === true || rawFull === 1 || rawFull === "1" || String(rawFull).toLowerCase() === "true";
+            const t = tune(boss.BossModelId);
+            if (t && t.hp > boss.TotalHP * 1.15) {
+                // Đội hình mạnh lên sau khi boss xuất hiện
+                boss.CurHP = Math.max(1, Math.round(boss.CurHP * t.hp / boss.TotalHP));
+                boss.TotalHP = t.hp;
+                stateMutated = true;
+            }
+            boss.Full = full ? 1 : 0;
+            save_feature_state(conn, player_id, feature, state);
             const fightInfo = _round32g_fight_info(conn, player_id, ctx, boss.BossModelId, Math.max(1, boss.CurHP), false, true);
             // Tên trong trận bằng tên ở ngoài
             if (boss.Name && fightInfo.EnemyList[0]) {
                 fightInfo.EnemyList[0].NpcName = boss.Name;
             }
+            const foe = fightInfo.EnemyList[0];
+            if (t && foe) {
+                // Như Kho Báu: boss không chết trong trận, hết trận mới trừ sát thương vào máu ở màn ngoài
+                Object.assign(foe, { AP: t.ap, DEF: t.def, NAId: t.na, RAId: t.ra, HP: FIGHT_HP, MaxHP: FIGHT_HP, TotalHp: FIGHT_HP });
+            }
+            if (full) {
+                for (const h of fightInfo.FightObjs?.[0]?.Heros?.slice(0, 6) || []) {
+                    if (h && h.HeroModelId) {
+                        h.AP = Math.trunc(h.AP * 3);
+                        h.RP = Math.max(100, h.RP);
+                    }
+                }
+            }
+            globalThis.__INU_PVP_JUDGE__?.startDamage?.(String(player_id), "yv", fightInfo);
             return ok({ FightInfo: fightInfo });
         }
         case "friendhelp":
@@ -1045,10 +1084,8 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
                 return err("Boss đã bị tiêu diệt!");
             }
             const rawFull = _round32g_arg(data, 1, false);
-            const isFullFight = rawFull === true || rawFull === 1 || rawFull === "1" || String(rawFull).toLowerCase() === "true";
-            const rawResult = _round32g_arg(data, 2, null);
-            const hasBattleResult = rawResult !== null && rawResult !== undefined && rawResult !== "";
-            const battleWon = rawResult === true || rawResult === 1 || rawResult === "1" || String(rawResult).toLowerCase() === "true";
+            // Máy chủ nhớ loại trận đấu đã được mở
+            const isFullFight = boss.Full === 0 || boss.Full === 1 ? boss.Full === 1 : (rawFull === true || rawFull === 1 || rawFull === "1" || String(rawFull).toLowerCase() === "true");
             const clientDamage = Math.max(0, _round32g_int(_round32g_arg(data, 4, 0), 0));
 
             const cost = isFullFight ? 3 : 1;
@@ -1069,25 +1106,16 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
                 isFullFight ? 500000 : 200000,
                 Math.trunc(myFap * (isFullFight ? 100 : 40))
             );
-            let appliedHpDamage = 0;
-            let reportedDamage = 0;
-            if (hasBattleResult && battleWon && prevHp <= maxServerDamage) {
-                // Legitimate victory in ComBattle within sane damage bound -> kill Boss cleanly
-                appliedHpDamage = prevHp;
-                reportedDamage = Math.max(prevHp, Math.min(clientDamage || prevHp, maxServerDamage));
-                boss.CurHP = 0;
-            } else if (clientDamage > 0) {
-                appliedHpDamage = Math.min(
-                    hasBattleResult && !battleWon ? Math.max(0, prevHp - 1) : prevHp,
-                    Math.max(1, Math.min(clientDamage, maxServerDamage))
-                );
-                reportedDamage = Math.max(1, appliedHpDamage);
-                boss.CurHP = Math.max(hasBattleResult && !battleWon ? 1 : 0, prevHp - appliedHpDamage);
-            } else {
-                appliedHpDamage = Math.min(prevHp, Math.max(isFullFight ? 25000 : 10000, Math.trunc(myFap * (isFullFight ? 5 : 2))));
-                reportedDamage = Math.max(1, appliedHpDamage);
-                boss.CurHP = Math.max(0, prevHp - appliedHpDamage);
-            }
+            const started = boss.Full === 0 || boss.Full === 1 || boss.V !== 2;
+            delete boss.Full;
+            const judged = started ? globalThis.__INU_PVP_JUDGE__?.damage?.(String(player_id), "yv") : null;
+            // Sát thương cả trận trừ vào máu boss ở ngoài; máy chủ tự chấm lại, bộ chấm hỏng thì chặn theo lực chiến
+            const estimate = Math.trunc(boss.TotalHP * 0.6);
+            // Gửi kết quả mà chưa vào trận thì chỉ tính tối đa một phần mười
+            const dealt = judged ? judged.value : started ? Math.min(maxServerDamage, clientDamage || estimate) : Math.min(clientDamage, boss.TotalHP / 10);
+            const reportedDamage = Math.max(1, Math.trunc(dealt));
+            const appliedHpDamage = Math.min(prevHp, reportedDamage);
+            boss.CurHP = prevHp - appliedHpDamage;
 
             if (info.AttackNum >= 10 && info.AttackNum - cost < 10) info.RecoverTime = now + 1800;
             info.AttackNum = Math.max(0, info.AttackNum - cost);

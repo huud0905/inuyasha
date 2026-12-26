@@ -1625,7 +1625,7 @@ function ArenaHomeScene:PVPFightRequest(rankItem)
     LastArenaData.mCurrPvpRankItem = clone(rankItem)
     LoadingWait:begin(self)
     beforeFightLv = NetworkResData:getPlayerInfo().Lv
-    HttpRequest("PVP", "PVPFight", {rankItem.PlayerId, rankItem.Rank}, -- {TargetId = rankItem.PlayerId, TargetRank = rankItem.Rank}
+    HttpRequest("PVP", "PVPFight", {rankItem.PlayerId, rankItem.Rank, "sr1"}, -- {TargetId = rankItem.PlayerId, TargetRank = rankItem.Rank}
         function(retVal)
             LoadingWait:ends()
             if retVal and retVal.Status == 0 and type(retVal.Value) == "table" then

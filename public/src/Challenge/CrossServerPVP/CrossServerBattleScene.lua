@@ -1680,7 +1680,7 @@ end
 function CrossServerBattleScene:requestBattleForMatch( ... )
     -- body
     LoadingWait:begin(self)
-    HttpRequest("PVPinter", "FightForMatch", {}, function( retVal )
+    HttpRequest("PVPinter", "FightForMatch", { "sr1" }, function( retVal )
         LoadingWait:ends()
         if retVal and retVal.Status == 0 then
             -- 判断是否掉段位
@@ -1732,7 +1732,7 @@ end
 -- 请求晋级赛挑战
 function CrossServerBattleScene:requestBattleForUpGrade( id ,targetInfo )
     LoadingWait:begin(self)
-    HttpRequest("PVPinter", "FightForUping", { id }, function( retVal )
+    HttpRequest("PVPinter", "FightForUping", { id, "sr1" }, function( retVal )
         LoadingWait:ends()
         if retVal and retVal.Status == 0 then
             selfData.mIsSucess = retVal.Value.IsSucess

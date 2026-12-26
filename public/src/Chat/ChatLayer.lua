@@ -685,6 +685,16 @@ function ChatLayer:createItem(data, miniLayer)
         messageContent = string.gsub(tostring(data.Message or ""), "[{}]", "")
     end
 
+    -- Tin nhắn kèm mã trận đấu (#TR...): bấm vào để xem lại trận đó
+    local fightCode
+    if data.ChannelType ~= ChatMng.CHANNEL_TYPE_SYSTEM then
+        fightCode = string.match(tostring(messageContent or ""), "#(TR%w+)")
+        if fightCode then
+            local plain = string.gsub(messageContent, "%s*#TR%w+", "", 1)
+            messageContent = plain .. " {FFE08A}[Bấm xem trận]"
+        end
+    end
+
     --创建名字
     if messageName then
         nameLable = ui.newLabel({
@@ -752,6 +762,24 @@ function ChatLayer:createItem(data, miniLayer)
                     if data.From and data.From.Id ~= NetworkResData:getPlayerInfo().PlayerId then
                         self:createPlayerInfo(data)
                     end
+                end
+            end
+        end)
+    end
+
+    if fightCode and not miniLayer then
+        local fightWidget = ccui.Widget:create()
+        fightWidget:setAnchorPoint(cc.p(0, 0.5))
+        fightWidget:setContentSize(talkLabel:getContentSize())
+        widget:addChild(fightWidget)
+        fightWidget:setPosition(talkLabel:getPosition())
+        fightWidget:setTouchEnabled(true)
+        fightWidget:addTouchEventListener(function(sender, event)
+            if event == ccui.TouchEventType.ended or event == ccui.TouchEventType.canceled then
+                local beganPos = sender:getTouchBeganPosition()
+                local endedPos = sender:getTouchEndPosition()
+                if math.abs(endedPos.y - beganPos.y) + math.abs(endedPos.x - beganPos.x) < Adapter.MinScale * 20 then
+                    require("Home.RoleInforLayer").playReplay(fightCode, false)
                 end
             end
         end)

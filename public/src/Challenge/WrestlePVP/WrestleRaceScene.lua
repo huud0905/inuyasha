@@ -2187,7 +2187,7 @@ function WrestleRaceScene:requestRankWrestleRace(playerId, revenge, addCall)
     end
 
     LoadingWait:begin(self)
-    HttpRequest("Gddh","RankWrestleRace",{playerId, revenge, isFullPower and 1 or 0},function(response)
+    HttpRequest("Gddh","RankWrestleRace",{playerId, revenge and true or false, isFullPower and 1 or 0, "sr1"},function(response)
         self:responseRankWrestleRace(response)
         local result = addCall and addCall(response)
     end)

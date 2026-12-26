@@ -514,6 +514,23 @@ function BattleLayer:onFinishBattle(params)
         local okOpt, optionalVal = pcall(function() return uiMod:getChallengeValue() end)
         if not okOpt then optionalVal = nil end
 
+        -- Gửi số hiệp và tổng sát thương của cả hai bên cho Lịch Sử Đấu
+        local fightData = BattleData.battle.params.data
+        local logK = type(fightData) == "table" and tonumber(fightData.LogK)
+        if logK then
+            pcall(function()
+                local stats = BattleData:getLastBattleStats() or {}
+                local function sum(side)
+                    local total = 0
+                    for _, e in pairs(side or {}) do
+                        total = total + (tonumber(e.dmg) or 0)
+                    end
+                    return total
+                end
+                HttpRequest("Profile", "FightDone", {logK, tonumber(stats.rounds) or 0, math.floor(sum(stats.ally)), math.floor(sum(stats.enemy))}, function() end)
+            end)
+        end
+
         local okCb = xpcall(function()
             cb({
                 isSkip = params and params.isSkip,

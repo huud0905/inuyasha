@@ -30,6 +30,7 @@ import * as mp from "./multiplayer_store.js";
 import { gddhRankOf, nextGddhSeasonEnd, rankedGddh, rankGddhGuilds } from "./gddh_board.js";
 import { ledgerRecord } from "./resource_ledger.js";
 import { handle_profile_rpc } from "./player_profile.js";
+import { settleFight, stabilize } from "./fight_replay.js";
 import {
   aggregateConsumeQuantities,
   consumeStackedEntityBatch,
@@ -2072,6 +2073,7 @@ function _reconcile_gddh_last_fight(conn, player_id, state, finalWin) {
     }
     lf.serverWin = finalWin;
   }
+  settleFight(conn, player_id, "gddh", lf, finalWin === 1);
   lf.synced = true;
   save_feature_state(conn, player_id, "gddh", state);
 }
@@ -2305,6 +2307,7 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
       "gddh",
       target
     );
+    stabilize(fight, data);
     const isWin = fight.IsWinFight === 1;
     const winInt = isWin ? 1 : 0;
     const baseIntegral = isWin ? 10 : 5;
@@ -2342,6 +2345,7 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
       .filter((id) => state.DailyAttackCount >= id && !state.ClaimedRewardIds.includes(id));
 
     state.lastFight = {
+      fightId: `${now}-${state.DailyAttackCount}`,
       targetId: target_id,
       targetRank: _safe_int(target.Rank, prevRank),
       targetName: String(target.Name ?? target.PlayerName ?? ""),

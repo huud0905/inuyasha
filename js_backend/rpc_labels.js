@@ -699,6 +699,9 @@ export const RPC_LABELS = {
 
   // SuccessTargetInfo
   'profile.drawach': 'Nhận quà huy hiệu',
+  'profile.fightdone': 'Đánh xong trận đấu trường',
+  'profile.getreplay': 'Xem lại trận đấu',
+  'profile.sharefight': 'Gửi trận đấu lên chat',
   'successtargetinfo.drawreward': 'Nhận thưởng thành tựu',
   'successtargetinfo.drawtotalreward': 'Nhận thưởng tổng thành tựu',
   'successtargetinfo.exchange': 'Đổi thưởng thành tựu',

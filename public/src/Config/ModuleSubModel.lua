@@ -3820,7 +3820,7 @@ ModuleSubModel = {
             isClient = 1,
             ifOpen = 1,
             openLv = 50,
-            advancedOpenVIPLv = 10,
+            advancedOpenVIPLv = 5,
             VIPNeedLv = 12,
             pic = ""
         },

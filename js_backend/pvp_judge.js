@@ -7,7 +7,7 @@ const MAX_QUEUE = 40;
 const CALL_TIMEOUT_MS = 25_000;
 const MAX_ENTRIES = 500;
 const ENTRY_TTL_MS = 15 * 60 * 1000;
-const VALID_MODES = new Set(["pvp", "gddh", "pvp_inter", "story", "bdd", "elite", "wboss", "gboss"]);
+const VALID_MODES = new Set(["pvp", "gddh", "pvp_inter", "story", "bdd", "elite", "wboss", "gboss", "yv"]);
 // Ba kiểu máy tính trận: "web" (trình duyệt), "std" (bộ Lua dự phòng của bản web), "native" (exe/apk).
 // Dãy số ngẫu nhiên mỗi kiểu một khác nên trận sát nút phải chấm bằng đúng kiểu máy của người chơi.
 const ENGINE_KINDS = ["web", "std", "native"];
@@ -726,6 +726,13 @@ export async function beforeRpc(rpcKey, playerId, args) {
       case "guildbossinfo.fight":
         await judgeDamage(pid, "gboss", a[2], a[1], 15000);
         return;
+      case "bossbattle.fight": {
+        // Báo thắng thì phải hạ hết máu boss, bộ chấm tự kiểm tra có đúng không
+        const won = a[2] === true || a[2] === 1 || ["1", "true"].includes(String(a[2]).toLowerCase());
+        const foeHp = Number(getValidEntry(pid, "yv")?.fightInfo?.FightObjs?.[0]?.Heros?.[7]?.HP) || 0;
+        await judgeDamage(pid, "yv", won ? Math.max(Number(a[4]) || 0, foeHp) : a[4], a[3], 15000);
+        return;
+      }
       default:
         return;
     }

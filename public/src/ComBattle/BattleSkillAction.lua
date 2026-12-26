@@ -138,6 +138,8 @@ function BattleSkillAction:excute(params)
     	   		end
     	   	end,
     	   	eventListener = function(p)
+                -- Bấm Bỏ Qua giữa chiêu: màn trận đã đóng thì không bắn hiệu ứng nữa
+                if not (BattleData.battle and BattleData.battle.layer) then return end
                 -- 处理打击点
                 local value = bd.checkActionType_daji(p.event.stringValue)
                 local attack = bd.checkActionType_attack(p.event.stringValue)

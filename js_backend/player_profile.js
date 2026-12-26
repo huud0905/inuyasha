@@ -7,6 +7,7 @@ import { shopNewOn } from "./shop_catalog.js"; // Thành Tích mở cùng lúc v
 import * as rules from "./pvp_inter_rules.js";
 import { _build_leaderboard_rows } from "./rpc_pvp_social_part1.js";
 import { nowTs } from "./runtime_env.js";
+import { REPLAY_KEEP, fightKey, loadReplay, saveReplay, shareReplay, sharedReplay } from "./fight_replay.js";
 
 const FEATURE = "profile";
 const MAX_FIGHTS = 20;
@@ -50,6 +51,14 @@ const FIGHT_MODES = {
   "gddh.fightsync": ["gddh", "Võ Đấu"],
   "pvpinter.fightsync": ["pvp_inter", "PvP Liên Server"],
   "pvpinter.pvpintersync": ["pvp_inter", "PvP Liên Server"]
+};
+
+// Trận vừa mở: ghi vào lịch sử ngay, kết quả báo sau
+const OPEN_MODES = {
+  "pvp.pvpfight": ["pvp", "Quyết Đấu"],
+  "gddh.rankwrestlerace": ["gddh", "Võ Đấu"],
+  "pvpinter.fightformatch": ["pvp_inter", "PvP Liên Server"],
+  "pvpinter.fightforuping": ["pvp_inter", "PvP Liên Server"]
 };
 
 const TITLE_TYPES = [
@@ -148,50 +157,76 @@ function getArenaRanks(conn, playerId, ctx) {
   return res;
 }
 
-// Ghi lại lịch sử trận đấu
+function addFight(conn, playerId, profile, mode, lf, win) {
+  const row = conn.execute("SELECT player_name, lv, fap FROM players WHERE player_id = ?", [String(lf.targetId)]).fetchone();
+  const name = lf.targetName || row?.player_name || "Đối thủ";
+  profile.FightSeq = (Number(profile.FightSeq) || 0) + 1;
+  const entry = {
+    Id: fightKey(mode[0], lf),
+    Mode: mode[1],
+    Win: win ? 1 : 0,
+    Foe: [...String(name)].slice(0, 40).join(""),
+    FoeLv: Number(row?.lv ?? lf.targetLv) || 0,
+    FoeFap: Number(row?.fap ?? lf.targetFap) || 0,
+    Ts: Number(lf.ts) || nowTs(),
+    K: profile.FightSeq
+  };
+  profile.Fights.unshift(entry);
+  if (profile.Fights.length > MAX_FIGHTS) {
+    profile.Fights.length = MAX_FIGHTS;
+  }
+  return entry;
+}
+
+// Ghi lại lịch sử trận đấu mới hoặc cập nhật kết quả
 export function record_profile_fight(conn, playerId, key, value) {
-  const mode = FIGHT_MODES[key];
+  const opened = OPEN_MODES[key];
+  const mode = opened || FIGHT_MODES[key];
   if (!mode) return false;
 
   const state = load_feature_state(conn, playerId, mode[0], () => ({}));
   const lf = state && state.lastFight;
   if (!lf || !lf.targetId) return false;
 
-  const id = `${mode[0]}:${lf.fightId || lf.ts}`;
+  const id = fightKey(mode[0], lf);
   const profile = loadProfile(conn, playerId);
-  if (profile.Fights.some(f => f.Id === id)) return false;
+  let entry = profile.Fights.find(f => f.Id === id);
 
-  const raw = value && (value.IsWin ?? value.FightResult ?? value.IsWinFight);
-  const win = raw === undefined || raw === null ? Number(lf.serverWin) === 1 : (raw === true || Number(raw) === 1);
-
-  const row = conn.execute("SELECT player_name, lv, fap FROM players WHERE player_id = ?", [String(lf.targetId)]).fetchone();
-  const name = lf.targetName || row?.player_name || "Đối thủ";
-
-  profile.Fights.unshift({
-    Id: id,
-    Mode: mode[1],
-    Win: win ? 1 : 0,
-    Foe: [...String(name)].slice(0, 40).join(""),
-    FoeLv: Number(row?.lv ?? lf.targetLv) || 0,
-    FoeFap: Number(row?.fap ?? lf.targetFap) || 0,
-    Ts: Number(lf.ts) || nowTs()
-  });
-
-  if (profile.Fights.length > MAX_FIGHTS) {
-    profile.Fights.length = MAX_FIGHTS;
-  }
-
-  // Cập nhật số trận thắng PvP liên server nếu đạt điều kiện
-  if (mode[0] === "pvp_inter" && win) {
-    if (profile.InterWins === null) {
-      profile.InterWins = Math.max(1, Number(state.PVPinterInfo?.WinCount) || 0);
-    } else {
-      profile.InterWins += 1;
+  if (opened) {
+    if (entry || !value?.FightInfo) return false;
+    const win = Number(lf.serverWin) === 1;
+    entry = addFight(conn, playerId, profile, mode, lf, win);
+    const fight = value.FightInfo;
+    fight.LogK = entry.K;
+    if (saveReplay(conn, playerId, entry.K, fight)) {
+      entry.Rp = 1;
     }
-  }
+    save_feature_state(conn, playerId, FEATURE, profile);
+    return true;
+  } else {
+    const raw = value && (value.IsWin ?? value.FightResult ?? value.IsWinFight);
+    const win = raw === undefined || raw === null ? Number(lf.serverWin) === 1 : (raw === true || Number(raw) === 1);
 
-  save_feature_state(conn, playerId, FEATURE, profile);
-  return true;
+    if (entry) {
+      entry.Win = win ? 1 : 0;
+    } else {
+      entry = addFight(conn, playerId, profile, mode, lf, win);
+    }
+
+    if (mode[0] === "pvp_inter" && !entry.S) {
+      entry.S = 1;
+      if (win) {
+        if (profile.InterWins === null) {
+          profile.InterWins = Math.max(1, Number(state.PVPinterInfo?.WinCount) || 0);
+        } else {
+          profile.InterWins += 1;
+        }
+      }
+    }
+
+    save_feature_state(conn, playerId, FEATURE, profile);
+    return true;
+  }
 }
 
 const ACH_TARGETS = ACHIEVEMENTS.flatMap((a) => a.Targets);
@@ -267,7 +302,7 @@ export function handle_profile_rpc(conn, playerId, key, args, ctx) {
     return ok({
       FavHeroModelId: profile.FavHeroModelId,
       Intro: introOf(profile),
-      Fights: profile.Fights,
+      Fights: profile.Fights.map((f) => ({ ...f, Rp: f.Rp && f.K > (Number(profile.FightSeq) || 0) - REPLAY_KEEP ? 1 : 0 })),
       WinCount: winCount,
       Titles: titles,
       PraiseNum: praiseNum,
@@ -280,6 +315,63 @@ export function handle_profile_rpc(conn, playerId, key, args, ctx) {
       AchCanDraw: ach.canDraw,
       Now: nowTs()
     });
+  }
+
+  if (key === "profile.fightdone") {
+    const profile = loadProfile(conn, playerId);
+    const kNum = Number(args?.[0]);
+    const entry = profile.Fights.find(f => f.K === kNum);
+    if (entry && entry.R === undefined) {
+      const clean = (v, max) => Math.max(0, Math.min(max, Math.trunc(Number(v) || 0)));
+      entry.R = clean(args?.[1], 999);
+      entry.D = clean(args?.[2], 9e15);
+      entry.E = clean(args?.[3], 9e15);
+      save_feature_state(conn, playerId, FEATURE, profile);
+    }
+    return ok({});
+  }
+
+  if (key === "profile.getreplay") {
+    // Mã trận bấm từ kênh chat
+    const code = /^TR([0-9a-z]+)$/i.exec(String(args?.[0] ?? ""));
+    if (code) {
+      const n = parseInt(code[1], 36);
+      const s = sharedReplay(conn, n);
+      if (!s) {
+        return err("Trận này không còn lưu để xem lại");
+      }
+      return ok({ FightInfo: { FightObjs: s.Objs, IsWinFight: s.Win }, Mode: s.Mode, Foe: s.Foe, Win: s.Win });
+    }
+    const profile = loadProfile(conn, playerId);
+    const kNum = Number(args?.[0]);
+    const entry = profile.Fights.find(f => f.K === kNum);
+    const objs = entry ? loadReplay(conn, playerId, entry.K) : null;
+    if (!objs) {
+      return err("Trận này không còn lưu để xem lại");
+    }
+    return ok({ FightInfo: { FightObjs: objs, IsWinFight: entry.Win }, Mode: entry.Mode, Foe: entry.Foe, Win: entry.Win });
+  }
+
+  if (key === "profile.sharefight") {
+    const profile = loadProfile(conn, playerId);
+    const kNum = Number(args?.[0]);
+    const entry = profile.Fights.find(f => f.K === kNum);
+    const objs = entry ? loadReplay(conn, playerId, entry.K) : null;
+    if (!objs) {
+      return err("Trận này không còn lưu để xem lại");
+    }
+    let n;
+    if (entry.Sh && sharedReplay(conn, entry.Sh)) {
+      n = entry.Sh;
+    } else {
+      n = shareReplay(conn, objs, { Mode: entry.Mode, Foe: entry.Foe, Win: entry.Win });
+      entry.Sh = n;
+      save_feature_state(conn, playerId, FEATURE, profile);
+    }
+    const name = conn.execute("SELECT player_name FROM players WHERE player_id = ?", [playerId]).fetchone()?.player_name;
+    const plain = (v) => String(v ?? "").replace(/[{}#]/g, "").trim();
+    const Text = `${plain(name)} ${entry.Win === 1 ? "thắng" : "thua"} ${plain(entry.Foe)}, ${entry.Mode}${entry.R ? `, ${entry.R} hiệp` : ""} #TR${n.toString(36)}`;
+    return ok({ Text });
   }
 
   if (key === "profile.getplayer") {

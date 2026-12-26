@@ -135,6 +135,8 @@ if params.finishCallback then
 end
 end,
 eventListener = function(p)
+-- Bấm Bỏ Qua giữa chiêu: màn trận đã đóng thì không bắn hiệu ứng nữa
+if not (BattleData.battle and BattleData.battle.layer) then return end
 --抖动
 p.self = node.figure
 bd.handleShakeEvent(p)
