@@ -4120,6 +4120,8 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
 
     return ok({
       IntervalNum: addIntegral,
+      // Trả số trận thực tế cho bộ đếm nhiệm vụ ngày
+      FightCount: n,
       AddIntegral: addIntegral,
       RankCount: state.RankCount,
       ReceiveIdList: state.ReceiveIdList,

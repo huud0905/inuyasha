@@ -4324,6 +4324,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
 
       let avatar = {};
       let rewards = [];
+      let exploreCount = 0; // Số lượt explore thực tế đã chạy
 
       if (temp_unlimited_config.is_unlimited()) {
         exp_state.RemainNum = Math.max(999, Number(exp_state.RemainNum || 999));
@@ -4362,6 +4363,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
           ? 1
           : (temp_unlimited_config.is_unlimited() ? Math.min(10, remain_num) : remain_num);
         runs = Math.min(runs, remain_num);
+        exploreCount = runs;
         exp_state.RemainNum = Math.max(0, remain_num - runs);
         exp_state.DailyNum = Number(exp_state.DailyNum || 0) + runs;
         exp_state.TotalExplore = Number(exp_state.TotalExplore || 0) + runs;
@@ -4515,6 +4517,9 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         DropTextId: exp_state.DropTextId,
         RewardModelId: exp_state.RewardModelId,
       };
+      if (exploreCount > 0) {
+        val.ExploreCount = exploreCount;
+      }
       if (rewards.length > 0) {
         val.BaseGetGameResourceList = rewards;
       }

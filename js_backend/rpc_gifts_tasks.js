@@ -331,8 +331,29 @@ function _normalize_daily_state(conn, player_id, now = nowTs()) {
   return { state, feature, pLv, hasClaimable };
 }
 
+function _sync_daily_explore_task(conn, player_id, feature, state, now) {
+  // Bù tiến độ nhiệm vụ Tầm Ngọc (ID 17) theo số lượt thực tế trong ngày
+  const day = _daily_day_index(now);
+  const explore = load_feature_state(conn, player_id, "explore", () => ({}));
+  if (!explore || Number(explore.LastDay) !== day) return;
+  const dailyNum = Math.max(0, Math.trunc(Number(explore.DailyNum || 0)));
+  if (dailyNum <= 0 || !Array.isArray(state?.TasksInfo)) return;
+  const task = state.TasksInfo.find((t) => t && Number(t.Id) === 17);
+  if (!task || Number(task.Status) !== 0 || dailyNum <= Number(task.Num || 0)) return;
+  const need = Number(task.NeedReachedNum || 0);
+  const next = need > 0 ? Math.min(need, dailyNum) : dailyNum;
+  task.Num = next;
+  task.ReachedNum = next;
+  if (need > 0 && next >= need) {
+    task.Status = 1;
+    task.CanDrawCredit = true;
+  }
+  save_feature_state(conn, player_id, feature, state);
+}
+
 function _daily_rpc(conn, player_id, method, args, ctx, now) {
   const { state, feature, pLv } = _normalize_daily_state(conn, player_id, now);
+  _sync_daily_explore_task(conn, player_id, feature, state, now);
 
   const buildValue = () => ({
     TasksInfo: state.TasksInfo,
@@ -526,7 +547,11 @@ export function record_daily_task_progress(
   if (key === "gddh.rankwrestlerace" || key === "pvpinter.fightformatch" || key === "pvpinter.fightforuping") {
     add(6, 1);
   } else if (key === "gddh.onekeychallenge") {
-    const cnt = Array.isArray(val.FightResultList) && val.FightResultList.length > 0 ? val.FightResultList.length : 3;
+    // Ưu tiên FightResultList, tiếp theo FightCount từ server, cuối cùng mặc định 3
+    const serverCnt = Math.trunc(Number(val.FightCount || 0));
+    const cnt = Array.isArray(val.FightResultList) && val.FightResultList.length > 0
+      ? val.FightResultList.length
+      : (serverCnt > 0 ? serverCnt : 3);
     add(6, cnt);
   }
 
@@ -607,8 +632,9 @@ export function record_daily_task_progress(
   if (key === "explore.explore") {
     add(17, 1);
   } else if (key === "explore.onekeyexplore") {
-    const cnt = Number(val.ExploreCount ?? val.Count ?? args[0] ?? 10);
-    add(17, Math.max(1, Math.trunc(cnt)));
+    // Chỉ đếm ExploreCount từ server, bỏ qua args client và mặc định 10
+    const cnt = Math.trunc(Number(val.ExploreCount || 0));
+    if (cnt > 0) add(17, cnt);
   }
 
   // ID 21: 1 lần khiêu chiến Mộ Thần Binh
