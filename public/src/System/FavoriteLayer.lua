@@ -150,6 +150,37 @@ local function listOf(key)
     return items
 end
 
+local function sizedSprite(img, size)
+    local sprite = ui.newScale9Sprite(img)
+    if sprite.setPreferredSize then
+        sprite:setPreferredSize(size)
+    elseif sprite.setContentSize then
+        sprite:setContentSize(size)
+    end
+    return sprite
+end
+
+-- Thẻ xanh viền vàng giống màn Hồ Sơ (ảnh có góc trang trí 60 px)
+local function newCard(parent, x, y, w, h)
+    local card = ui.newScale9Sprite("card_info.png")
+    if type(card.setCapInsets) == "function" then
+        card:setCapInsets(cc.rect(60, 60, 60, 60))
+    end
+    local target = cc.size(w / 0.36, h / 0.36)
+    if card.setPreferredSize then
+        card:setPreferredSize(target)
+    elseif card.setContentSize then
+        card:setContentSize(target)
+    end
+    card:setScale(0.36)
+    card:setPosition(x, y)
+    card:setOpacity(225)
+    if parent then
+        parent:addChild(card)
+    end
+    return card
+end
+
 local FavoriteLayer = class("FavoriteLayer", function(params)
     local layer = CCLayerExtend.extend(require("Common.ModalColorLayer").new({
         bgImage        = "phb_7.jpg",
@@ -171,6 +202,13 @@ function FavoriteLayer:ctor(params)
     self.mMainNode = nil
     self.mCountLabel = nil
 
+    -- Nền giống màn Hồ Sơ
+    local bg = cc.Sprite:create("profile_bg.jpg")
+    if bg then
+        bg:setScale(1136 / 1704)
+        bg:setPosition(cc.p(self.mBgSize.width / 2, self.mBgSize.height / 2))
+        self.mBgSprite:addChild(bg, 0)
+    end
     self:createTopUI()
 
     Favorite.mListener = function()
@@ -194,7 +232,7 @@ function FavoriteLayer:createTopUI()
     local tempSprite = ui.newScale9Sprite("phb_6.png")
     tempSprite:setContentSize(cc.size(self.mBgSize.width, 66))
     tempSprite:setPosition(cc.p(self.mBgSize.width / 2, 607))
-    self.mBgSprite:addChild(tempSprite)
+    self.mBgSprite:addChild(tempSprite, 2)
 
     local tempLabel = ui.newLabel({
         text        = "Yêu Thích",
@@ -269,66 +307,93 @@ function FavoriteLayer:refreshUI()
     end
 
     self.mMainNode = cc.Node:create()
-    self.mBgSprite:addChild(self.mMainNode)
+    self.mBgSprite:addChild(self.mMainNode, 1)
 
+    -- Cột mục bên trái: mục đang chọn nền vàng, mục khác thẻ xanh như màn Hồ Sơ
     for i, tabInfo in ipairs(TABS) do
         local isActive = (self.mTab == tabInfo.key)
-        local btnImage = isActive and "c_9.png" or "c_10.png"
-        local btn = ui.newButton({
-            normalImage = btnImage,
+        local layout = ccui.Layout:create()
+        layout:setContentSize(cc.size(170, 50))
+        layout:setPosition(22, 520 - (i - 1) * 57)
+        layout:setTouchEnabled(true)
+        self.mMainNode:addChild(layout)
+
+        if isActive then
+            local goldBg = sizedSprite("shc_4.png", cc.size(170, 50))
+            goldBg:setPosition(85, 25)
+            layout:addChild(goldBg)
+        else
+            newCard(layout, 85, 25, 170, 50)
+        end
+
+        local label = ui.newLabel({
             text        = tabInfo.title,
-            fontSize    = 24,
-            position    = cc.p(96, 540 - (i - 1) * 61),
-            clickAction = function()
-                if tolua.isnull(self) then return end
-                if self.mTab ~= tabInfo.key then
-                    self.mTab = tabInfo.key
-                    self.mPage = 1
-                    self:refreshUI()
-                end
-            end,
+            font        = _FONT_PANGWA,
+            size        = 21,
+            color       = isActive and cc.c3b(255, 255, 255) or cc.c3b(205, 210, 235),
+            needOutLine = true,
         })
-        self.mMainNode:addChild(btn)
+        label:setPosition(85, 25)
+        layout:addChild(label)
+
+        layout:addTouchEventListener(function(sender, eventType)
+            if eventType ~= ccui.TouchEventType.ended then return end
+            if tolua.isnull(self) then return end
+            if self.mTab ~= tabInfo.key then
+                self.mTab = tabInfo.key
+                self.mPage = 1
+                self:refreshUI()
+            end
+        end)
     end
 
-    local panel = cc.LayerColor:create(cc.c4b(20, 12, 34, 165), 930, 548)
-    panel:setPosition(cc.p(188, 18))
-    self.mMainNode:addChild(panel)
+    -- Khung chính
+    newCard(self.mMainNode, 658, 290, 924, 540)
+
+    local heart = ui.newSprite("fav_on.png")
+    heart:setScale(0.8)
+    heart:setPosition(cc.p(236, 528))
+    self.mMainNode:addChild(heart)
 
     self.mCountLabel = ui.newLabel({
         text        = "Đã thích " .. #Favorite.mList .. "/" .. Favorite.mMax,
-        size        = 21,
+        font        = _FONT_PANGWA,
+        size        = 22,
         color       = cc.c3b(255, 222, 110),
         needOutLine = true,
     })
     self.mCountLabel:setAnchorPoint(cc.p(0, 0.5))
-    self.mCountLabel:setPosition(cc.p(206, 545))
+    self.mCountLabel:setPosition(cc.p(258, 528))
     self.mMainNode:addChild(self.mCountLabel)
 
     local rightHeader = ui.newLabel({
         text        = "Số người thích tính chung mọi máy chủ",
-        size        = 21,
-        color       = cc.c3b(200, 220, 255),
+        size        = 17,
+        color       = cc.c3b(170, 185, 225),
         needOutLine = true,
     })
     rightHeader:setAnchorPoint(cc.p(1, 0.5))
-    rightHeader:setPosition(cc.p(1100, 545))
+    rightHeader:setPosition(cc.p(1092, 528))
     self.mMainNode:addChild(rightHeader)
+
+    local line = cc.LayerColor:create(cc.c4b(255, 214, 120, 90), 868, 2)
+    line:setPosition(cc.p(224, 504))
+    self.mMainNode:addChild(line)
 
     local idList = self:ids()
     local totalItems = #idList
 
-    -- Danh sách vuốt dọc thay cho chia trang: 7 ô mỗi hàng, mỗi hàng cao 150
-    local viewW, viewH = 930, 512
-    local rowH = 150
+    -- Danh sách vuốt dọc: 7 ô mỗi hàng
+    local viewW, viewH = 892, 470
+    local colW, rowH = 127, 160
     local rows = math.floor((totalItems + 6) / 7)
-    local innerH = math.max(viewH, rows * rowH + 10)
+    local innerH = math.max(viewH, rows * rowH + 8)
 
     local scroll = ccui.ScrollView:create()
     scroll:setDirection(ccui.ScrollViewDir.vertical)
     scroll:setContentSize(cc.size(viewW, viewH))
     scroll:setInnerContainerSize(cc.size(viewW, innerH))
-    scroll:setPosition(cc.p(188, 18))
+    scroll:setPosition(cc.p(212, 28))
     scroll:setBounceEnabled(true)
     if scroll.setScrollBarEnabled then
         scroll:setScrollBarEnabled(false)
@@ -338,10 +403,11 @@ function FavoriteLayer:refreshUI()
     self.mScrollTab = self.mTab
     self.mCellParent = scroll
 
+    local firstX = (viewW - 6 * colW) / 2
     for i = 1, totalItems do
         local col = ((i - 1) % 7) + 1
         local row = math.floor((i - 1) / 7) + 1
-        local cellX = 66 + (col - 1) * 133
+        local cellX = firstX + (col - 1) * colW
         local cellY = innerH - 82 - (row - 1) * rowH
         self:createCell(idList[i], i, cellX, cellY)
     end
@@ -366,12 +432,12 @@ function FavoriteLayer:refreshUI()
         local emptyLabel = ui.newLabel({
             text        = emptyText,
             size        = 24,
-            color       = cc.c3b(200, 200, 200),
+            color       = cc.c3b(200, 205, 225),
             needOutLine = true,
             dimensions  = cc.size(700, 0),
             align       = ui.TEXT_ALIGN_CENTER,
         })
-        emptyLabel:setPosition(cc.p(653, 300))
+        emptyLabel:setPosition(cc.p(658, 280))
         self.mMainNode:addChild(emptyLabel)
     end
 end
@@ -383,6 +449,11 @@ function FavoriteLayer:createCell(id, index, x, y)
     end
     local parent = self.mCellParent or self.mMainNode
 
+    -- Nền ô: thẻ nhỏ cùng kiểu khung chính
+    local tile = newCard(nil, x, y, 118, 152)
+    tile:setOpacity(170)
+    parent:addChild(tile)
+
     local card = createCardNode({
         resourceTypeSub = math.floor(id / 10000),
         modelId         = id,
@@ -393,8 +464,8 @@ function FavoriteLayer:createCell(id, index, x, y)
             self:openDetail(id)
         end
     })
-    card:setPosition(cc.p(x, y + 34))
-    card:setScale(0.82)
+    card:setPosition(cc.p(x, y + 36))
+    card:setScale(0.72)
     parent:addChild(card)
 
     local own = Favorite:ownCount(id)
@@ -402,19 +473,17 @@ function FavoriteLayer:createCell(id, index, x, y)
         card:setGray(true)
     end
 
-    local nameStr = cutName(row.name, 15)
-    local nameColor = nameColorOf(row)
     local nameLabel = ui.newLabel({
-        text        = nameStr,
-        size        = 17,
-        color       = nameColor,
+        text        = cutName(row.name, 14),
+        size        = 16,
+        color       = nameColorOf(row),
         needOutLine = true,
     })
-    nameLabel:setPosition(cc.p(x, y - 16))
+    nameLabel:setPosition(cc.p(x, y - 12))
     parent:addChild(nameLabel)
 
     local statusText = ""
-    local statusColor = cc.c3b(190, 190, 200)
+    local statusColor = cc.c3b(170, 175, 195)
     if own > 0 then
         statusText = "Đã có"
         statusColor = cc.c3b(150, 240, 130)
@@ -425,31 +494,32 @@ function FavoriteLayer:createCell(id, index, x, y)
             statusColor = cc.c3b(255, 222, 110)
         else
             statusText = "Chưa có"
-            statusColor = cc.c3b(190, 190, 200)
         end
     end
 
     local statusLabel = ui.newLabel({
         text        = statusText,
-        size        = 15,
+        size        = 14,
         color       = statusColor,
         needOutLine = true,
     })
-    statusLabel:setPosition(cc.p(x, y - 35))
+    statusLabel:setPosition(cc.p(x, y - 30))
     parent:addChild(statusLabel)
 
-    Favorite:addHeart(parent, id, x, y - 60, { scale = 0.85 })
+    Favorite:addHeart(parent, id, x, y - 56, { scale = 0.78 })
 
     if self.mTab == "hot" then
-        local rankColor = (index >= 1 and index <= 3) and cc.c3b(255, 214, 90) or cc.c3b(255, 255, 255)
+        local rankColor = (index >= 1 and index <= 3) and cc.c3b(255, 214, 90) or cc.c3b(230, 235, 255)
         local rankLabel = ui.newLabel({
             text        = "#" .. index,
+            font        = _FONT_PANGWA,
             size        = 20,
             color       = rankColor,
             needOutLine = true,
         })
-        rankLabel:setPosition(cc.p(x - 50, y + 66))
-        parent:addChild(rankLabel)
+        rankLabel:setAnchorPoint(cc.p(0, 0.5))
+        rankLabel:setPosition(cc.p(x - 54, y + 62))
+        parent:addChild(rankLabel, 5)
     end
 end
 

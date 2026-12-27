@@ -399,7 +399,7 @@ function Favorite:addHeart(parent, modelId, x, y, params)
             if isBig then
                 label:setString(cnt > 0 and (formatCount(cnt) .. " người thích") or "Yêu thích")
             else
-                label:setString(cnt > 0 and formatCount(cnt) or "Thích")
+                label:setString(formatCount(cnt))
                 if node.mFitPill then node.mFitPill() end
             end
         end
