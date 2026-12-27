@@ -8,6 +8,7 @@ import * as rules from "./pvp_inter_rules.js";
 import { _build_leaderboard_rows } from "./rpc_pvp_social_part1.js";
 import { nowTs } from "./runtime_env.js";
 import { REPLAY_KEEP, fightKey, loadReplay, saveReplay, shareReplay, sharedReplay, loadDetail, saveDetail } from "./fight_replay.js";
+import { favoritesOf } from "./favorites.js";
 
 const FEATURE = "profile";
 const MAX_FIGHTS = 20;
@@ -425,6 +426,7 @@ export function handle_profile_rpc(conn, playerId, key, args, ctx) {
         Team: team
       },
       FavHeroModelId: targetProfile.FavHeroModelId,
+      Favorites: (() => { try { return favoritesOf(conn, target); } catch (e) { return []; } })(),
       Intro: introOf(targetProfile),
       Titles: getTitles(conn, target, ctx),
       Ranks: getArenaRanks(conn, target, ctx),

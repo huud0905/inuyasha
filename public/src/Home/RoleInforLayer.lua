@@ -491,6 +491,7 @@ function RoleInforLayer:createTabs()
     self.mTabDefs = { {"CÁ NHÂN", "buildInfoTab"}, {"ĐỘI HÌNH", "buildTeamTab"} }
     if not self.mViewId then table.insert(self.mTabDefs, {"LỊCH SỬ ĐẤU", "buildFightTab"}) end
     table.insert(self.mTabDefs, {"DANH HIỆU", "buildTitleTab"})
+    table.insert(self.mTabDefs, {"YÊU THÍCH", "buildFavTab"})
     -- Của mình thì xem ở màn Thành Tích ngoài sảnh; thẻ này chỉ để xem người khác.
     if self.mViewId and ShopNewIsOn() then table.insert(self.mTabDefs, {"THÀNH TÍCH", "buildAchTab"}) end
     self.mTabBtns = {}
@@ -970,6 +971,107 @@ function RoleInforLayer:buildTeamTab(node)
     })
     btn:setPosition(cc.p(896, 122))
     node:addChild(btn)
+end
+
+-- Những món người này đã thích, lưới 3 cột vuốt dọc
+function RoleInforLayer:buildFavTab(node)
+    local Favorite = require("Common.Favorite")
+    local FavoriteLayer = require("System.FavoriteLayer")
+    newCard(node, 896, 292, 440, 536)
+
+    Favorite:load(function()
+        if tolua.isnull(self) or tolua.isnull(node) then return end
+        local ids = {}
+        local src
+        if self.mViewId then
+            src = (self.mProfile and self.mProfile.Favorites) or {}
+        else
+            src = Favorite.mList or {}
+        end
+        for _, v in ipairs(src) do
+            local id = tonumber(v)
+            if id and FavoriteLayer.modelOf(id) then
+                table.insert(ids, id)
+            end
+        end
+
+        local title = self.mViewId and string.format("YÊU THÍCH (%d)", #ids)
+            or string.format("YÊU THÍCH %d/%d", #ids, tonumber(Favorite.mMax) or 30)
+        local titleLabel = ui.newLabel({
+            text = title,
+            size = 22,
+            font = _FONT_PANGWA,
+            color = cc.c3b(255, 222, 110),
+            needOutLine = true,
+        })
+        titleLabel:setPosition(cc.p(896, 534))
+        node:addChild(titleLabel)
+
+        if #ids == 0 then
+            local emptyLabel = ui.newLabel({
+                text = self.mViewId and "Chưa thích món nào."
+                    or "Chưa thích món nào. Vào Yêu Thích ngoài sảnh rồi bấm hình trái tim để thêm.",
+                size = 20,
+                color = cc.c3b(200, 200, 210),
+                needOutLine = true,
+                dimensions = cc.size(380, 0),
+                align = ui.TEXT_ALIGN_CENTER,
+            })
+            emptyLabel:setPosition(cc.p(896, 300))
+            node:addChild(emptyLabel)
+            return
+        end
+
+        local viewW, viewH = 420, 484
+        local rowH = 140
+        local rows = math.floor((#ids + 2) / 3)
+        local innerH = math.max(viewH, rows * rowH + 10)
+
+        local scroll = ccui.ScrollView:create()
+        scroll:setDirection(ccui.ScrollViewDir.vertical)
+        scroll:setContentSize(cc.size(viewW, viewH))
+        scroll:setInnerContainerSize(cc.size(viewW, innerH))
+        scroll:setPosition(cc.p(686, 30))
+        scroll:setBounceEnabled(true)
+        if scroll.setScrollBarEnabled then
+            scroll:setScrollBarEnabled(false)
+        end
+        node:addChild(scroll)
+
+        for i, id in ipairs(ids) do
+            local row = FavoriteLayer.modelOf(id)
+            local col = ((i - 1) % 3) + 1
+            local line = math.floor((i - 1) / 3) + 1
+            local x = 70 + (col - 1) * 140
+            local y = innerH - 84 - (line - 1) * rowH
+
+            local card = createCardNode({
+                resourceTypeSub = math.floor(id / 10000),
+                modelId         = id,
+                cardShowAttrs   = { CardShowAttr.eBorder },
+                isTouch         = true,
+                callFunc        = function()
+                    if tolua.isnull(self) then return end
+                    FavoriteLayer.showInfo(id, self)
+                end
+            })
+            card:setPosition(cc.p(x, y + 34))
+            card:setScale(0.82)
+            scroll:addChild(card)
+
+            local nameLabel = ui.newLabel({
+                text        = FavoriteLayer.cutName(row.name, 13),
+                size        = 17,
+                color       = FavoriteLayer.nameColorOf(row),
+                needOutLine = true,
+            })
+            nameLabel:setPosition(cc.p(x, y - 16))
+            scroll:addChild(nameLabel)
+
+            Favorite:addHeart(scroll, id, x, y - 44, { scale = 0.85 })
+        end
+        scroll:getInnerContainer():setPositionY(viewH - innerH)
+    end)
 end
 
 function RoleInforLayer:buildFightTab(node)

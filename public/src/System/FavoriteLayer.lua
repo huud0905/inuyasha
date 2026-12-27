@@ -530,4 +530,24 @@ function FavoriteLayer:openSkin(id)
     self:addChild(layer, 100)
 end
 
+-- Cho màn khác (Hồ Sơ) dùng lại
+FavoriteLayer.modelOf = modelOf
+FavoriteLayer.nameColorOf = nameColorOf
+FavoriteLayer.cutName = cutName
+
+-- host: node để gắn bảng Skin
+function FavoriteLayer.showInfo(id, host)
+    local prefix = math.floor(id / 10000)
+    if prefix == 1901 then
+        if host and not tolua.isnull(host) then
+            FavoriteLayer.openSkin(host, id)
+        end
+    elseif prefix ~= 2000 and prefix ~= 2502 then
+        showResourceInfo({
+            resourceTypeSub = prefix,
+            modelId         = id,
+        })
+    end
+end
+
 return FavoriteLayer

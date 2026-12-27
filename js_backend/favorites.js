@@ -69,6 +69,10 @@ export function targetOf(value) {
   return n;
 }
 
+export function favoritesOf(conn, playerId) {
+  return mine(conn, playerId);
+}
+
 function mine(conn, playerId) {
   const state = load_feature_state(conn, playerId, FEATURE, () => ({ L: [] }));
   if (!state || !Array.isArray(state.L)) return [];
