@@ -547,10 +547,19 @@ function BattleGuider:deal(data)
     elseif data.delay then
         self:actionDelayTime({data = data.delay.time , callback = callback})
     elseif data.ain then
-        if BattleData:findNodeByPos(data.ain.posId) then
-            ui.showFlashView({text = TR("当前位置已存在人物") , duration = 3})
-            callback()
-            return
+        local node = BattleData:findNodeByPos(data.ain.posId)
+        if node then
+            if node.config.actionState == bd.BattleHeroState.eDead then
+                -- Xóa node chết để đưa nhân vật mới vào vị trí
+                if not tolua.isnull(node) then
+                    node:removeFromParent()
+                end
+                BattleData:setNodeByPos(data.ain.posId, nil)
+            else
+                ui.showFlashView({text = TR("当前位置已存在人物") , duration = 3})
+                callback()
+                return
+            end
         end
 
         local node = self:createDisplayNode({posId = data.ain.posId , heroId = data.ain.heroId})
