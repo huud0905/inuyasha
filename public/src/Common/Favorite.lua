@@ -17,13 +17,23 @@ local Favorite = {
     mPiecesMap = nil,
 }
 
--- Chuyển định dạng số lượng người thích (ví dụ: >= 10000 thành 12.3K)
+-- Số người thích viết gọn: 1, 999, 1k, 1.5k, 100k, 1m, 2.3m, 1b (làm tròn xuống, bỏ ".0")
 local function formatCount(count)
-    local num = tonumber(count) or 0
-    if num >= 10000 then
-        local k = num / 1000
-        -- Làm tròn 1 chữ số thập phân
-        return string.format("%.1fK", k)
+    local num = math.floor(tonumber(count) or 0)
+    if num < 1000 then return tostring(math.max(0, num)) end
+    local units = { { 1e9, "b" }, { 1e6, "m" }, { 1e3, "k" } }
+    for _, u in ipairs(units) do
+        if num >= u[1] then
+            local v = num / u[1]
+            if v >= 100 then
+                return string.format("%d%s", math.floor(v), u[2])
+            end
+            local tenth = math.floor(v * 10)
+            if tenth % 10 == 0 then
+                return string.format("%d%s", math.floor(tenth / 10), u[2])
+            end
+            return string.format("%d.%d%s", math.floor(tenth / 10), tenth % 10, u[2])
+        end
     end
     return tostring(num)
 end
