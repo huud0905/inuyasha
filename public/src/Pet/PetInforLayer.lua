@@ -141,10 +141,14 @@ for index, item in pairs(attrList) do
     color = cc.c3b(0xF5, 0xC5, 0x35),   -- 显示的颜色，默认为 ColorList.ccWhite
     align = ui.TEXT_ALIGN_LEFT,         -- 水平对齐方式, 默认为 ui.TEXT_ALIGN_LEFT
     valign = ui.TEXT_VALIGN_CENTER,     -- 垂直对齐方式，默认为 ui.TEXT_VALIGN_CENTER
-    x = tempSize.width * 0.5,           -- x坐标， 默认为0
+    x = tempSize.width * 0.6,           -- x坐标， 默认为0
     y = tempSize.height / 2,            -- y坐标，默认为0
-    dimensions = cc.size(150, 40),      -- 显示区域大小，默认不设置大小
     })
+    -- Thu nhỏ chữ số nếu vượt quá 72px để tránh tràn khung
+    local labelWidth = tempLabel:getContentSize().width
+    if labelWidth > 72 then
+        tempLabel:setScale(72 / labelWidth)
+    end
     tempLabel:setAnchorPoint(cc.p(0, 0.5))
     tempBgSprite:addChild(tempLabel)
 

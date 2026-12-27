@@ -480,15 +480,15 @@ function FriendScene:createFriendListItem(sliderview, parent, data)
             self:addChild(require("Friend.ContactLayer").new(self, friend, function()
                 -- 请求删除
                 self:requestRemoveFriend(friend.PlayerId, function()
-                    for i, v in ipairs(self.mFriendList) do
-                        if v == data then
+                    -- Duyệt ngược để xóa mọi bản ghi trùng PlayerId khỏi mFriendList
+                    for i = #self.mFriendList, 1, -1 do
+                        if self.mFriendList[i].PlayerId == friend.PlayerId then
                             table.remove(self.mFriendList, i)
-                            break
                         end
                     end
                     self:refreshView()
-                    -- 删除后回调
-                    sliderview:reloadData()
+                    -- Vẽ lại trang hiện tại (hủy slider cũ và tạo lại từ mFriendList)
+                    self.mTabCtrl:reloadPage()
                 end)
             end))
         end

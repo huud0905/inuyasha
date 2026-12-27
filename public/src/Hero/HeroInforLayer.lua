@@ -107,10 +107,12 @@ function HeroInforLayer:ctor(heroInfor)
 
     --创建带底板的标题
     local createRightPageTitle = function(title, pos, parent)
+        -- Tăng chiều rộng nhãn tiêu đề để không bị xuống dòng
         local tempSprite, tempLabel = ui.createLabelWithBg({
             bgFilename  = "c_20.png",
             labelStr    = title,
             fontSize    = 28,
+            labelWidth  = 420,
             color       = ColorList.ccWhite,
             alignType   = ui.TEXT_ALIGN_CENTER,
             valignType  = ui.TEXT_VALIGN_BOTTOM,
@@ -180,11 +182,14 @@ function HeroInforLayer:ctor(heroInfor)
             color       = cc.c3b(0xF5, 0xC5, 0x35),   -- 显示的颜色，默认为 ColorList.ccWhite
             align       = ui.TEXT_ALIGN_LEFT,         -- 水平对齐方式, 默认为 ui.TEXT_ALIGN_LEFT
             valign      = ui.TEXT_VALIGN_CENTER,     -- 垂直对齐方式，默认为 ui.TEXT_VALIGN_CENTER
-            x           = tempSize.width * 0.4,           -- x坐标， 默认为0
+            x           = tempSize.width * 0.6,           -- x坐标， 默认为0
             y           = tempSize.height / 2,            -- y坐标，默认为0
             needOutLine = true,
-            dimensions  = cc.size(150, 40),      -- 显示区域大小，默认不设置大小
         })
+        local labelWidth = tempLabel:getContentSize().width
+        if labelWidth > 72 then
+            tempLabel:setScale(72 / labelWidth)
+        end
         tempLabel:setAnchorPoint(cc.p(0, 0.5))
         tempBgSprite:addChild(tempLabel)
 

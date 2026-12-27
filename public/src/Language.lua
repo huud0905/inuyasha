@@ -1629,7 +1629,8 @@ local Language = {
 ["已上阵"] = "Đã ra trận",
 ["参加游戏里对应的游戏的模块,就可以获取相应的积分。根据积分进行排名,\n根据排名进行发放奖励。积分每达到%d分,就可以领取一次奖励。"] = "Tham gia chế độ tương ứng sẽ được điểm tương ứng. Căn cứ điểm để XH,\ncăn cứ XH để phát thưởng. Đạt %d điểm được nhận thưởng 1 lần.",
 ["是否花费 {db_1111.png}{FF0000}%d{000000} 钻石购买 {FF0000}%d{000000} 次寻玉次数？"] = "Tốn {db_1111.png}{FF0000}%d{000000} KC mua {FF0000}%d{000000} lượt Tầm Ngọc?",
-["先"] = "Trước",
+-- Đổi "Trước" thành "Tốc" để không đè lên số chỉ số
+["先"] = "Tốc",
 ["通行证已被禁用"] = "Passport bị cấm",
 ["账户"] = "Tài Khoản",
 ["在线%d分钟奖励"] = "Quà online %dp",
