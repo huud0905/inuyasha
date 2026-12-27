@@ -158,6 +158,22 @@ function PetDetailViewLayer:showPetDetail()
 	    local subNode_2 = self:createPetSkill({petInfo=petInfo, petConfig=petConfig})
 	    table.insert(nodeList, subNode_2)
 
+	    -- Ky nang bi dong
+	    local passiveSlots = PetHelper.getPassiveSkillSlots(petInfo)
+	    if #passiveSlots > 0 then
+	        local hasLearned = false
+	        for _, sid in ipairs(passiveSlots) do
+	            if sid > 0 then
+	                hasLearned = true
+	                break
+	            end
+	        end
+	        if PetHelper.isPassiveSkillOpen() or hasLearned then
+	            local passiveNode = self:createPassiveSkills({petInfo=petInfo, petConfig=petConfig})
+	            table.insert(nodeList, passiveNode)
+	        end
+	    end
+
 	    -- 创建天赋属性
 	    local subNode_3 = self:createPetTalent({petInfo=petInfo, petConfig=petConfig})
 	    table.insert(nodeList, subNode_3)
@@ -562,6 +578,73 @@ function PetDetailViewLayer:createPetTalent(params)
     titleSprite:setPosition(cc.p(300, height)):setAnchorPoint(cc.p(0.5, 1))
     talentNode:setAnchorPoint(cc.p(0.5, 1))
     talentNode:setPosition(cc.p(310, height-titleSize.height-20))
+
+    return custom_item
+end
+
+-- Tao muc ky nang bi dong trong chi tiet thu cung
+function PetDetailViewLayer:createPassiveSkills(params)
+    local height = 0
+    local petInfo = params.petInfo
+    local custom_item = ccui.Layout:create()
+
+    local titleSprite = self:createTitleSprite(TR("Kỹ năng bị động"))
+    local titleSize   = titleSprite:getContentSize()
+    custom_item:addChild(titleSprite)
+
+    local function createPassiveNode()
+        local node = cc.Node:create()
+        local slots = PetHelper.getPassiveSkillSlots(petInfo)
+        local rowHeight = 40
+        local listHeight = #slots * rowHeight
+        local nodeSize = cc.size(620, listHeight)
+        node:setContentSize(nodeSize)
+
+        for k, sid in ipairs(slots) do
+            local skill = sid > 0 and PetHelper.getPassiveSkill(sid) or nil
+            local y = listHeight - rowHeight * (k - 1)
+            if skill then
+                local nameLabel = ui.newLabel({
+                    color       = ColorList.ccBlack,
+                    text        = skill.name,
+                    anchorPoint = cc.p(0, 1),
+                })
+                nameLabel:setPosition(cc.p(nodeSize.width * 0.1, y))
+                node:addChild(nameLabel)
+
+                local descLabel = ui.newLabel({
+                    color       = ColorList.ccBlack,
+                    text        = skill.desc,
+                    anchorPoint = cc.p(0, 1),
+                    dimensions  = cc.size(320, 0),
+                })
+                descLabel:setPosition(cc.p(nodeSize.width * 0.45, y))
+                node:addChild(descLabel)
+            else
+                local emptyLabel = ui.newLabel({
+                    color       = ColorList.ccBlue,
+                    text        = TR("Ô trống"),
+                    anchorPoint = cc.p(0, 1),
+                })
+                emptyLabel:setPosition(cc.p(nodeSize.width * 0.1, y))
+                node:addChild(emptyLabel)
+            end
+        end
+
+        return node
+    end
+
+    local passiveNode = createPassiveNode()
+    custom_item:addChild(passiveNode)
+
+    local tmpSprite = cc.Sprite:create("c_19.png"):setScale(0.9):setPosition(300, 0)
+    custom_item:addChild(tmpSprite)
+
+    height = titleSize.height + passiveNode:getContentSize().height + 20
+    custom_item:setContentSize(cc.size(620, height))
+    titleSprite:setPosition(cc.p(300, height)):setAnchorPoint(cc.p(0.5, 1))
+    passiveNode:setAnchorPoint(cc.p(0.5, 1))
+    passiveNode:setPosition(cc.p(310, height - titleSize.height - 20))
 
     return custom_item
 end

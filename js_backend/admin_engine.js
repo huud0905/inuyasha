@@ -13,6 +13,7 @@ import { revokeBattlePassPremium } from "./battle_pass.js";
 import { defaultRewardCenter, markDoubleUsed, paidTotalVnd, restoreFirstDoubleUsed, syncFirstChargeGifts, trimFirstChargeOrderHistory, usedDoubleProducts, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import { doublePhaseStart } from "./event_rewards.js";
 import { feature2027On } from "./feature_2027.js";
+import { petSkillByBook } from "./pet_skills.js";
 import { markAvatarDirty } from "./avatar_sync_queue.js";
 import {
   MAX_ENTITIES_PER_KIND,
@@ -4053,10 +4054,11 @@ export function searchCatalog(kind = "all", query = "", limit = 500) {
           ? spec.rts
           : rowTypeId || spec.rts;
       const quality = mp.safeInt(row.quality ?? row.colorLV ?? row.valueLv, 0);
+      const badge = kindKey === "goods_pet_skill" && !petSkillByBook(id) ? "Sách thú cũ (không học được)" : spec.badge;
       cached.push({
         idStr: String(id),
         nNorm: normText(name),
-        bNorm,
+        bNorm: normText(badge || ""),
         baseScore: quality + basePri,
         item: {
           id,
@@ -4064,7 +4066,7 @@ export function searchCatalog(kind = "all", query = "", limit = 500) {
           rts,
           quality,
           kind: kindKey,
-          badge: spec.badge,
+          badge,
           icon: spec.icon,
           iconUrl: resolveCatalogIconUrl(kindKey, row, id),
           desc: resolveCatalogDesc(kindKey, row),

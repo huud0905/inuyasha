@@ -9910,7 +9910,7 @@ giveExpMin = 10,
 giveExpMax = 10,
 effectPic = "0",
 pic = "skillB_408441.png",
-buffID = "408|200",
+buffID = "410|200",
 skillFAP = 0
 },
 [40844102] = {
@@ -9927,7 +9927,7 @@ giveExpMin = 50,
 giveExpMax = 50,
 effectPic = "0",
 pic = "skillB_408441.png",
-buffID = "408|250",
+buffID = "410|250",
 skillFAP = 0
 },
 [40844103] = {
@@ -9944,7 +9944,7 @@ giveExpMin = 250,
 giveExpMax = 250,
 effectPic = "0",
 pic = "skillB_408441.png",
-buffID = "408|300",
+buffID = "410|300",
 skillFAP = 0
 },
 [40844104] = {
@@ -9961,7 +9961,7 @@ giveExpMin = 1250,
 giveExpMax = 1250,
 effectPic = "0",
 pic = "skillB_408441.png",
-buffID = "408|350",
+buffID = "410|350",
 skillFAP = 0
 },
 [40844105] = {
@@ -9978,7 +9978,7 @@ giveExpMin = 6250,
 giveExpMax = 6250,
 effectPic = "0",
 pic = "skillB_408441.png",
-buffID = "408|400",
+buffID = "410|400",
 skillFAP = 0
 },
 [40844106] = {
@@ -9995,7 +9995,7 @@ giveExpMin = 31250,
 giveExpMax = 31250,
 effectPic = "0",
 pic = "skillB_408441.png",
-buffID = "408|450",
+buffID = "410|450",
 skillFAP = 0
 },
 [40844107] = {
@@ -10012,7 +10012,7 @@ giveExpMin = 0,
 giveExpMax = 0,
 effectPic = "0",
 pic = "skillB_408441.png",
-buffID = "408|500",
+buffID = "410|500",
 skillFAP = 0
 },
 [40854101] = {
@@ -10029,7 +10029,7 @@ giveExpMin = 10,
 giveExpMax = 10,
 effectPic = "0",
 pic = "skillB_408541.png",
-buffID = "409|200",
+buffID = "411|200",
 skillFAP = 0
 },
 [40854102] = {
@@ -10046,7 +10046,7 @@ giveExpMin = 50,
 giveExpMax = 50,
 effectPic = "0",
 pic = "skillB_408541.png",
-buffID = "409|250",
+buffID = "411|250",
 skillFAP = 0
 },
 [40854103] = {
@@ -10063,7 +10063,7 @@ giveExpMin = 250,
 giveExpMax = 250,
 effectPic = "0",
 pic = "skillB_408541.png",
-buffID = "409|300",
+buffID = "411|300",
 skillFAP = 0
 },
 [40854104] = {
@@ -10080,7 +10080,7 @@ giveExpMin = 1250,
 giveExpMax = 1250,
 effectPic = "0",
 pic = "skillB_408541.png",
-buffID = "409|350",
+buffID = "411|350",
 skillFAP = 0
 },
 [40854105] = {
@@ -10097,7 +10097,7 @@ giveExpMin = 6250,
 giveExpMax = 6250,
 effectPic = "0",
 pic = "skillB_408541.png",
-buffID = "409|400",
+buffID = "411|400",
 skillFAP = 0
 },
 [40854106] = {
@@ -10114,7 +10114,7 @@ giveExpMin = 31250,
 giveExpMax = 31250,
 effectPic = "0",
 pic = "skillB_408541.png",
-buffID = "409|450",
+buffID = "411|450",
 skillFAP = 0
 },
 [40854107] = {
@@ -10131,7 +10131,7 @@ giveExpMin = 0,
 giveExpMax = 0,
 effectPic = "0",
 pic = "skillB_408541.png",
-buffID = "409|500",
+buffID = "411|500",
 skillFAP = 0
 },
 [40864101] = {

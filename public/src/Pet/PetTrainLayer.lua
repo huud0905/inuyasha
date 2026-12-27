@@ -28,6 +28,7 @@ local Ctrl = require("Common.Ctrl")
 local TabType = {
 	LvUp   = 1, -- 战宠升级
 	Talent = 2, -- 战宠天赋
+	Skill  = 3, -- Ky nang thu cung
 }
 
 -- 按钮类型：激活/升级
@@ -50,6 +51,9 @@ function PetTrainLayer:ctor(params)
     self.mParams    = params
     self.mPetId     = params.petId
     self.mSelectTag = params.selectTag or TabType.LvUp
+    if self.mSelectTag == TabType.Skill and not PetHelper.isPassiveSkillOpen() then
+        self.mSelectTag = TabType.LvUp
+    end
 
     self.mCurrAttr = {} -- 当前等级属性label列表
     self.mNextAttr = {} -- 下一等级属性label列表
@@ -159,6 +163,9 @@ function PetTrainLayer:createTabView(viewSize)
             if not tolua.isnull(self.mTalentView) then
                 self.mTalentView:setVisible(false)
             end
+            if not tolua.isnull(self.mSkillView) then
+                self.mSkillView:setVisible(false)
+            end
             if tolua.isnull(self.mLvUpView) then
                 self.mLvUpView = cc.Node:create()
                 self.mLvUpView:setContentSize(viewSize)
@@ -176,6 +183,9 @@ function PetTrainLayer:createTabView(viewSize)
             if not tolua.isnull(self.mLvUpView) then
                 self.mLvUpView:setVisible(false)
             end
+            if not tolua.isnull(self.mSkillView) then
+                self.mSkillView:setVisible(false)
+            end
             if tolua.isnull(self.mTalentView) then
                 self.mTalentView = cc.Node:create()
                 self.mTalentView:setContentSize(viewSize)
@@ -188,6 +198,32 @@ function PetTrainLayer:createTabView(viewSize)
                     self.mTalentDirty = false
                     self:refreshTalentViewInPlace()
                 end
+            end
+        elseif tag == TabType.Skill then
+            if not tolua.isnull(self.mLvUpView) then
+                self.mLvUpView:setVisible(false)
+            end
+            if not tolua.isnull(self.mTalentView) then
+                self.mTalentView:setVisible(false)
+            end
+            if tolua.isnull(self.mSkillView) then
+                self.mSkillView = require("Pet.PetSkillBookView").new({
+                    petId = self.mPetId,
+                    viewSize = viewSize,
+                    onChanged = function()
+                        self:getCurrentPetInfo()
+                        if not tolua.isnull(self.mLvUpView) then
+                            self.mLvUpDirty = true
+                        end
+                        if not tolua.isnull(self.mTalentView) then
+                            self.mTalentDirty = true
+                        end
+                    end,
+                })
+                self.mTabContentRoot:addChild(self.mSkillView)
+            else
+                self.mSkillView:setVisible(true)
+                self.mSkillView:refresh()
             end
         end
     end
@@ -208,6 +244,9 @@ function PetTrainLayer:createTabView(viewSize)
         {tag=TabType.LvUp,   text=TR("升级")},
         {tag=TabType.Talent, text=TR("天赋")},
     }
+    if PetHelper.isPassiveSkillOpen() then
+        table.insert(tabInfo, {tag=TabType.Skill, text=TR("Học Sách")})
+    end
 
     local tabView = require("Common.TabView").new({
         selectedImage  = "c_9.png",

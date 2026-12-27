@@ -5,6 +5,7 @@ import { sendRewardMail } from "./admin_engine.js";
 import * as mp from "./multiplayer_store.js";
 import { nowTs } from "./runtime_env.js";
 import { feature2027On } from "./feature_2027.js";
+import { isPetSkillOpen, petSkillGiftStr } from "./pet_skills.js";
 import { recordHistory } from "./player_history.js";
 import { recordError } from "./error_log.js";
 
@@ -362,6 +363,13 @@ export function mergeResources(strings) {
   return Array.from(map.values());
 }
 
+// Hạng chung 1-3 thêm sách cấp V, 4-30 cấp IV; top 3 trong máy chủ thêm cấp IV. Ghép vào bảng để chữ hiện trên màn và quà gửi thư luôn giống nhau.
+function withPetBooks(rows, start, topLv, nextLv) {
+  if (!Array.isArray(rows) || !isPetSkillOpen(start)) return rows;
+  const day = Math.floor((start + 25200) / 86400);
+  return rows.map((r) => { const to = Number(r.To) || 0; const lv = to > 0 && to <= 3 ? topLv : to > 0 && to <= 30 ? nextLv : 0; const book = lv > 0 ? petSkillGiftStr(lv, day) : ""; return book ? { ...r, Reward: [book, r.Reward].filter(Boolean).join("||") } : r; });
+}
+
 // Lấy danh sách quà theo hạng và tiêu chí
 export function giftFor(tables, { rank, localRank, fights, dead }) {
   const res = [];
@@ -445,8 +453,8 @@ export function settleWorldBoss(conn, now, { session, serverId, peersReady, allL
 
     const tables = {
       basic: rewardTable(conn, "worldboss.basic"),
-      rank: rewardTable(conn, "worldboss.rank"),
-      local: rewardTable(conn, "worldboss.local")
+      rank: withPetBooks(rewardTable(conn, "worldboss.rank"), session.start, 5, 4),
+      local: withPetBooks(rewardTable(conn, "worldboss.local"), session.start, 4, 0)
     };
 
     const yyyy = Math.floor(id / 10000);
@@ -586,6 +594,7 @@ export function handle_world_boss_rpc(conn, player_id, key, args, ctx) {
     const bossModelId = shown ? shown.bossId : (next ? next.bossId : 12015019);
     const bossName = BOSS_NAME[bossModelId] || "Yêu·Long Cốt Tinh";
     const red = worldBossRedDot(conn, player_id, now);
+    const giftStart = shown ? shown.start : (next ? next.start : 0);
 
     return ok({
       Now: now,
@@ -613,8 +622,8 @@ export function handle_world_boss_rpc(conn, player_id, key, args, ctx) {
       Gifts: {
         Join: joinReward,
         Kill: killReward,
-        Rank: rewardTable(conn, "worldboss.rank"),
-        Local: rewardTable(conn, "worldboss.local")
+        Rank: withPetBooks(rewardTable(conn, "worldboss.rank"), giftStart, 5, 4),
+        Local: withPetBooks(rewardTable(conn, "worldboss.local"), giftStart, 4, 0)
       }
     }, { RedDotInfo: { "12002": red } });
   }

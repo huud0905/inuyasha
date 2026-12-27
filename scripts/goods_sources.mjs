@@ -28,6 +28,17 @@ const BY_TYPE = {
   1614: ["Nguồn Sủng Vật"],
 };
 
+// Sách kỹ năng thú học được (mã ...42 đến ...47, số cuối là cấp): nguồn thật, thay cho bảng shop cũ không còn dùng
+export function petBookSources(id) {
+  const n = id % 100;
+  if (Math.floor(id / 10000) !== 1614 || n < 42 || n > 47) return null;
+  const lv = n - 40;
+  if (lv <= 3) return ["Shop Sủng Vật (từ 18/1/2027)"];
+  if (lv === 4) return ["Đại Yêu Giáng Thế (hạng 4-30, hoặc top 3 trong máy chủ, từ 18/1/2027)", "Nhiệm Vụ Hội (mốc áp chót mỗi tuần, từ 18/1/2027)"];
+  if (lv === 5) return ["Đại Yêu Giáng Thế (hạng 1-3, từ 18/1/2027)", "Nhiệm Vụ Hội (mốc cao nhất mỗi tuần, từ 18/1/2027)"];
+  return ["Quà sự kiện"];
+}
+
 export function buildGoodsSources(root) {
   const cfgDir = path.join(root, "src/data/Config");
   const load = (t) => {
@@ -193,6 +204,11 @@ export function buildGoodsSources(root) {
         }
       }
     };
+    const bookSrc = petBookSources(g.ID);
+    if (bookSrc) {
+      result.set(g.ID, bookSrc);
+      continue;
+    }
     const m = map.get(g.ID);
     if (m && m.size) {
       push([...m.entries()].sort((a, b) => a[1] - b[1]).map((e) => e[0]));

@@ -1,5 +1,5 @@
 {
-  "total_files": 1291,
+  "total_files": 1292,
   "chunks": [
     {
       "url": "public/src/chunks/lua_chunk_00.json?v=20261210r466",
@@ -39,7 +39,7 @@
     },
     {
       "url": "public/src/chunks/lua_chunk_06.json?v=20261210r466",
-      "count": 85,
+      "count": 86,
       "bytes": 1796975,
       "version": "20261210r466"
     },

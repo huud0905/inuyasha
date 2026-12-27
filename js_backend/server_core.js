@@ -411,6 +411,12 @@ export function buildStoryFightSides(conn, player_id, ch_id, node_id, star_lv) {
       DAMCUT: Number(p.DAMCUT ?? common.DAMCUT),
       DAMADDR: Number(p.DAMADDR ?? common.DAMADDR),
       DAMCUTR: Number(p.DAMCUTR ?? common.DAMCUTR),
+      RADAMADDR: Number(p.RADAMADDR ?? common.RADAMADDR),
+      RADAMCUTR: Number(p.RADAMCUTR ?? common.RADAMCUTR),
+      RBDAMADDR: Number(p.RBDAMADDR ?? common.RBDAMADDR),
+      RBDAMCUTR: Number(p.RBDAMCUTR ?? common.RBDAMCUTR),
+      RCDAMADDR: Number(p.RCDAMADDR ?? common.RCDAMADDR),
+      RCDAMCUTR: Number(p.RCDAMCUTR ?? common.RCDAMCUTR),
       BuffList: is_ally
         ? apk_story_fap_engine.apply_battle_buff_rules(resolvedBuffList, naId, is_ally ? p.WFX : 0)
         : resolvedBuffList,

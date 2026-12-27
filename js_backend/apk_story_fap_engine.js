@@ -4,6 +4,7 @@ import { loadCfg, normalizeHeroRebornId, parseLuaItemsTable } from "./runtime_en
 import { grant_reward_list } from "./rpc_common.js";
 import * as admin_engine from "./admin_engine.js";
 import { chapterBoxKc, dailyChestKc, kc2027On, setKc } from "./kc_2027.js";
+import { petSkillAttrStr } from "./pet_skills.js";
 
 let _PET_MODELS_CACHE = null;
 let _PET_TAL_MODELS_CACHE = null;
@@ -321,6 +322,7 @@ const _ENUM_TO_STAT = {
     401: "apr", 402: "hpr", 403: "defr",
     404: "cp", 405: "bcp", 406: "cpr", 407: "bcpr",
     408: "damadd", 409: "damcut", 410: "damaddr", 411: "damcutr",
+    412: "radamaddr", 413: "radamcutr", 414: "rbdamaddr", 415: "rbdamcutr", 416: "rcdamaddr", 417: "rcdamcutr",
     431: "ap_add", 432: "hp_add", 433: "df_add",
     801: "pvpdamaddr", 802: "pvpdamcutr",
     901: "ap_hero_r", 902: "hp_hero_r", 903: "df_hero_r",
@@ -1509,6 +1511,7 @@ export function recalc_player_slots_apk(
         cp: 0.0, bcp: 0.0, cpr: 0.0, bcpr: 0.0,
         damadd: 0.0, damcut: 0.0, damaddr: 0.0, damcutr: 0.0,
         pvpdamaddr: 0.0, pvpdamcutr: 0.0,
+        radamaddr: 0.0, radamcutr: 0.0, rbdamaddr: 0.0, rbdamcutr: 0.0, rcdamaddr: 0.0, rcdamcutr: 0.0,
         hp_add: 0.0, ap_add: 0.0, df_add: 0.0,
         hp_hero_r: 0.0, ap_hero_r: 0.0, df_hero_r: 0.0,
     });
@@ -2154,6 +2157,7 @@ export function recalc_player_slots_apk(
 
         const slot_pet_id = String(_orFallback(slot_pets[String(slot.slot_id)], ""));
         const equipped_pet = slot_pet_id ? pet_by_id[slot_pet_id] : null;
+        const pet_skill_attrs = _new_attr_bag();
         if (_isPlainObject(equipped_pet)) {
             const pmid = _int(_fieldD(equipped_pet, ["ModelId", "PetModelId"], 0));
             const pm = _getModel(pet_models, pmid);
@@ -2176,6 +2180,11 @@ export function recalc_player_slots_apk(
                 if (_isPlainObject(ptrow)) {
                     _add_attr_pair_values(_fieldD(ptrow, ["perAttrStr"], ""), pet_attrs, tnum);
                 }
+            }
+            // Cộng thuộc tính kỹ năng bị động sủng vật
+            _add_attr_pair_values(petSkillAttrStr(equipped_pet), pet_skill_attrs);
+            for (const k of Object.keys(pet_skill_attrs)) {
+                pet_attrs[k] = (pet_attrs[k] ?? 0.0) + pet_skill_attrs[k];
             }
             base_hp += Math.trunc(pet_attrs.hp);
             base_ap += Math.trunc(pet_attrs.ap);
@@ -2281,10 +2290,18 @@ export function recalc_player_slots_apk(
             BLO: blo, BOG: bog, CRId: crid, CRID: crid, TEND: tend,
             DAMADD: damadd, DAMCUT: damcut, DAMADDR: damaddr, DAMCUTR: damcutr,
             PVPDAMADDR: pvpdamaddr, PVPDAMCUTR: pvpdamcutr,
-            CP: Math.max(0, Math.trunc(safeFin(attrs.cp, 0))),
-            BCP: Math.max(0, Math.trunc(safeFin(attrs.bcp, 0))),
-            CPR: Math.max(0, Math.trunc(safeFin(attrs.cpr, 0))),
-            BCPR: Math.max(0, Math.trunc(safeFin(attrs.bcpr, 0))),
+            CP: Math.max(0, Math.trunc(safeFin(attrs.cp, 0) + pet_skill_attrs.cp)),
+            BCP: Math.max(0, Math.trunc(safeFin(attrs.bcp, 0) + pet_skill_attrs.bcp)),
+            CPR: Math.max(0, Math.trunc(safeFin(attrs.cpr, 0) + pet_skill_attrs.cpr)),
+            BCPR: Math.max(0, Math.trunc(safeFin(attrs.bcpr, 0) + pet_skill_attrs.bcpr)),
+            PSPVPADDR: Math.max(0, Math.trunc(pet_skill_attrs.pvpdamaddr)),
+            PSPVPCUTR: Math.max(0, Math.trunc(pet_skill_attrs.pvpdamcutr)),
+            RADAMADDR: Math.max(0, Math.trunc(pet_skill_attrs.radamaddr)),
+            RADAMCUTR: Math.max(0, Math.trunc(pet_skill_attrs.radamcutr)),
+            RBDAMADDR: Math.max(0, Math.trunc(pet_skill_attrs.rbdamaddr)),
+            RBDAMCUTR: Math.max(0, Math.trunc(pet_skill_attrs.rbdamcutr)),
+            RCDAMADDR: Math.max(0, Math.trunc(pet_skill_attrs.rcdamaddr)),
+            RCDAMCUTR: Math.max(0, Math.trunc(pet_skill_attrs.rcdamcutr)),
             WFX: wfx,
         };
         const slotChanged =

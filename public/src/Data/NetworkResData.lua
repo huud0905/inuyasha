@@ -1689,6 +1689,9 @@ function NetworkResData:updateInitData(initData)
     if initData.PetFormationInfo then
         self:setPetFormationInfo(initData.PetFormationInfo)
     end
+    if initData.PetSkillConfig then
+        self.mPetSkillConfig = initData.PetSkillConfig
+    end
 
     if initData.ChipInfo then
         self:setChipInfo(initData.ChipInfo)
@@ -6655,6 +6658,11 @@ function NetworkResData:getFormationPet()
     end
 
     return temp
+end
+
+-- Cau hinh ky nang bi dong thu cung
+function NetworkResData:getPetSkillConfig()
+    return self.mPetSkillConfig or {}
 end
 
 --- 获取宠物信息,

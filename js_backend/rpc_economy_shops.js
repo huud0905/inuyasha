@@ -125,7 +125,8 @@ export function _round32g_claim(conn, player_id, ctx, feature, state, value, rew
 
 const fighterStats = (
     "HIT DOD CRI TEN BLO BOG CRId TEND DAM CP BCP CPR BCPR DAMADD DAMCUT " +
-    "DAMADDR DAMCUTR RADAMADDR RADAMCUTR RBDAMADDR RBDAMCUTR RCDAMADDR RCDAMCUTR"
+    "DAMADDR DAMCUTR RADAMADDR RADAMCUTR RBDAMADDR RBDAMCUTR RCDAMADDR RCDAMCUTR " +
+    "PSPVPADDR PSPVPCUTR"
 ).split(" ");
 
 export function _build_fighter_object(

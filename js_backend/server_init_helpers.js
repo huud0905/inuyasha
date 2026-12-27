@@ -39,6 +39,7 @@ import { worldBossRedDot } from "./world_boss.js";
 import { feature2027On } from "./feature_2027.js";
 import { maxSinglePaidVnd, paidTotalVnd, singlePaidAmountsVnd, tierVnd, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import { withZhenjueRefineDefaults } from "./zhenjue_refine_util.js";
+import { petSkillClientConfig } from "./pet_skills.js";
 import {
   ensureStackNumColumns,
   normStackNum,
@@ -173,6 +174,7 @@ export function migratePlayerPetsV2(conn, playerId) {
       BuffId: Math.trunc(Number(p.BuffId ?? 0)),
       TalentInfoList: talentList,
       Num: normStackNum(p.Num, 1),
+      ...(Array.isArray(p.SkillSlots) ? { SkillSlots: p.SkillSlots.map((v) => Math.max(0, Math.trunc(Number(v) || 0))) } : {}),
     };
   });
 
@@ -2571,6 +2573,7 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
       ? petStateV2.Pets.map((pt) => ({ ...pt, Num: normStackNum(pt?.Num, 1) }))
       : [],
     PetFormationInfo: petStateV2.PetFormationInfo || { FormationStr: "" },
+    PetSkillConfig: petSkillClientConfig(),
     ZhenjueInfo: Array.isArray(zhenjueState.Items)
       ? zhenjueState.Items.map((z) => withZhenjueRefineDefaults({
           ...z,

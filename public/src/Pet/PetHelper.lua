@@ -712,6 +712,189 @@ function PetHelper.getPetByModelId(modelId, filter)
     return ret
 end
 
+-- Bang chi so ky nang bi dong
+local PASSIVE_ATTR = {
+    [204] = { label = "Tiên Thủ", isPercent = false },
+    [205] = { label = "Nộ Khí ban đầu", isPercent = false },
+    [301] = { label = "Trúng", isPercent = false },
+    [302] = { label = "Né Tránh", isPercent = false },
+    [303] = { label = "Chí Mạng", isPercent = false },
+    [304] = { label = "Kháng Chí Mạng", isPercent = false },
+    [305] = { label = "Đỡ Đòn", isPercent = false },
+    [306] = { label = "Phá Kích", isPercent = false },
+    [307] = { label = "Tuyệt Kỹ", isPercent = false },
+    [308] = { label = "Hộ Mệnh", isPercent = false },
+    [401] = { label = "Công", isPercent = true },
+    [402] = { label = "HP", isPercent = true },
+    [403] = { label = "Thủ", isPercent = true },
+    [405] = { label = "HP nhận thêm mỗi lần được trị liệu", isPercent = false },
+    [406] = { label = "Trị liệu", isPercent = true },
+    [407] = { label = "Hiệu quả được trị liệu", isPercent = true },
+    [410] = { label = "Sát thương", isPercent = true },
+    [411] = { label = "Giảm sát thương nhận", isPercent = true },
+    [412] = { label = "Sát thương lên phe InuYasha", isPercent = true },
+    [413] = { label = "Giảm sát thương từ phe InuYasha", isPercent = true },
+    [414] = { label = "Sát thương lên phe Sesshomaru", isPercent = true },
+    [415] = { label = "Giảm sát thương từ phe Sesshomaru", isPercent = true },
+    [416] = { label = "Sát thương lên phe Naraku", isPercent = true },
+    [417] = { label = "Giảm sát thương từ phe Naraku", isPercent = true },
+    [431] = { label = "Công", isPercent = false },
+    [432] = { label = "HP", isPercent = false },
+    [433] = { label = "Thủ", isPercent = false },
+    [801] = { label = "Sát thương PvP", isPercent = true },
+    [802] = { label = "Giảm sát thương PvP", isPercent = true },
+}
+
+local mPassiveSkillCache = {}
+local mPassiveBookMap = nil
+
+-- Kiem tra mo tinh nang ky nang bi dong
+function PetHelper.isPassiveSkillOpen()
+    local cfg = NetworkResData:getPetSkillConfig()
+    local at = tonumber(cfg.OpenAt) or 0
+    return at > 0 and (NetworkResData:getCurrentTime() or 0) >= at
+end
+
+-- Lay so o ky nang theo pham chat thu cung
+function PetHelper.getPassiveSkillSlotCount(petModelId)
+    require("Config.PetModel")
+    local petCfg = petModelId and PetModel and PetModel.items and PetModel.items[petModelId]
+    if not petCfg or not petCfg.valueLv then
+        return 0
+    end
+    local cfg = NetworkResData:getPetSkillConfig()
+    local slots = cfg and cfg.Slots or {}
+    return tonumber(slots[petCfg.valueLv]) or 0
+end
+
+-- Lay thong tin ky nang bi dong theo skillId
+function PetHelper.getPassiveSkill(skillId)
+    local sid = tonumber(skillId)
+    if not sid or sid <= 0 then
+        return nil
+    end
+    if mPassiveSkillCache[sid] ~= nil then
+        return mPassiveSkillCache[sid] or nil
+    end
+
+    require("Config.PetSkillModel")
+    require("Config.GoodsModel")
+
+    if not mPassiveBookMap then
+        mPassiveBookMap = {}
+        for goodsId, g in pairs(GoodsModel and GoodsModel.items or {}) do
+            if g.typeID == 1614 and g.outputModelID then
+                local outId = tonumber(g.outputModelID) or g.outputModelID
+                mPassiveBookMap[outId] = {
+                    bookId = tonumber(goodsId) or g.ID or 0,
+                    name = g.name,
+                    quality = g.quality or 1,
+                }
+            end
+        end
+    end
+
+    local row = PetSkillModel and PetSkillModel.items and PetSkillModel.items[sid]
+    if not row then
+        mPassiveSkillCache[sid] = false
+        return nil
+    end
+
+    local codeStr, valStr = string.match(tostring(row.buffID or ""), "^(%d+)|(%d+)$")
+    if not codeStr then
+        mPassiveSkillCache[sid] = false
+        return nil
+    end
+
+    local code = tonumber(codeStr)
+    local value = tonumber(valStr)
+    local attrInfo = PASSIVE_ATTR[code]
+    local label = attrInfo and attrInfo.label or tostring(code)
+    local valText = (attrInfo and attrInfo.isPercent) and string.format("%g%%", value / 100) or tostring(value)
+    local sep = string.find(label, "^Giảm") and " " or " +"
+    local desc = label .. sep .. valText
+
+    local bookInfo = mPassiveBookMap[sid]
+    local name = (bookInfo and bookInfo.name and bookInfo.name ~= "") and bookInfo.name or desc
+    local bookId = bookInfo and bookInfo.bookId or 0
+    local quality = bookInfo and bookInfo.quality or 1
+
+    local info = {
+        skillId = sid,
+        typeId = tonumber(row.skillTypeID) or 0,
+        lv = sid % 100,
+        pic = row.pic,
+        desc = desc,
+        name = name,
+        bookId = bookId,
+        quality = quality,
+    }
+    mPassiveSkillCache[sid] = info
+    return info
+end
+
+-- Lay ky nang bi dong tu ma sach
+function PetHelper.getPassiveSkillByBook(goodsModelId)
+    require("Config.GoodsModel")
+    local id = tonumber(goodsModelId)
+    local g = id and GoodsModel and GoodsModel.items and GoodsModel.items[id]
+    if not g or g.typeID ~= 1614 then
+        return nil
+    end
+    return PetHelper.getPassiveSkill(g.outputModelID)
+end
+
+-- Lay mang o ky nang cua thu cung
+function PetHelper.getPassiveSkillSlots(petInfo)
+    if not petInfo then
+        return {}
+    end
+    local slotCount = PetHelper.getPassiveSkillSlotCount(petInfo.ModelId)
+    local raw = petInfo.SkillSlots or {}
+    local ret = {}
+    for i = 1, slotCount do
+        ret[i] = tonumber(raw[i]) or 0
+    end
+    return ret
+end
+
+-- Lay danh sach sach ky nang bi dong dang so huu
+function PetHelper.getOwnedPassiveBooks()
+    local props = NetworkResData:getPropsList() or {}
+    local counts = {}
+    local skills = {}
+    for _, item in pairs(props) do
+        local bookId = item and tonumber(item.GoodsModelId)
+        local num = item and (tonumber(item.Num) or 0) or 0
+        if bookId and num > 0 then
+            local skill = skills[bookId] or PetHelper.getPassiveSkillByBook(bookId)
+            if skill then
+                skills[bookId] = skill
+                counts[bookId] = (counts[bookId] or 0) + num
+            end
+        end
+    end
+
+    local list = {}
+    for bookId, num in pairs(counts) do
+        table.insert(list, {
+            bookId = bookId,
+            num = num,
+            skill = skills[bookId],
+        })
+    end
+    table.sort(list, function(a, b)
+        if a.skill.typeId ~= b.skill.typeId then
+            return a.skill.typeId < b.skill.typeId
+        end
+        if a.skill.lv ~= b.skill.lv then
+            return a.skill.lv > b.skill.lv
+        end
+        return a.bookId < b.bookId
+    end)
+    return list
+end
+
 -- 是否有封妖碎片可以合成 判断小红点
 function PetHelper.ifCanComposePetDebris()
     local canCompose = false

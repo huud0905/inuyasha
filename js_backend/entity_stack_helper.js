@@ -380,7 +380,8 @@ export function isFreshPetObj(obj, protectedSet = null) {
     toInt(obj.TotalNum, 0) === 0 &&
     toInt(obj.CanUseTalNum, 0) === 0 &&
     toInt(obj.BuffId, 0) === 0 &&
-    (!Array.isArray(obj.TalentInfoList) || obj.TalentInfoList.length === 0)
+    (!Array.isArray(obj.TalentInfoList) || obj.TalentInfoList.length === 0) &&
+    (!Array.isArray(obj.SkillSlots) || obj.SkillSlots.every((v) => toInt(v, 0) === 0))
   );
 }
 

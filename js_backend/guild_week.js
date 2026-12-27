@@ -10,6 +10,7 @@ import { rewardTable } from "./event_rewards.js";
 import * as mp from "./multiplayer_store.js";
 import { nowTs } from "./runtime_env.js";
 import { feature2027On } from "./feature_2027.js";
+import { isPetSkillOpen, petSkillGiftStr } from "./pet_skills.js";
 
 const DAY_CAP = 100;
 const NEED_OWN = 100;
@@ -163,6 +164,18 @@ export function onGuildWeekRpc(conn, playerId, key, val, now = nowTs()) {
   }
 }
 
+// Hai mốc cao nhất thêm sách cấp IV và cấp V
+function weekSteps(conn, now) {
+  const steps = rewardTable(conn, "guildweek.steps") || [];
+  if (!Array.isArray(steps) || !isPetSkillOpen(now)) return steps;
+  const sorted = [...steps].sort((a, b) => a.Need - b.Need);
+  const n = weekNo(now);
+  const books = new Map();
+  if (sorted.length > 0) books.set(sorted[sorted.length - 1], petSkillGiftStr(5, n));
+  if (sorted.length > 1) books.set(sorted[sorted.length - 2], petSkillGiftStr(4, n));
+  return steps.map((s) => books.get(s) ? { ...s, Reward: [books.get(s), s.Reward].filter(Boolean).join("||") } : s);
+}
+
 export function guildWeekRedDot(conn, playerId, now = nowTs()) {
   try {
     if (!feature2027On(now)) return 0;
@@ -231,7 +244,7 @@ export function handle_guild_week_rpc(conn, player_id, key, args, ctx) {
     mp.saveGuildRegistry(conn, serverId, reg);
   }
 
-  const steps = rewardTable(conn, "guildweek.steps") || [];
+  const steps = weekSteps(conn, now);
   const stepsSorted = [...steps].sort((a, b) => a.Need - b.Need);
 
   function checkCanTake(step) {

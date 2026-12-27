@@ -371,6 +371,9 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     if ((method === "testadd" || method === "testaddpetgameresource") && process.env.INU_ALLOW_TEST_RPC !== "1") {
       return err("Tính năng không được phép trên máy chủ chính thức");
     }
+    if (["learnpetbook", "commitlearnpetbook", "petinherit"].includes(method)) {
+      return err("Chức năng Sủng Vật cũ đã đóng, hãy dùng Sủng Vật > Thăng Cấp > Học Sách");
+    }
     const state = _state(conn, player_id, "pet", emptyState);
     const pets = _list(state.Pets);
     const resources = _dict(state.Resources);
@@ -405,13 +408,6 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         pet.Lv = Math.min(100, _int(get(pet, "Lv", 1)) + 1);
       } else if (method === "petcolorup") {
         pet.Color = Math.min(10, _int(get(pet, "Color", 1)) + 1);
-      } else if (["learnpetbook", "commitlearnpetbook"].includes(method)) {
-        const skill_id = _int(get(item, "SkillId", get(item, "PetSkillId", 1)), 1);
-        const skills = _list(pet.SkillList);
-        if (method === "commitlearnpetbook" && !skills.includes(skill_id)) {
-          skills.push(skill_id);
-        }
-        pet.SkillList = skills;
       } else if (method === "orderpetskill") {
         // Client (PetMainScene:requestSortSkill) gửi {petId, {skillId...}}: danh sách kỹ năng chủ động theo thứ tự mới.
         // Lưu vào pet.SkillOrder để lúc vào trận (BuffList) server xếp đúng thứ tự thi triển.
@@ -437,36 +433,6 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
           }
           pet.SkillList = ordered;
         }
-      } else if (method === "petinherit") {
-        // PetMainScene.lua:2174 sends {petId, devourPetId}
-        const devourId = asString(Array.isArray(data) && data.length >= 2 ? data[1] : get(item, "InheritId", "")).trim();
-        if (!devourId || devourId === pet_id) {
-          return err("Linh thú kế thừa không hợp lệ");
-        }
-        const devourIdx = pets.findIndex((entry) => asString(get(_dict(entry), "Id", null)) === devourId);
-        if (devourIdx < 0) {
-          return err("Không tìm thấy linh thú tiêu hao");
-        }
-        const slotPets = _state(conn, player_id, "slot_pets", emptyState);
-        const equippedPetIds = new Set(Object.values(slotPets).map((v) => asString(isDict(v) ? v.Id : v)));
-        const formation = _state(conn, player_id, "pet_formation", { Formation: [] }).Formation || [];
-        const inFormation = equippedPetIds.has(devourId) ||
-          (Array.isArray(formation) && formation.some((f) => asString(f?.PetId ?? f) === devourId)) ||
-          _int(pets[devourIdx].IsCombat, 0) === 1;
-        if (inFormation) {
-          return err("Linh thú đang xuất trận, không thể dùng làm nguyên liệu kế thừa");
-        }
-        const devourPet = pets[devourIdx];
-        pet.Lv = Math.min(100, Math.max(_int(pet.Lv, 1), _int(devourPet.Lv, 1)));
-        pet.InheritNum = _int(pet.InheritNum, 0) + 1;
-        if (_int(devourPet.Layer, 0) > _int(pet.Layer, 0)) {
-          pet.Layer = devourPet.Layer;
-          pet.TotalNum = devourPet.TotalNum;
-          pet.CanUseTalNum = devourPet.CanUseTalNum;
-          pet.TalentInfoList = devourPet.TalentInfoList;
-        }
-        pets.splice(devourIdx, 1);
-        avatar.DeletePetIds = [devourId];
       } else if (method === "gemcompose") {
         resources.GemComposeCount = _int(resources.GemComposeCount) + 1;
       }
@@ -481,10 +447,6 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       PetInfo: Object.keys(pet_fields).length > 0 ? pet : pets,
       BaseGetGameResourceList: [],
     };
-    if (["learnpetbook", "petinherit"].includes(method)) {
-      result.ExchangeSkillId = _int(item.ExchangeSkillId);
-      result.GetedSkillId = _int(item.SkillId);
-    }
     if (method.endsWith("colorup") || method.endsWith("gemcompose")) {
       result.ConsumeList = [];
     }

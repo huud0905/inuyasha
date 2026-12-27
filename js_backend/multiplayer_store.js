@@ -662,6 +662,21 @@ export function listRealPlayers(conn, { serverId = null, excludePlayerId = null,
   return out;
 }
 
+// Cộng sát thương/giảm sát thương PvP từ kỹ năng sủng vật vào DAMADDR/DAMCUTR
+export function applyPetSkillPvpStats(h) {
+  if (!h || typeof h !== "object" || Object.keys(h).length === 0) return h;
+  const add = safeInt(h.PSPVPADDR, 0);
+  const cut = safeInt(h.PSPVPCUTR, 0);
+  if (add === 0 && cut === 0) return h;
+  return {
+    ...h,
+    DAMADDR: safeInt(h.DAMADDR, 0) + add,
+    DAMCUTR: safeInt(h.DAMCUTR, 0) + cut,
+    PSPVPADDR: 0,
+    PSPVPCUTR: 0,
+  };
+}
+
 export function simulateQuickPvpTeams(mySlots6, enemySlots6, myFsp, enemyFsp, myFap, enemyFap, { unlimitedRounds = false } = {}) {
   const mkUnit = (h, side, idx) => {
     if (!h || Object.keys(h).length === 0) return null;
@@ -817,7 +832,7 @@ export function buildRealOpponentFightInfo(
       }
     }
   }
-  const mySlots6 = myTeam.slots6.map((s) => (s && Object.keys(s).length > 0 ? s : {}));
+  const mySlots6 = myTeam.slots6.map((s) => (s && Object.keys(s).length > 0 ? applyPetSkillPvpStats(s) : {}));
   if (!mySlots6.some((h) => Object.keys(h).length > 0)) {
     mySlots6[0] = rpc_economy_shops._build_fighter_object(
       models,
@@ -876,8 +891,8 @@ export function buildRealOpponentFightInfo(
     }
   }
 
-  let enemySlots6 = enemyTeam.slots6.map((s) => (s && Object.keys(s).length > 0 ? s : {}));
-  let enemyFighters = enemyTeam.fighters;
+  let enemySlots6 = enemyTeam.slots6.map((s) => (s && Object.keys(s).length > 0 ? applyPetSkillPvpStats(s) : {}));
+  let enemyFighters = enemySlots6.filter((s) => Object.keys(s).length > 0);
   let enemyFsp = enemyTeam.fsp;
   let enemyFap = enemyTeam.fap;
 

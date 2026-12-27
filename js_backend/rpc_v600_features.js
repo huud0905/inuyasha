@@ -24,6 +24,15 @@ import { withZhenjueRefineDefaults } from "./zhenjue_refine_util.js";
 import * as mp from "./multiplayer_store.js";
 import { recordRefundLedger } from "./refund_ledger.js";
 import { petHooks } from "./pet_talent_hook.js";
+import {
+  isPetSkillOpen,
+  petSkillRow,
+  petSkillByBook,
+  petSkillPickBook,
+  petSkillSlotCount,
+  petSkillSlots,
+  petSkillBooksOf,
+} from "./pet_skills.js";
 import { noteHistory } from "./player_history.js";
 import { _build_remote_formation } from "./rpc_pvp_social_part1.js";
 import {
@@ -569,6 +578,26 @@ function applySlotRecalcForPet(ctx, conn, playerId, av, petState, petId) {
   }
 }
 
+// Gom sách kỹ năng cần hoàn lại thành một gói reward { Goods: [...] }
+function petSkillBookReward(books) {
+  if (!books || typeof books !== "object") return null;
+  const goods = [];
+  for (const [bookIdStr, countRaw] of Object.entries(books)) {
+    const bookId = toInt(bookIdStr, 0);
+    const count = toInt(countRaw, 0);
+    if (bookId > 0 && count > 0) {
+      goods.push({
+        ResourceTypeSub: 1614,
+        GoodsModelId: bookId,
+        ModelId: bookId,
+        Num: count,
+        Count: count,
+      });
+    }
+  }
+  return goods.length > 0 ? { Goods: goods } : null;
+}
+
 function handlePet2(conn, playerId, method, data, ctx) {
   const petState = migratePlayerPetsV2(conn, playerId);
   if (!Array.isArray(petState.Pets)) petState.Pets = [];
@@ -980,6 +1009,8 @@ function handlePet2(conn, playerId, method, data, ctx) {
           mult,
         ),
       );
+      const skillReward = petSkillBookReward(petSkillBooksOf(ce.item));
+      if (skillReward) rewards.push(skillReward);
     }
     const av = rewards.length > 0 ? (grant_reward_list(conn, playerId, rewards, ctx) || {}) : {};
     mergeAvatarDiff(av, petAvatar);
@@ -1008,6 +1039,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
     const affectedSlots = [];
     const rewards = [];
     if (pet) {
+      const skillReward = petSkillBookReward(petSkillBooksOf(pet));
       const pm = petModels[String(pet.ModelId)] || {};
       const quality = toInt(pm.quality, 10);
       const oldLv = Math.max(1, toInt(pet.Lv, 1));
@@ -1043,6 +1075,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
       if (refundExp > 0) playerAttr.push({ ResourceTypeSub: 2403, Num: refundExp });
       if (playerAttr.length > 0) rewards.push({ PlayerAttr: playerAttr });
       if (talentGoods.length > 0) rewards.push({ Goods: talentGoods });
+      if (skillReward) rewards.push(skillReward);
       if (pm.rebornOutput && String(pm.rebornOutput) !== "0") {
         const rbOut = parse_resource_str_to_reward(String(pm.rebornOutput));
         if (Object.keys(rbOut).length > 0) {
@@ -1079,6 +1112,7 @@ function handlePet2(conn, playerId, method, data, ctx) {
         pet.TotalNum = 0;
         pet.BuffId = 0;
         pet.TalentInfoList = [];
+        pet.SkillSlots = [];
         pet.Num = 1;
         mergeAvatarEntity(petDeltaAv, "ModPet", pet, "Id");
         for (const [k, v] of Object.entries(petState.SlotPets)) {
@@ -1107,7 +1141,145 @@ function handlePet2(conn, playerId, method, data, ctx) {
     return ok({ PetInfo: pet || null, BaseGetGameResourceList: rewards }, av);
   }
 
+  if (method === "learnskill") {
+    if (!isPetSkillOpen()) return err("Kỹ năng Sủng Vật chưa mở");
+    const petId = toStr(arg(data, 0, ""));
+    const pet = petState.Pets.find((p) => String(p.Id) === petId);
+    if (!pet) return err("Không tìm thấy Sủng Vật");
+    const slotCount = petSkillSlotCount(pet.ModelId);
+    if (slotCount <= 0) return err("Sủng Vật này không có ô kỹ năng");
+    const rawSlot = arg(data, 1, 0);
+    const slotIndex = (typeof rawSlot === "number" || typeof rawSlot === "string") ? Number(rawSlot) : 0;
+    if (!Number.isInteger(slotIndex) || slotIndex < 1 || slotIndex > slotCount) {
+      return err("Ô kỹ năng không hợp lệ");
+    }
+    const newSkill = petSkillByBook(toInt(arg(data, 2, 0), 0));
+    if (!newSkill) return err("Sách kỹ năng không hợp lệ");
+    const slots = petSkillSlots(pet);
+    const cur = toInt(slots[slotIndex - 1], 0);
+    const expectedSkillId = toInt(arg(data, 3, 0), 0);
+    if (cur !== expectedSkillId) return err("Kỹ năng đã thay đổi, hãy xem lại");
+    if (cur === newSkill.skillId) return err("Sủng Vật đã học kỹ năng này");
+    for (let i = 0; i < slots.length; i++) {
+      if (i === slotIndex - 1 || !(slots[i] > 0)) continue;
+      const row = petSkillRow(slots[i]);
+      if (row && row.typeId === newSkill.typeId) {
+        return err("Sủng Vật đã có kỹ năng cùng loại ở ô khác");
+      }
+    }
+    const [okSpend, spendAv] = spend_goods(conn, playerId, newSkill.bookId, 1, ctx);
+    if (!okSpend) return err("Không đủ sách kỹ năng");
+
+    const splitAv = {};
+    splitStackForSingleUse(conn, playerId, "Pet", pet.Id, { stateObj: petState, autoSave: false, avatar: splitAv, emitTarget: false });
+    pet.Num = 1;
+    slots[slotIndex - 1] = newSkill.skillId;
+    pet.SkillSlots = slots;
+    save_feature_state(conn, playerId, "pet", petState);
+
+    let grantAv = {};
+    if (cur > 0) {
+      const oldRow = petSkillRow(cur);
+      if (oldRow && oldRow.bookId > 0) {
+        const reward = petSkillBookReward({ [oldRow.bookId]: 1 });
+        if (reward) grantAv = grant_reward_list(conn, playerId, [reward], ctx) || {};
+      }
+    }
+    const av = mergeAvatarDiff(splitAv, spendAv);
+    mergeAvatarDiff(av, grantAv);
+    mergeAvatarEntity(av, "ModPet", pet, "Id");
+    applySlotRecalcForPet(ctx, conn, playerId, av, petState, pet.Id);
+    return ok({ PetInfo: pet }, av);
+  }
+
+  if (method === "forgetskill") {
+    if (!isPetSkillOpen()) return err("Kỹ năng Sủng Vật chưa mở");
+    const petId = toStr(arg(data, 0, ""));
+    const pet = petState.Pets.find((p) => String(p.Id) === petId);
+    if (!pet) return err("Không tìm thấy Sủng Vật");
+    const slotCount = petSkillSlotCount(pet.ModelId);
+    if (slotCount <= 0) return err("Sủng Vật này không có ô kỹ năng");
+    const rawSlot = arg(data, 1, 0);
+    const slotIndex = (typeof rawSlot === "number" || typeof rawSlot === "string") ? Number(rawSlot) : 0;
+    if (!Number.isInteger(slotIndex) || slotIndex < 1 || slotIndex > slotCount) {
+      return err("Ô kỹ năng không hợp lệ");
+    }
+    const slots = petSkillSlots(pet);
+    const cur = toInt(slots[slotIndex - 1], 0);
+    if (cur === 0) return err("Ô này chưa có kỹ năng");
+    const expectedSkillId = toInt(arg(data, 2, 0), 0);
+    if (cur !== expectedSkillId) return err("Kỹ năng đã thay đổi, hãy xem lại");
+
+    const splitAv = {};
+    splitStackForSingleUse(conn, playerId, "Pet", pet.Id, { stateObj: petState, autoSave: false, avatar: splitAv, emitTarget: false });
+    pet.Num = 1;
+    slots[slotIndex - 1] = 0;
+    pet.SkillSlots = slots;
+    save_feature_state(conn, playerId, "pet", petState);
+
+    let grantAv = {};
+    const oldRow = petSkillRow(cur);
+    if (oldRow && oldRow.bookId > 0) {
+      const reward = petSkillBookReward({ [oldRow.bookId]: 1 });
+      if (reward) grantAv = grant_reward_list(conn, playerId, [reward], ctx) || {};
+    }
+    const av = mergeAvatarDiff(splitAv, grantAv);
+    mergeAvatarEntity(av, "ModPet", pet, "Id");
+    applySlotRecalcForPet(ctx, conn, playerId, av, petState, pet.Id);
+    return ok({ PetInfo: pet }, av);
+  }
+
   return null;
+}
+
+const PET_SHOP_BOOKS = [{ Lv: 2, Price: 350 }, { Lv: 3, Price: 700 }];
+
+// Hash FNV-1a 32-bit tạo seed chọn sách
+function petShopSeed(text) {
+  let hash = 0x811c9dc5;
+  const s = String(text);
+  for (let i = 0; i < s.length; i++) {
+    hash ^= s.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+}
+
+// Gắn vật phẩm sách kỹ năng sủng vật vào cửa hàng
+function attachPetShopBooks(state, playerId, now) {
+  const list = (Array.isArray(state.PetShopGoodsList) ? state.PetShopGoodsList : []).filter(
+    (g) => toInt(g?.ResourceTypeSub, 0) !== 1614
+  );
+  if (!isPetSkillOpen(now)) {
+    state.PetShopGoodsList = list;
+    return;
+  }
+  const day = Math.floor((now + 25200) / 86400);
+  if (toInt(state.BookSold?.Day, 0) !== day) state.BookSold = { Day: day };
+  const offers = [];
+  for (const row of PET_SHOP_BOOKS) {
+    const soldId = toInt(state.BookSold[row.Lv], 0);
+    const bookId = soldId || petSkillPickBook(row.Lv, petShopSeed(`${playerId}|${day}|${toInt(state.Revision, 0)}|${row.Lv}`));
+    if (!bookId) continue;
+    offers.push({
+      Id: bookId,
+      GoodsModelId: bookId,
+      ModelId: bookId,
+      ResourceTypeSub: 1614,
+      Num: 1,
+      Count: 1,
+      OutResourceStr: `1614,${bookId},1`,
+      UseResourceStr: `2404,0,${row.Price}`,
+      BuyResourceTypeSub: 2404,
+      SellTypeId: 2404,
+      BuyNum: row.Price,
+      CurrPrice: row.Price,
+      IfCanBuy: 1,
+      IsSell: soldId ? 1 : 0,
+      BuyCount: soldId ? 1 : 0,
+    });
+  }
+  state.PetShopGoodsList = [...offers, ...list];
 }
 
 function handlePetShop(conn, playerId, method, data, ctx) {
@@ -1162,6 +1334,8 @@ function handlePetShop(conn, playerId, method, data, ctx) {
     }
   }
 
+  attachPetShopBooks(state, playerId, now);
+
   if (method === "getinfo") {
     save_feature_state(conn, playerId, "v600_pet_shop", state);
     return ok(state);
@@ -1199,6 +1373,7 @@ function handlePetShop(conn, playerId, method, data, ctx) {
     state.SurplusRefreshNum = Math.max(0, toInt(state.MaxRefreshCount, 20) - toInt(state.RefreshCount, 0));
     state.LastFreshDate = now + toInt(petCfg.freeRefreshCD, 7200);
     state.PetShopGoodsList = buildPetShopList(state.Revision);
+    attachPetShopBooks(state, playerId, now);
     save_feature_state(conn, playerId, "v600_pet_shop", state);
     return ok(state, av);
   }
@@ -1225,6 +1400,13 @@ function handlePetShop(conn, playerId, method, data, ctx) {
     }
 
     item.IsSell = 1;
+    if (toInt(item.ResourceTypeSub, 0) === 1614) {
+      const bk = petSkillByBook(item.GoodsModelId);
+      if (bk?.lv) {
+        if (!state.BookSold) state.BookSold = {};
+        state.BookSold[bk.lv] = toInt(item.GoodsModelId, 0);
+      }
+    }
     item.BuyCount = toInt(item.BuyCount, 0) + 1;
     const reward = {
       Goods: [{
@@ -5754,7 +5936,7 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
 
 const PET2_METHODS = new Set([
   "activetal", "resettal", "petlvup", "petlvupmax", "petcombat",
-  "petformationchange", "petrefine", "petrebirth", "testadd",
+  "petformationchange", "petrefine", "petrebirth", "learnskill", "forgetskill", "testadd",
 ]);
 
 export function handle_v600_features_rpc(conn, player_id, key, data, ctx = null) {

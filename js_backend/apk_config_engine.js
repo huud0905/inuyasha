@@ -4,6 +4,7 @@ import { equipLvCostSum } from "./equip_lv_cost.js";
 import * as admin_engine from "./admin_engine.js";
 import { recordRefundLedger } from "./refund_ledger.js";
 import { petHooks } from "./pet_talent_hook.js";
+import { petSkillBooksOf } from "./pet_skills.js";
 import { demon_rebirth_reset } from "./rpc_v600_features.js";
 import { getInvestRecord, clearInvestRecord } from "./resource_ledger.js";
 import {
@@ -2258,6 +2259,13 @@ export function perform_pet_rebirth(conn, player_id, data, ctx) {
     }
   }
 
+  // Hoàn trả sách kỹ năng bị động trước khi reset pet.
+  for (const [bookId, n] of Object.entries(petSkillBooksOf(pet))) {
+    merge_reward_dict(reward, {
+      Goods: [{ ResourceTypeSub: 1614, GoodsModelId: Number(bookId), ModelId: Number(bookId), Num: n, Count: n }],
+    });
+  }
+
   const splitAvatar = {};
   splitStackForSingleUse(conn, player_id, "Pet", pet_id, {
     stateObj: state,
@@ -2270,6 +2278,7 @@ export function perform_pet_rebirth(conn, player_id, data, ctx) {
   pet.Step = 0;
   pet.InheritNum = 0;
   pet.Num = 1;
+  pet.SkillSlots = [];
   if (Array.isArray(pet.TalentInfoList)) {
     pet.Layer = 0;
     pet.CanUseTalNum = 0;
