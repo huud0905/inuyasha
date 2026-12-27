@@ -57,7 +57,18 @@ local function createPropsInfoNodes(self, data)
     table.insert(itemTable, baseInfoItem)
 
     -- 图片
-    local cardNode = self:createGoodsItem(tabTag, data, nil, {CardShowAttr.eBorder})
+    -- Mảnh tướng: bấm hình để xem thông tin tướng
+    local onCardClick = nil
+    local heroModelId = (goodModel.typeID == ResourcetypeSub.eHeroDebris) and tonumber(goodModel.outputModelID) or nil
+    if heroModelId and HeroModel.items[heroModelId] then
+        onCardClick = function()
+            showResourceInfo({
+                resourceTypeSub = ResourcetypeSub.eHero,
+                modelId         = heroModelId,
+            })
+        end
+    end
+    local cardNode = self:createGoodsItem(tabTag, data, onCardClick, {CardShowAttr.eBorder})
     cardNode:setPosition(60, itemHeight - 60)
     baseInfoItem:addChild(cardNode)
 
