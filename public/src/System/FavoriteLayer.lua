@@ -319,7 +319,8 @@ function FavoriteLayer:refreshUI()
         self.mMainNode:addChild(layout)
 
         if isActive then
-            local goldBg = sizedSprite("shc_4.png", cc.size(170, 50))
+            -- Ảnh vàng vẽ nhỏ hơn thẻ xanh cùng cỡ (~0,93 ngang, ~0,86 dọc), bù cho bằng nhau
+            local goldBg = sizedSprite("shc_4.png", cc.size(182, 58))
             goldBg:setPosition(85, 25)
             layout:addChild(goldBg)
         else
