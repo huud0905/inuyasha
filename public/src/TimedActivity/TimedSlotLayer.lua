@@ -408,7 +408,7 @@ function TimedSlotLayer:createSlotTabCtrl()
         if toIdx == SlotType.eNormal then       -- 普通
             if _config[SlotType.eNormal] then
                 label1:setString(string.format(TR("每次消耗:{8A0604}{%s}x%s"), _config[SlotType.eNormal].icon, _config[SlotType.eNormal].num))
-                label2:setString(string.format(TR("获得积分:{8A0604}%s"), _config[SlotType.eNormal].num))
+                label2:setString(string.format(TR("获得积分:{8A0604}%s"), 10)) -- máy chủ cộng 10 điểm mỗi lần
             end
             if _info[SlotType.eNormal] and _info[SlotType.eNormal] > 1 then
                 label0:setVisible(true)
@@ -421,7 +421,7 @@ function TimedSlotLayer:createSlotTabCtrl()
         elseif toIdx == SlotType.ePretty then   -- 高级
             if _config[SlotType.ePretty] then
                 label1:setString(string.format(TR("每次消耗:{8A0604}{%s}x%s"), _config[SlotType.ePretty].icon, _config[SlotType.ePretty].num))
-                label2:setString(string.format(TR("获得积分:{8A0604}%s"), _config[SlotType.ePretty].num))
+                label2:setString(string.format(TR("获得积分:{8A0604}%s"), 20)) -- máy chủ cộng 20 điểm mỗi lần
             end
             if _info[SlotType.ePretty] and _info[SlotType.ePretty] > 1 then
                 label0:setVisible(true)

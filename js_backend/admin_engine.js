@@ -647,6 +647,9 @@ export function normalizeEventPhases(list) {
   return cloned;
 }
 
+// Sự kiện có quà xếp hạng, hết đợt máy chủ tự trả
+export const RANK_PAYOUT_SUBS = new Set([4410, 4421, 4422]);
+
 export function pruneExpiredAdminEvents(conn, nowSec = nowTs(), onExpire = null) {
   if (!conn) return { removed: 0, list: [] };
   try {
@@ -659,7 +662,7 @@ export function pruneExpiredAdminEvents(conn, nowSec = nowTs(), onExpire = null)
       const endTs = parseDateTimeToSec(ev?.endDate);
       if (endTs > 0 && now > endTs) {
         const sub = mp.safeInt(ev?.moduleSub, 0);
-        if (typeof onExpire === "function" && (sub === 4421 || sub === 4422) && ev?.enabled) {
+        if (typeof onExpire === "function" && RANK_PAYOUT_SUBS.has(sub) && ev?.enabled) {
           try {
             onExpire(ev, now, conn);
           } catch (err) {

@@ -192,7 +192,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r849";
+const APP_VERSION = "r850";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3467,8 +3467,7 @@ async function main() {
       const events = admin_engine.getAdminEvents(conn) || [];
       return events.some(ev => {
         if (!ev || !ev.enabled) return false;
-        const sub = Number(ev.moduleSub);
-        if (sub !== 4421 && sub !== 4422) return false;
+        if (!admin_engine.RANK_PAYOUT_SUBS.has(Number(ev.moduleSub))) return false;
         const endSec = admin_engine.parseDateTimeToSec(ev.endDate);
         return endSec > 0 && endSec < nowSec;
       });

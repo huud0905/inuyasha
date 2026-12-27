@@ -105,15 +105,7 @@ function IntegralRankingScene:setUI()
     })
     self.mNodeRoot:addChild(helpBtn)
 
-    -- 今日排行按钮
-    local jrBtn = ui.newButton({
-        normalImage = "xssj_21.png",
-        position    = cc.p(self.mBgSize.width * 0.6, self.mBgSize.height * 0.82),
-        clickAction = function()
-            self:showRankLayer(true)
-        end
-    })
-    self.mNodeRoot:addChild(jrBtn)
+    -- "hôm nay" và "tổng" là cùng một bảng điểm nên chỉ giữ nút BXH Tổng
 
     -- 总榜按钮
     local zbBtn = ui.newButton({
@@ -188,82 +180,15 @@ function IntegralRankingScene:createDailyView(parent, index)
     if (not toDayRelation) or (next(toDayRelation) == nil) then return end
 
     local parentSize = parent:getContentSize()
-    local cellHeight = 250
-    local cellWidth  = 130
-    local cellPosX   = 100
-    local cellPosY   = 50
-    local headPic    = {"xshd_48.png", "xshd_47.png", "xshd_44.png", "xshd_46.png"}
     local playerInfo = (self.mPageInfo and self.mPageInfo.Info) or {}
     local playerRank = 0
 
-    -- 排名区间特殊奖励的展示
-    for k, v in ipairs(toDayRelation) do
-        -- 柱子
-        local cell = ui.newScale9Sprite("jfbp1.png")
-        cell:setContentSize(cc.size(cellWidth, cellHeight))
-        cell:setPosition(cc.p(cellPosX, cellPosY))
-        cell:setAnchorPoint(cc.p(0.5, 0))
-        parent:addChild(cell)
-
-        -- 名次区间
-        local rankMin = tonumber(v and v.RankMin) or 0
-        local rankMax = tonumber(v and v.RankMax) or rankMin
-        local rankRegionLabel = ui.newLabel{
-            text        = string.format(TR("%d~%d名"), rankMin, rankMax),
-            x           = cellWidth * 0.5,
-            y           = cellHeight - 30,
-            font        = _FONT_PANGWA,
-            size        = 24,
-            color       = ColorList.ccGold,
-            needOutLine = true,
-        }
-        cell:addChild(rankRegionLabel)
-
-        -- 人物头像装饰
-        local headName = headPic[k] or headPic[((k - 1) % #headPic) + 1]
-        local headSprite = headName and ui.newSprite(headName)
-        if headSprite then
-            headSprite:setPosition(cellWidth * 0.5, cellHeight + 50)
-            cell:addChild(headSprite)
-        end
-
-        -- 奖励物品 确认一定只有一个
-        local parsedRewards = (v and type(v.Reward) == "string" and v.Reward ~= "") and AnalysisStrResList(v.Reward) or {}
-        local reward = parsedRewards and parsedRewards[1] or nil
-
-        -- 物品
-        if reward then
-            local rewardCard = require("Common.CardNode").new({
-                isBigCard        = false,
-                isTouchEnabled   = true,
-                nameOutlineColor = ColorList.ccOutline,
-                onClickCallback  = function(cardNode, data)
-                    showResourceInfo({
-                        resourceTypeSub = reward.resourcetypeSub,
-                        modelId         = reward.modelId,
-                        num             = reward.count,
-                        })
-                end
-            })
-
-            rewardCard:setCardData({
-                resourceTypeSub = reward.resourcetypeSub,
-                modelId         = reward.modelId,
-                num             = reward.count,
-                cardShowAttrs   = {CardShowAttr.eNum, CardShowAttr.eBorder}
-            })
-            rewardCard:setPosition(cellWidth * 0.5, cellHeight - 100)
-            cell:addChild(rewardCard)
-        end
-
-        cellHeight = cellHeight - 30
-        cellPosX   = cellPosX   + 150
-    end
+    -- máy chủ không trả quà theo hạng, nên màn này chỉ có rương theo điểm.
 
     -- 宝箱背景
     local boxBgSprite = ui.newScale9Sprite("gh_9.png")
-    boxBgSprite:setContentSize(cc.size(350, 330))
-    boxBgSprite:setPosition(cc.p(850, 210))
+    boxBgSprite:setContentSize(cc.size(760, 330))
+    boxBgSprite:setPosition(cc.p(parentSize.width / 2, 210))
     parent:addChild(boxBgSprite)
 
     -- 重载宝箱列表
@@ -328,7 +253,7 @@ function IntegralRankingScene:createDailyView(parent, index)
             local picIdx = ((k - 1) % #boxPic) + 1
             local boxBtn = ui.newButton({
                 normalImage = boxState == 3 and boxOpenPic[picIdx] or boxPic[picIdx],
-                position    = cc.p(80, 75+100*(k-1)),
+                position    = cc.p(80, 65 + 100 * (k - 1)),
                 clickAction = function()
                     local rl = (type(v.Reward) == "string" and v.Reward ~= "") and AnalysisStrResList(v.Reward) or {}
                     self:showBoxPopLayer({rewardList = rl, boxState = boxState, boxNumber = needNum, dayKey = dayKey})
@@ -344,8 +269,16 @@ function IntegralRankingScene:createDailyView(parent, index)
                 needOutLine = true,
             })
             boxLabel:setAnchorPoint(cc.p(0, 0.5))
-            boxLabel:setPosition(140, 65+100*(k-1))
+            boxLabel:setPosition(140, 65 + 100 * (k - 1))
             boxBgSprite:addChild(boxLabel)
+
+            local rewards = (type(v.Reward) == "string" and v.Reward ~= "") and AnalysisStrResList(v.Reward) or {}
+            for i, item in ipairs(rewards) do
+                local card = createCardNode({ resourceTypeSub = item.resourcetypeSub, modelId = item.modelId, num = item.count, isTouch = true, cardShowAttrs = { CardShowAttr.eBorder, CardShowAttr.eNum } })
+                card:setScale(0.75)
+                card:setPosition(cc.p(450 + 90 * (i - 1), 65 + 100 * (k - 1)))
+                boxBgSprite:addChild(card)
+            end
 
             if boxState == 2 then
                 local redDot = ui.createBubble({
@@ -377,7 +310,7 @@ function IntegralRankingScene:createDailyView(parent, index)
 
     -- 今日积分
     local playerScoreLabel = ui.newLabel({
-        text  = string.format(TR("今日积分:{FBFE00}%d"), tonumber(playerInfo.DailyScore) or 0),
+        text  = string.format("Điểm của bạn: {FBFE00}%d", tonumber(playerInfo.DailyScore) or 0),
         size  = 24,
         x     = 130,
         y     = selfInfoBgSize.height / 2,
@@ -395,7 +328,7 @@ function IntegralRankingScene:createDailyView(parent, index)
 
     -- 今日排名
     local playerRankLabel = ui.newLabel({
-        text  = string.format(TR("今日排名:%s"), playerRank == 0 and TR("暂无排名") or playerRank),
+        text  = string.format("Hạng của bạn: %s", playerRank == 0 and "chưa có" or playerRank),
         size  = 24,
         x     = 330,
         y     = selfInfoBgSize.height / 2,
@@ -552,11 +485,10 @@ function IntegralRankingScene:showRankLayer(showToDay)
     local attrNames = {
         TR("名次"), 
         TR("名字"), 
-        TR("积分"), 
-        TR("奖励"),
+        TR("积分"),
     }
-    local attrLabelsBeginX = 150
-    local attrLabelSpaceX = 200
+    local attrLabelsBeginX = 185
+    local attrLabelSpaceX = 295
     for i, attrName in ipairs(attrNames) do 
       local attrLabel = ui.newLabel({
             text = attrName,
@@ -565,7 +497,7 @@ function IntegralRankingScene:showRankLayer(showToDay)
             y = 490,
             needOutLine = true,
         })
-        attrLabel:setAnchorPoint(cc.p(0, 0.5))
+        attrLabel:setAnchorPoint(cc.p(0.5, 0.5))
         bgSprite:addChild(attrLabel)
     end
 
@@ -594,7 +526,7 @@ function IntegralRankingScene:showRankLayer(showToDay)
 	    -- 名次背景名称
 	    local rankIndexBgSprite = ui.newSprite("dwdh_16.png")
 	    local rankIndexBgSize = rankIndexBgSprite:getContentSize()
-	    rankIndexBgSprite:setPosition(90, itemSize.height / 2 + 10)
+	    rankIndexBgSprite:setPosition(130, itemSize.height / 2 + 10)
 	    itemNode:addChild(rankIndexBgSprite)
 
 	    -- 名次图名
@@ -627,7 +559,7 @@ function IntegralRankingScene:showRankLayer(showToDay)
             align       = ui.TEXT_ALIGN_CENTER,
             valign      = ui.TEXT_VALIGN_CENTER
         })
-        nameLabel:setPosition(300, itemSize.height / 2)
+        nameLabel:setPosition(425, itemSize.height / 2)
         itemNode:addChild(nameLabel)
 
         -- 积分标签
@@ -637,152 +569,13 @@ function IntegralRankingScene:showRankLayer(showToDay)
             needOutLine = true,
             align       = ui.TEXT_ALIGN_CENTER
         })
-        nameLabel:setPosition(490, itemSize.height / 2)
+        nameLabel:setPosition(720, itemSize.height / 2)
         itemNode:addChild(nameLabel)
-
-        -- 计算奖励
-        local rankReward = ""
-        local rewardList = {}
-        for _, value in ipairs(relation) do
-            if k >= value.RankMin and k <= value.RankMax then
-                rankReward = value.Reward
-                break
-            end
-        end
-
-        if string.len(rankReward) >= 0 then
-            rewardList = AnalysisStrResList(rankReward)
-
-            local lvSize = cc.size(280, 130)
-            local listview = ccui.ListView:create()
-            listview:setDirection(ccui.ScrollViewDir.horizontal)
-            listview:setBounceEnabled(true)
-            listview:setContentSize(lvSize)
-            listview:setPosition(cc.p(635, 0))
-            listview:setSwallowTouches(false)
-            itemNode:addChild(listview)
-
-            for i = 1, table.maxn(rewardList) do
-                local data   = rewardList[i]
-                local lvItem = ccui.Layout:create()
-                lvItem:setContentSize(cc.size(110, 130))
-
-                -- 显示道具头像
-                local v = {
-                    num     = data.count,
-                    isTouch = false,
-                    modelId = data.modelId,
-                    resourceTypeSub = data.resourcetypeSub
-                }
-                v.cardShowAttrs = {
-                    CardShowAttr.eBorder,
-                    CardShowAttr.eName,
-                    CardShowAttr.eNum
-                }
-                local propHead = createCardNode(v)
-                propHead:setPosition(cc.p(55, 85))
-                propHead:setScale(0.9)
-                lvItem:addChild(propHead)
-                listview:pushBackCustomItem(lvItem)
-            end
-        end
 
 	    rankListView:pushBackCustomItem(itemNode)
     end
 
-    if not showToDay then
-        for k=1, #self.mPageInfo.Relation, 1 do
-            local rInfo  = self.mPageInfo.Relation[k]
-            local reward = rInfo.Reward
-
-            if rInfo.RankMin > 10 then -- 10名以后
-                local itemSize = cc.size(940, 140)
-                local itemNode = ccui.Widget:create()
-                itemNode:setContentSize(itemSize)
-
-                -- 条目背景图
-                local itemBgSprite = ui.newScale9Sprite("c_80.png")
-                itemBgSprite:setContentSize(itemSize)
-                itemBgSprite:setPosition(itemSize.width / 2, itemSize.height / 2)
-                itemNode:addChild(itemBgSprite)
-
-                -- 名次背景名称
-                local rankIndexBgSprite = ui.newSprite("dwdh_16.png")
-                local rankIndexBgSize = rankIndexBgSprite:getContentSize()
-                rankIndexBgSprite:setPosition(90, itemSize.height / 2 + 10)
-                itemNode:addChild(rankIndexBgSprite)
-
-                rankListView:pushBackCustomItem(itemNode)
-
-                -- 排名标签
-                local rankIndexNode = ui.newLabel({
-                    text = rInfo.RankMin.."~"..rInfo.RankMax,
-                    size = 40,
-                    needOutLine = true,
-                    align = ui.TEXT_ALIGN_CENTER
-                })
-                rankIndexNode:setPosition(rankIndexBgSize.width / 2, rankIndexBgSize.height / 2 - 5)
-                rankIndexBgSprite:addChild(rankIndexNode)
-
-                -- 名字标签
-                local nameLabel = ui.newLabel({
-                    text        = "--",
-                    size        = 30,
-                    needOutLine = true,
-                    align       = ui.TEXT_ALIGN_CENTER
-                })
-                nameLabel:setPosition(300, itemSize.height / 2)
-                itemNode:addChild(nameLabel)
-
-                -- 积分标签
-                local nameLabel = ui.newLabel({
-                    text        = "--",
-                    size        = 30,
-                    needOutLine = true,
-                    align       = ui.TEXT_ALIGN_CENTER
-                })
-                nameLabel:setPosition(490, itemSize.height / 2)
-                itemNode:addChild(nameLabel)
-
-                if string.len(reward) >= 0 then
-                    rewardList = AnalysisStrResList(reward)
-
-                    local lvSize = cc.size(280, 130)
-                    local listview = ccui.ListView:create()
-                    listview:setDirection(ccui.ScrollViewDir.horizontal)
-                    listview:setBounceEnabled(true)
-                    listview:setContentSize(lvSize)
-                    listview:setPosition(cc.p(635, 0))
-                    listview:setSwallowTouches(false)
-                    itemNode:addChild(listview)
-
-                    for i = 1, table.maxn(rewardList) do
-                        local data   = rewardList[i]
-                        local lvItem = ccui.Layout:create()
-                        lvItem:setContentSize(cc.size(110, 130))
-
-                        -- 显示道具头像
-                        local v = {
-                            num     = data.count,
-                            isTouch = false,
-                            modelId = data.modelId,
-                            resourceTypeSub = data.resourcetypeSub
-                        }
-                        v.cardShowAttrs = {
-                            CardShowAttr.eBorder,
-                            CardShowAttr.eName,
-                            CardShowAttr.eNum
-                        }
-                        local propHead = createCardNode(v)
-                        propHead:setPosition(cc.p(55, 85))
-                        propHead:setScale(0.9)
-                        lvItem:addChild(propHead)
-                        listview:pushBackCustomItem(lvItem)
-                    end
-                end
-            end
-        end
-    end
+    -- không còn hàng quà theo hạng, vì máy chủ không trả
 
     -- 自己的信息背景图
     local selfInfoBgSize   = cc.size(600, 30)

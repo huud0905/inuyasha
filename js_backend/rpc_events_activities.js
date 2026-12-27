@@ -1,4 +1,4 @@
-import { rewardTable, firstDoubleBonus, doublePhaseStart } from "./event_rewards.js";
+import { rewardTable, firstDoubleBonus, doublePhaseStart, activePhaseRewardValue } from "./event_rewards.js";
 import { nowTs, uuid4 } from "./runtime_env.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
@@ -280,9 +280,122 @@ function _getTimedRankList(conn, kind, sid, winStart, winEnd, now, noCache = fal
   return list;
 }
 
+// bảng điểm Thần Binh của đúng đợt này: điểm của đợt cũ còn nằm trong bảng thì bỏ
+// forPay: lúc trả quà mới loại nhân vật đã xoá; lúc xem bảng có thể có người chưa nạp vào bộ nhớ
+function xssbRunScores(conn, sid, start, forPay = false) {
+  const sharedXssb = mp.loadSharedState(conn, mp.serverScope(sid), "shared_timed_xssb_rank", () => ({ scores: {} }));
+  const scoresObj = sharedXssb?.scores;
+  if (!scoresObj || typeof scoresObj !== "object") return [];
+  const list = [];
+  for (const r of Object.values(scoresObj)) {
+    if (!r || typeof r !== "object") continue;
+    const pid = String(r.PlayerId || "");
+    const integral = _int(r.Integral, 0);
+    if (!pid || integral <= 0) continue;
+    if (mp.isQaPlayerId(pid) || mp.isBotPlayerId(pid)) continue;
+    if (forPay && !mp.getPlayerRow(conn, pid)) continue;
+    const at = _int(r.At, 0);
+    if (at > 0) {
+      if (at < start) continue;
+    } else {
+      const epochStart = _int(_state(conn, pid, "event_epochs", {}).timed_xssb, 0);
+      if (epochStart !== start) continue;
+    }
+    list.push({
+      PlayerId: pid,
+      Name: String(r.Name || "Đại Hiệp"),
+      Integral: integral,
+      At: at,
+    });
+  }
+  list.sort((a, b) => {
+    if (b.Integral !== a.Integral) return b.Integral - a.Integral;
+    if (a.At !== b.At) return a.At - b.At;
+    return a.PlayerId.localeCompare(b.PlayerId);
+  });
+  return list;
+}
+
+// bảng quà đúng như người chơi thấy trong đợt (kể cả quà riêng của đợt), vì lúc trả thì đợt đã hết
+function rankTiersAt(conn, key, endTs) {
+  const own = activePhaseRewardValue(conn, key, 0, endTs);
+  const table = own !== undefined ? own : rewardTable(conn, key, {}, admin_engine.getEventServerContext());
+  return Array.isArray(table) ? table : [];
+}
+
+// hết đợt Thần Binh Hạn Giờ thì gửi quà Top vào Khu Quà
+function settle_xssb_rank(conn, ev, now) {
+  const endTs = admin_engine.parseDateTimeToSec(ev.endDate);
+  const startTs = admin_engine.parseDateTimeToSec(ev.startDate);
+  if (endTs <= 0 || startTs <= 0) return { delivered: 0 };
+  const tiers = rankTiersAt(conn, "xssb.rank", endTs);
+  const targetSid = mp.safeInt(ev.serverId, 0);
+  let serverIds = [];
+  if (targetSid > 0) {
+    serverIds = [targetSid];
+  } else {
+    const sidRows = conn.execute("SELECT DISTINCT COALESCE(server_id, 1) AS server_id FROM players").fetchall() || [];
+    serverIds = [...new Set(sidRows.map((r) => mp.safeInt(r.server_id ?? r[0], 1)).filter((s) => s > 0))];
+  }
+  const paid = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "timed_rank_paid", () => ({ keys: {} }));
+  if (!paid.keys || typeof paid.keys !== "object") paid.keys = {};
+  const evKey = String(ev.id || 4410);
+  let delivered = 0;
+  let failures = 0;
+  for (const sid of serverIds) {
+    const list = xssbRunScores(conn, sid, startTs, true);
+    for (let i = 0; i < list.length; i++) {
+      const rank = i + 1;
+      const row = list[i];
+      const tier = tiers.find((t) => rank >= _int(t?.RankMin ?? t?.Rank, 0) && rank <= _int(t?.RankMax ?? t?.Rank, 0));
+      if (!tier) continue;
+      const resources = _parse_res_triple_str(tier.RankReward)
+        .map((r) => ({
+          ResourceTypeSub: _int(r?.ResourceTypeSub, 0),
+          ModelId: _int(r?.ModelId, 0),
+          Count: _int(r?.Num ?? r?.Count, 0),
+        }))
+        .filter((r) => r.ResourceTypeSub > 0 && r.Count > 0);
+      if (resources.length === 0) continue;
+      const pid = String(row.PlayerId);
+      const payKey = `${evKey}:${startTs}:${endTs}:${sid}:${pid}`;
+      if (paid.keys[payKey]) continue;
+      try {
+        admin_engine.sendRewardMail(conn, {
+          target: pid,
+          title: `Quà Thần Binh Hạn Giờ - Hạng ${rank}`,
+          content: `Chúc mừng bạn đạt Hạng ${rank} sự kiện Thần Binh Hạn Giờ với ${row.Integral} điểm!`,
+          resources,
+        });
+        paid.keys[payKey] = now;
+        mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "timed_rank_paid", paid);
+        delivered += 1;
+      } catch (err) {
+        failures += 1;
+        console.warn(`[TimedRank] Failed to pay xssb rank ${rank} (sid=${sid}, pid=${pid}):`, err?.message || err);
+      }
+    }
+  }
+  try {
+    admin_engine.appendAuditLog(conn, {
+      action: "timed.rank.settle",
+      category: "rewards",
+      summary: `Trả thưởng Thần Binh Hạn Giờ (${delivered} người nhận${failures > 0 ? `, ${failures} lỗi` : ""})`,
+      detail: { moduleSub: 4410, startTs, endTs, delivered },
+    });
+  } catch (err) {
+    console.warn("[TimedRank] appendAuditLog error:", err?.message || err);
+  }
+  if (failures > 0) {
+    throw new Error(`settle_timed_rank_event failed for ${failures} player(s) (moduleSub=4410)`);
+  }
+  return { delivered };
+}
+
 export function settle_timed_rank_event(conn, ev, now = Math.floor(Date.now() / 1000)) {
   if (!conn || !ev) return { delivered: 0 };
   const moduleSub = mp.safeInt(ev.moduleSub, 0);
+  if (moduleSub === 4410) return settle_xssb_rank(conn, ev, Math.floor(Number(now)) || nowTs());
   if (moduleSub !== 4421 && moduleSub !== 4422) return { delivered: 0 };
   const settleNow = Number.isFinite(Number(now)) ? Math.floor(Number(now)) : Math.floor(Date.now() / 1000);
   const kind = moduleSub === 4421 ? "charge" : "use";
@@ -294,7 +407,7 @@ export function settle_timed_rank_event(conn, ev, now = Math.floor(Date.now() / 
   if (startTs <= 0) startTs = Math.max(0, endTs - 7 * 86400);
   if (startTs <= 0) return { delivered: 0 };
 
-  const tiersRaw = rewardTable(conn, kind === "charge" ? "rank.charge" : "rank.use", {}, admin_engine.getEventServerContext());
+  const tiersRaw = rankTiersAt(conn, kind === "charge" ? "rank.charge" : "rank.use", endTs);
   const tiers = (Array.isArray(tiersRaw) ? [...tiersRaw] : [])
     .sort((a, b) => _int(a?.Num, 0) - _int(b?.Num, 0));
 
@@ -3688,6 +3801,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const feature = "timed_xssb";
     _eventEpoch(conn, player_id, "timed_xssb", [4410], () => _epochResetFeature(conn, player_id, feature));
     const xssbEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4410] }, end_time);
+    const xssbStart = admin_engine.getActiveEventWindow(conn, { moduleSubs: [4410] }, end_time).start;
     const creditTiers = rewardTable(conn, "xssb.credit", {});
     const rankRewards = rewardTable(conn, "xssb.rank", {});
     let state = _state(conn, player_id, feature, {
@@ -3702,15 +3816,9 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const sharedXssb = mp.loadSharedState(conn, mp.serverScope(sid), "shared_timed_xssb_rank", () => ({ scores: {} }));
     if (!sharedXssb.scores || typeof sharedXssb.scores !== "object") sharedXssb.scores = {};
     const buildRankData = () => {
-      const list = Object.values(sharedXssb.scores)
-        .filter((r) => !mp.isQaPlayerId(String(r.PlayerId || "")))
-        .map((r) => ({
-          PlayerId: String(r.PlayerId || ""),
-          Name: String(r.Name || "Đại Hiệp"),
-          Integral: _int(r.Integral, 0),
-        }));
+      const list = xssbRunScores(conn, sid, xssbStart);
       if (!list.some((r) => r.PlayerId === String(player_id))) {
-        list.push({ PlayerId: String(player_id), Name: pName, Integral: state.Integral });
+        list.push({ PlayerId: String(player_id), Name: pName, Integral: state.Integral, At: now });
       }
       list.sort((a, b) => b.Integral - a.Integral);
       let myRank = 0;
@@ -3767,7 +3875,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       state.CallCount = callCnt;
       state.Calls = _int(state.Calls, 0) + count;
       state.Integral += 10 * count;
-      sharedXssb.scores[String(player_id)] = { PlayerId: String(player_id), Name: pName, Integral: state.Integral };
+      sharedXssb.scores[String(player_id)] = { PlayerId: String(player_id), Name: pName, Integral: state.Integral, At: now };
       mp.saveSharedState(conn, mp.serverScope(sid), "shared_timed_xssb_rank", sharedXssb);
       const [st, val, claimAv, msg] = _claim_res(feature, state, drops, buildXssbPayload());
       if (val && typeof val === "object") {

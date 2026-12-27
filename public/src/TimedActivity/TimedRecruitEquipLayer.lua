@@ -10,8 +10,9 @@ if not XssbModel or not XssbModel.items or not XssbModel.items[1] then
     XssbModel = {
         items = {
             [1] = {
-                recruitPrice = 280,
-                recruitPriceTen = 2680,
+                -- đúng số Kim Cương máy chủ trừ (timedxssbinfo.callequip)
+                recruitPrice = 200,
+                recruitPriceTen = 1800,
             }
         }
     }
@@ -177,10 +178,7 @@ end
 end,
 }
 self:addChild(btnRecruitTen)
--- "额外积分"
-local tmpSprite = cc.Sprite:create("xshd_57.png")
-tmpSprite:setPosition(100, 45)
-btnRecruitTen:addChild(tmpSprite)
+-- triệu hồi 10 lần được đúng 100 điểm, không có điểm thêm nên bỏ nhãn "Điểm Thêm"
 
 -- 规则按钮
 local ruleBtn = ui.newButton{

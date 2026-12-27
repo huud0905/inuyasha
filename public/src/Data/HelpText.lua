@@ -49,7 +49,8 @@ local HelpText = {
         "1. Cứ 24 giờ được triệu hồi miễn phí một lần. Những lần khác dùng Kim Cương, triệu hồi 10 lần một lúc thì rẻ hơn.",
         "2. Cứ 10 lần thì chắc chắn có ít nhất một món phẩm chất cao. Các lần còn lại cũng có thể ra.",
         "3. Mỗi lần triệu hồi được 10 điểm. Đủ điểm thì mở rương tích điểm, mỗi rương một lần.",
-        "4. " .. CLOSE_LINE,
+        "4. Hết sự kiện, ba người nhiều điểm nhất máy chủ nhận quà xếp hạng trong Khu Quà ngoài sảnh. Bằng điểm thì ai đạt trước xếp trên.",
+        "5. " .. CLOSE_LINE,
     },
     TimedSlotLayer = {
         "1. Cứ nạp đủ 20.000đ được tặng 1 vé quay. Số lẻ được giữ lại để cộng vào lần nạp sau.",
@@ -156,7 +157,7 @@ local HelpText = {
     IntegralRankingScene = {
         "1. Cứ tiêu 10 Kim Cương ở bất cứ đâu trong game thì được 1 điểm.",
         "2. Đủ điểm của rương nào thì mở rương đó, mỗi rương một lần.",
-        "3. Bảng xếp hạng cho biết bạn đang đứng thứ mấy về số điểm.",
+        "3. Bảng xếp hạng chỉ để xem ai nhiều điểm hơn, không có quà theo hạng.",
     },
     LimitStoreScene = {
         "1. Mỗi lượt hàng bày 6 món, rẻ hơn mua ở nơi khác. Mỗi món mua một lần trong lượt hàng đó.",

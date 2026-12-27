@@ -185,7 +185,6 @@ function TimedEquipRankLayer:createCardNode(v)
     v.cardShowAttrs = {
     CardShowAttr.eBorder,
     CardShowAttr.eName,
-    CardShowAttr.eLevel,
     CardShowAttr.eDebris,
     CardShowAttr.eNum,
     }
