@@ -1070,6 +1070,28 @@ function RecruitScene:requestRecruitInfo()
     HttpRequest("HeroRecruit","RecruitInfo",{},handler(self, self.responseRecruitInfo))
 end
 
+-- Trên exe/apk hiệu ứng mới tạo bị vẽ 1-2 khung ở tư thế gốc (mọi hình lò rèn đều hiện) trước khi hoạt cảnh chạy.
+-- Giấu hiệu ứng vài khung đầu để không chớp vụ nổ.
+local function hideNativeSetupPose(effect)
+    if not _G.__INU_NATIVE_CPP__ or not effect or tolua.isnull(effect) then return effect end
+    effect:setVisible(false)
+    local sched = cc.Director:getInstance():getScheduler()
+    local ticks = 0
+    local h = nil
+    h = sched:scheduleScriptFunc(function()
+        ticks = ticks + 1
+        if tolua.isnull(effect) then
+            if h then sched:unscheduleScriptEntry(h); h = nil end
+            return
+        end
+        if ticks >= 2 then
+            if h then sched:unscheduleScriptEntry(h); h = nil end
+            effect:setVisible(true)
+        end
+    end, 0, false)
+    return effect
+end
+
 function RecruitScene:addMaoPaoEffect(parent)
     local posList = {
         cc.p(590, 400),cc.p(590, 385),cc.p(590, 400),
@@ -1082,7 +1104,7 @@ function RecruitScene:addMaoPaoEffect(parent)
         cc.p(800, 415),cc.p(800, 430),cc.p(790, 445),
     }
     self.bubbling = function()
-        ui.newEffect({
+        hideNativeSetupPose(ui.newEffect({
             parent = parent,
             effectName = "effect_ui_zhuzao",
             animation = "maopao",
@@ -1095,7 +1117,7 @@ function RecruitScene:addMaoPaoEffect(parent)
                     self.bubbling()
                 end
             end
-        })
+        }))
     end
     self.bubbling()
     self.bubbling()
@@ -1327,6 +1349,7 @@ function RecruitScene:responseRecruitEquip(response)
                     handler(self, self.requestRecruitEquip), handler(self, self.onPreciousBoxLayerClose)))
             end
         })
+        hideNativeSetupPose(maopao1)
     end
 end
 
