@@ -48,6 +48,7 @@ function XunYuScene:ctor(params)
 
     gExited = false
 
+    require("Common.HelpButton").beside(self.mCloseButton, "XunYuScene")
     local parent = self:getInnerContainer()
     self._safeMin = parent:convertToNodeSpace(cc.p(
         Adapter.SafeLeft or 0, Adapter.SafeBottom or 0

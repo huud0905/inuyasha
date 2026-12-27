@@ -86,6 +86,7 @@ function GrabTreasureScene:ctor(pargrams)
         self.bgLayer.mCloseButton:setScale(uiScale)
     end
     self:addChild(self.bgLayer)
+    require("Common.HelpButton").beside(self.bgLayer.mCloseButton, "GrabTreasureScene", -4.6)
 
     local backdrop = cc.Sprite:create("db_2.jpg")
     local dbSize = ui.getImageSize("db_2.jpg")

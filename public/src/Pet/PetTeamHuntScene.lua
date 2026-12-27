@@ -87,6 +87,7 @@ function PetTeamHuntScene:createUI( ... )
         end
     })
     self:addChild(layer)
+    require("Common.HelpButton").beside(layer.mCloseButton, "PetTeamHuntScene")
 
     self.mBgLayer  = layer
     self.mNodeRoot = layer.mBgSprite

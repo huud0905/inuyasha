@@ -59,6 +59,7 @@ function ShrineScene:ctor(onCloseback)
         end
     })
     self:addChild(self.mBackLayer)
+    require("Common.HelpButton").beside(self.mBackLayer.mCloseButton, "ShrineScene")
 
     --  触摸开始事件
     local function onBegan(touch, event)

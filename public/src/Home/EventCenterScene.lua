@@ -166,6 +166,10 @@ function EventCenterScene:initUI()
     self.mListView:setContentSize(cc.size(self.mStyle.w, self.mSize.height - TOP_H - 10))
     self.mListView:setPosition(cc.p(LIST_X, 4))
     self.mTopNode:addChild(self.mListView)
+
+    self.mHelpButton = require("Common.HelpButton").beside(self.mCloseButton, function()
+        return require("Data.HelpText").ofItem(self.mItem)
+    end)
 end
 
 function EventCenterScene:buildCategories()
@@ -497,6 +501,9 @@ function EventCenterScene:showItem(item)
 
     self.mItem = item
     s_key = item.key
+    if self.mHelpButton then
+        self.mHelpButton:setVisible(require("Data.HelpText").ofItem(item) ~= nil)
+    end
 
     for _, cell in ipairs(self.mCells) do
         self:setCellChosen(cell, cell.item == item)
@@ -619,6 +626,7 @@ function EventCenterScene:showEmbedded(item)
     local bgLayer = layer.mBkgLayer or layer.mBgLayer or layer
     if bgLayer.mCloseButton then
         bgLayer.mCloseButton:setVisible(false)
+        if bgLayer.mCloseButton.mHelpButton then bgLayer.mCloseButton.mHelpButton:setVisible(false) end
     end
     if bgLayer.mPlayerAttrNodes then
         for _, np in pairs(bgLayer.mPlayerAttrNodes) do

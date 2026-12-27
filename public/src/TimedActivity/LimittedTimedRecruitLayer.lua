@@ -858,13 +858,7 @@ function LimittedTimedRecruitLayer:handleSync(ok, content)
         end
 
         -- 规则
-        local rules = {}
-        table.insert(rules, string.format(TR("1.活动期间每次购买都有概率获得 [%s] ,%s"), outChoiceBoxModel.name, outChoiceBoxModel.intro))
-        table.insert(rules, "2.Mỗi lần mua nhận 10 điểm tích lũy. Tỉ lệ ra Tướng Đỏ cố định 1.0%/lượt, bảo hiểm 100 lượt chắc chắn nổ 100% và tự reset về 0.")
-        table.insert(rules,TR("3.积分达到500,才能进入排行哦~~"))
-        table.insert(rules, string.format(TR("4.活动结束根据积分排名前20的玩家也会获得 [%s] "), outChoiceBoxModel.name))
-
-        self._rules = rules
+        self._rules = require("Data.HelpText").LimittedTimedRecruitLayer
     end
 
     -- 刷新数据

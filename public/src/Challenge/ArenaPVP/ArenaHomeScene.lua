@@ -62,6 +62,7 @@ function ArenaHomeScene:ctor(onCloseCallback)
             end
         end })
     self:addChild(self.mBgLayer)
+    require("Common.HelpButton").beside(self.mBgLayer.mCloseButton, "ArenaHomeScene")
 
     -- 页面右半部分的大小 (Safe Area aware)
     local scale = Adapter.MinScale

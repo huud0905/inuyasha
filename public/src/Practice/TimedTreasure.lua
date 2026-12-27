@@ -39,6 +39,7 @@ function TimedTreasure:ctor(onCloseCallback,selectId)
         end
     })
     self:addChild(self.mBgLayer)
+    require("Common.HelpButton").beside(self.mBgLayer.mCloseButton, "TimedTreasure")
 
     self.mParentSprite = self.mBgLayer:getBackgroundSprite()
     self.mBgSize = self.mParentSprite:getContentSize()

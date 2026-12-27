@@ -46,6 +46,7 @@ function LimitStoreScene:ctor(onCloseClick)
         end
     end})
     self:addChild(self.mBkgLayer)
+    require("Common.HelpButton").beside(self.mBkgLayer.mCloseButton, "LimitStoreScene")
     local bkgSprite = self.mBkgLayer:getBackgroundSprite()
 
     self.mParentLayer = cc.Sprite:create("smsd_1.png")

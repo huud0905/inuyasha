@@ -77,6 +77,7 @@ function MysticalStoreScene:ctor(onCloseClick)
         end
     end})
     self:addChild(self.mBkgLayer)
+    require("Common.HelpButton").beside(self.mBkgLayer.mCloseButton, "MysticalStoreScene")
 
     -- 创建页面控件
     self:createUI()

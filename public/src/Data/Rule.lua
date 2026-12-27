@@ -377,3 +377,16 @@ RuleDescription = {
         TR("7.铭刻天赋可以重置，但是会消耗同品质铭刻"),
     },
 }
+
+-- Bài dịch cũ của những màn này ghi luật khác máy chủ, nên thay bằng bài viết theo luật đang chạy (Data/HelpText.lua)
+local HelpText = require("Data.HelpText")
+for ruleKey, helpKey in pairs({
+    eTimeSlot = "TimedSlotLayer", eTimedMoneyTree = "TimedMoneyTreeLayer", eTimedMountExchange = "TimedMountExchangeLayer",
+    eTimedMagic = "TimedRecruitEquipLayer", eTimedActivityRank = "TimedActivityRankLayer", eYiYuanDuoBao = "YiJiDuoBaoLayer",
+    eWrestleRace = "WrestleRaceScene", eKiss = "GoddessKissScene", eTimedRecruit = "LimittedTimedRecruitLayer", eRecruit = "RecruitScene", eTeam = "InstanceNewMainScene",
+}) do
+    RuleDescription[ruleKey].desInfor = HelpText[helpKey]
+end
+RuleDescription.eDaFuWeng = HelpText.DafuWengScene
+RuleDescription.eIntegralRanking = HelpText.IntegralRankingScene
+RuleDescription.eActiveFeedback = HelpText.ActiveFeedbackLayer

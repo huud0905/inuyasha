@@ -1,0 +1,431 @@
+-- Mô tả của nút "?" trong game. Mỗi dòng đều theo đúng việc máy chủ đang làm (soát 27/12/2026).
+-- Đổi luật trong js_backend thì sửa dòng tương ứng ở đây. Không ghi con số nào sửa được trong adnim.
+local CLOSE_LINE = "Nhớ bấm nhận trước khi hết giờ, sự kiện đóng rồi thì không nhận được nữa."
+
+local HelpText = {
+    -- ===== Sự kiện: khoá là số của sự kiện, hoặc tên màn =====
+    TimedChargeTotal = {
+        "1. Cộng tất cả số tiền bạn nạp trong thời gian sự kiện.",
+        "2. Đủ mốc nào thì nhận quà mốc đó. Nạp nhiều thì nhận được cả những mốc thấp hơn.",
+        "3. Mỗi mốc nhận một lần.",
+        "4. " .. CLOSE_LINE,
+    },
+    TimedChargeSingle = {
+        "1. Mỗi mốc ứng với một gói nạp. Phải nạp một lần đúng bằng số tiền ghi ở mốc.",
+        "2. Nạp gói to hơn không tính cho mốc nhỏ. Nhiều lần nạp nhỏ cũng không cộng lại thành mốc lớn.",
+        "3. Mỗi mốc nhận một lần trong cả sự kiện.",
+        "4. " .. CLOSE_LINE,
+    },
+    TimedUseTotal = {
+        "1. Cộng Kim Cương bạn tiêu ở mọi chỗ trong game từ lúc sự kiện mở.",
+        "2. Kim Cương chỉ bị giữ tạm, như đặt đấu giá, gửi lì xì hoặc đặt cược, thì không tính.",
+        "3. Tiêu đủ mốc nào thì nhận quà mốc đó, mỗi mốc một lần.",
+        "4. " .. CLOSE_LINE,
+    },
+    TimedAccumDays = {
+        "1. Ngày nào nạp từ 20.000đ trở lên thì được tính một ngày. Nạp nhiều lần trong ngày được cộng lại.",
+        "2. Mỗi ngày chỉ tính một lần. Các ngày không cần liền nhau.",
+        "3. Ngày mới bắt đầu lúc 0 giờ.",
+        "4. Đủ số ngày của mốc nào thì nhận quà mốc đó, mỗi mốc một lần.",
+        "5. " .. CLOSE_LINE,
+    },
+    TimedDoubleDiamond = {
+        "1. Trong đợt này, mỗi gói nạp được tặng thêm Kim Cương một lần cho mỗi nhân vật.",
+        "2. Mua gói này không làm mất lượt tặng của gói khác.",
+        "3. Gói đã dùng lượt tặng thì mua tiếp vẫn nhận Kim Cương như bình thường.",
+        "4. Đã mua gói trong đợt mà chưa được tặng thì nút Nhận sẽ sáng. Bấm vào để lấy phần còn thiếu.",
+    },
+    TimedChargeGiftLayer = {
+        "1. Mỗi lần nạp, bạn được một lượt chọn quà ở mức bằng số tiền vừa nạp và ở mọi mức thấp hơn.",
+        "2. Mỗi mức có vài món để chọn. Mỗi lượt lấy một món, mỗi món lấy một lần trong ngày.",
+        "3. Lượt chọn chỉ dùng trong ngày. Sang 0 giờ thì mất lượt chưa dùng, nên hãy chọn quà ngay sau khi nạp.",
+    },
+    TimedPrayTree = {
+        "1. Cộng Kim Cương bạn tiêu ở mọi chỗ trong game từ lúc sự kiện mở.",
+        "2. Tiêu đủ mức của phần quà nào thì nhận phần quà đó, mỗi phần một lần.",
+        "3. " .. CLOSE_LINE,
+    },
+    TimedRecruitEquipLayer = {
+        "1. Cứ 24 giờ được triệu hồi miễn phí một lần. Những lần khác dùng Kim Cương, triệu hồi 10 lần một lúc thì rẻ hơn.",
+        "2. Cứ 10 lần thì chắc chắn có ít nhất một món phẩm chất cao. Các lần còn lại cũng có thể ra.",
+        "3. Mỗi lần triệu hồi được 10 điểm. Đủ điểm thì mở rương tích điểm, mỗi rương một lần.",
+        "4. " .. CLOSE_LINE,
+    },
+    TimedSlotLayer = {
+        "1. Cứ nạp đủ 20.000đ được tặng 1 vé quay. Số lẻ được giữ lại để cộng vào lần nạp sau.",
+        "2. Quay thường tốn 1 vé. Quay cao cấp tốn 5 vé và quà tốt hơn.",
+        "3. Quay thường được 10 điểm, quay cao cấp được 20 điểm.",
+        "4. Quà trúng vào thẳng túi của bạn.",
+    },
+    TimedSmashEggLayer = {
+        "1. Cứ nạp đủ 20.000đ được tặng 1 Búa Vàng. Số lẻ được giữ lại để cộng vào lần nạp sau.",
+        "2. Mỗi quả trứng tốn 1 Búa Vàng. Có thể đập nhiều quả một lúc.",
+        "3. Mỗi quả ra một món ngẫu nhiên trong danh sách quà trên màn hình, vào thẳng túi của bạn.",
+    },
+    TimedPointsMallLayer = {
+        "1. Nạp tiền thì được điểm. Nạp càng nhiều, điểm càng nhiều.",
+        "2. Dùng điểm để đổi đồ. Mỗi món có số lần đổi giới hạn.",
+        "3. Đợt sau mở lại thì điểm và số lần đổi tính lại từ đầu, nên hãy đổi hết điểm trước khi hết giờ.",
+    },
+    ["4700"] = {
+        "1. Mỗi đèn có một việc cần làm, ghi ngay dưới đèn. Làm xong thì đèn sáng và bạn nhận quà.",
+        "2. Sáng 3, 5 và 7 đèn thì có thêm quà mốc.",
+        "3. Sáng đủ 10 đèn thì Cây Thông rực sáng và bạn nhận quà lớn nhất.",
+        "4. " .. CLOSE_LINE,
+    },
+    ["4416"] = {
+        "1. Trong thời gian sự kiện, triệu hồi trang bị bằng Kim Cương được giảm giá như ghi trên màn hình.",
+        "2. Giảm cho cả triệu hồi 1 lần và 10 lần.",
+        "3. Bạn không cần nhận gì cả. Giá ở màn Triệu Hồi Trang Bị đã là giá giảm.",
+    },
+    ["4417"] = {
+        "1. Trong thời gian sự kiện, chiêu mộ tướng bằng Kim Cương được giảm giá như ghi trên màn hình.",
+        "2. Bạn không cần nhận gì cả. Giá ở màn Triệu Hồi đã là giá giảm.",
+    },
+    ["4418"] = {
+        "1. Trong thời gian sự kiện, hợp thành ra trang bị đúng phẩm chất ghi trên màn hình thì có cơ hội được 2 món thay vì 1.",
+        "2. Bạn không cần nhận gì cả, cứ hợp thành như bình thường.",
+    },
+    ["4419"] = {
+        "1. Trong thời gian sự kiện, triệu hồi ra trang bị đúng phẩm chất ghi trên màn hình thì có cơ hội được tặng thêm một món giống hệt.",
+        "2. Bạn không cần nhận gì cả, cứ triệu hồi như bình thường.",
+    },
+    ["4421"] = {
+        "1. Xếp hạng theo tổng số tiền nạp trong thời gian sự kiện. Mỗi máy chủ có bảng xếp hạng riêng.",
+        "2. Mỗi hạng cần nạp tới một mức tối thiểu. Chưa đủ mức của hạng trên thì bạn được xếp vào hạng thấp hơn mà mình đủ mức.",
+        "3. Hết sự kiện, quà tự gửi vào Khu Quà ngoài sảnh. Bạn không cần bấm nhận ở đây.",
+    },
+    ["4422"] = {
+        "1. Xếp hạng theo tổng Kim Cương đã tiêu trong thời gian sự kiện. Mỗi máy chủ có bảng xếp hạng riêng.",
+        "2. Mỗi hạng cần tiêu tới một mức tối thiểu. Chưa đủ mức của hạng trên thì bạn được xếp vào hạng thấp hơn mà mình đủ mức.",
+        "3. Hết sự kiện, quà tự gửi vào Khu Quà ngoài sảnh. Bạn không cần bấm nhận ở đây.",
+    },
+    TimedActivityRankLayer = {
+        "1. Nạp tiền thì được điểm. Mỗi máy chủ có bảng xếp hạng riêng.",
+        "2. Tiêu điểm ở Shop Tích Điểm không làm bạn tụt hạng.",
+        "3. Có từ 100 điểm và đang đứng ở hạng có quà thì nút nhận sáng lên. Mỗi người nhận một lần.",
+    },
+    TimedMountExchangeLayer = {
+        "1. Cứ tiêu 10 Kim Cương ở bất cứ đâu trong game thì được 1 điểm.",
+        "2. Dùng điểm để đổi phi hành khí bậc cao hơn. Phải có bậc trước thì mới đổi được bậc sau.",
+        "3. Điểm cũng mua được chip của phi hành khí. Mỗi loại chip có số lần mua giới hạn.",
+    },
+    TimedExchange = {
+        "1. Dùng Kim Cương hoặc Vàng để đổi lấy món ghi trên màn hình.",
+        "2. Mỗi món có số lượt cho riêng bạn và số lượt chung của cả máy chủ. Hết lượt chung thì không ai đổi được nữa.",
+        "3. Vài món cần đủ cấp hoặc đủ VIP.",
+    },
+    TimedMoneyTreeLayer = {
+        "1. Rung cây bằng Kim Cương. Mỗi lần rung được một món quà ngẫu nhiên.",
+        "2. Những lần đầu rẻ nhất. Giá tăng dần rồi giữ nguyên, không tăng mãi.",
+        "3. Rung đủ số lần thì nhận thêm quà mốc. Nhận hết một trang mốc thì mở trang mốc tiếp theo.",
+        "4. " .. CLOSE_LINE,
+    },
+    TimedAccumulatedLoginLayer = {
+        "1. Mỗi ngày vào game được tính một ngày. Các ngày không cần liền nhau.",
+        "2. Đủ số ngày của mốc nào thì nhận quà mốc đó, mỗi mốc một lần.",
+        "3. " .. CLOSE_LINE,
+    },
+    DafuWengScene = {
+        "1. Cứ nạp đủ 20.000đ được tặng 1 vé gieo xúc xắc.",
+        "2. Mỗi vé gieo một lần, đi theo số chấm và nhận quà của ô bạn dừng lại.",
+        "3. Đi qua ô xuất phát là xong một vòng. Đủ số vòng thì nhận thêm quà vòng, mỗi mốc một lần.",
+    },
+    LimitthebountyLayer = {
+        "1. Đây là quà tặng miễn phí trong thời gian sự kiện.",
+        "2. Nhân vật từ cấp 20 trở lên thì nhận được, mỗi nhân vật một lần.",
+    },
+    TimeSpikeLayer = {
+        "1. Đây là quà tặng miễn phí trong thời gian sự kiện.",
+        "2. Nhân vật từ cấp 10 trở lên thì nhận được, mỗi nhân vật một lần.",
+    },
+    TimeSpikeKingLayer = {
+        "1. Tổng số tiền đã nạp đạt mức ghi ở gói nào thì gói đó được mở khoá.",
+        "2. Gói đã mở khoá mua bằng Kim Cương với giá ghi trên gói.",
+        "3. Mỗi gói mua một lần trong cả sự kiện.",
+    },
+    ShaDianBaoZangLayer = {
+        "1. Tổng số tiền đã nạp đạt mức ghi ở gói nào thì gói đó được mở khoá.",
+        "2. Gói có ghi giá Kim Cương thì trả thêm số Kim Cương đó khi nhận.",
+        "3. Mỗi gói nhận một lần.",
+    },
+    ActiveFeedbackLayer = {
+        "1. Quà chia theo thời gian online 30, 60 và 120 phút.",
+        "2. Mỗi phần quà nhận một lần.",
+    },
+    IntegralRankingScene = {
+        "1. Cứ tiêu 10 Kim Cương ở bất cứ đâu trong game thì được 1 điểm.",
+        "2. Đủ điểm của rương nào thì mở rương đó, mỗi rương một lần.",
+        "3. Bảng xếp hạng cho biết bạn đang đứng thứ mấy về số điểm.",
+    },
+    LimitStoreScene = {
+        "1. Mỗi lượt hàng bày 6 món, rẻ hơn mua ở nơi khác. Mỗi món mua một lần trong lượt hàng đó.",
+        "2. Hết giờ đếm ngược thì có hàng mới, không mất gì.",
+        "3. Muốn đổi hàng sớm thì dùng 1 Lệnh Làm Mới hoặc Kim Cương. Đổi bằng Kim Cương càng nhiều lần thì càng đắt.",
+    },
+    YiJiDuoBaoLayer = {
+        "1. Đã nạp từ 20.000đ trở lên thì được tham gia.",
+        "2. Bấm tham gia rồi nhận quà ngay, không phải chờ quay số.",
+        "3. Mỗi nhân vật tham gia một lần.",
+    },
+    OpenSeriveCompetitionLayer = {
+        "1. Có 7 mục tiêu cho 7 ngày, như đạt cấp hoặc đạt lực chiến.",
+        "2. Đạt mục tiêu nào thì nhận quà mục tiêu đó, mỗi mục một lần.",
+    },
+    LimittedTimedRecruitLayer = {
+        "1. Cứ 20 giờ được chiêu mộ miễn phí một lần. Những lần khác dùng Kim Cương, chiêu mộ 10 lần một lúc thì rẻ hơn.",
+        "2. Mỗi lần có 1% cơ hội trúng Tướng Đỏ. Chiêu mộ đủ 100 lần mà chưa trúng thì chắc chắn trúng. Trúng rồi thì đếm lại từ đầu.",
+        "3. Khi trúng, bạn tự chọn một tướng trong danh sách của mục đang mở.",
+        "4. Mỗi lần được 10 điểm. Đủ điểm thì mở rương, mỗi rương một lần.",
+        "5. Hết sự kiện, quà xếp hạng theo điểm tự gửi vào Khu Quà ngoài sảnh. Bằng điểm thì ai đạt trước xếp trên.",
+    },
+    DinnerLayer = {
+        "1. Mỗi ngày có 3 bữa: 12 đến 14 giờ, 18 đến 20 giờ và 21 đến 23 giờ.",
+        "2. Vào đúng giờ thì bấm nhận, mỗi bữa một lần.",
+        "3. Lỡ bữa nào thì mất bữa đó, không nhận bù được.",
+    },
+    LuckyCatLayer = {
+        "1. Mỗi lượt tốn 1 Mèo Thần Tài và được Vàng. Cấp nhân vật càng cao, Vàng càng nhiều.",
+        "2. Mèo có 6 bậc. Bậc càng cao thì mỗi lượt được càng nhiều Vàng.",
+        "3. Sau mỗi lượt, mèo có thể lên bậc. Bậc mới chỉ giữ trong 5 phút, nên hãy dùng tiếp ngay.",
+        "4. Số lượt mỗi ngày tăng theo VIP, tính lại lúc 0 giờ.",
+    },
+    MonthlySignLayer = {
+        "1. Mỗi ngày điểm danh một lần, miễn phí.",
+        "2. Lỡ ngày nào thì có thể bù ngày đó bằng 50 Kim Cương, miễn là còn trong tháng.",
+        "3. Sang tháng mới, bảng điểm danh bắt đầu lại từ ngày 1.",
+    },
+    VipWelfareLayer = {
+        "1. Mỗi ngày nhận một lần, làm mới lúc 0 giờ.",
+        "2. Ai cũng nhận được, kể cả VIP 0. VIP càng cao thì quà càng nhiều.",
+        "3. Hôm nay không nhận thì mai không được cộng dồn.",
+    },
+    LevelPlanLayer = {
+        "1. Cần VIP 11 trở lên.",
+        "2. Mỗi gói giá 1.500 Kim Cương. Nhân vật đạt cấp ghi ở gói thì mua được và nhận ngay số Kim Cương ghi trên gói.",
+        "3. Mỗi gói mua một lần.",
+    },
+    CDKExchangeLayer = {
+        "1. Nhập mã quà rồi bấm đổi, quà vào thẳng túi của bạn.",
+        "2. Mỗi nhân vật dùng mỗi mã một lần.",
+        "3. Mã có thể hết hạn hoặc hết lượt dùng.",
+    },
+    ShiWanDiamond = {
+        "1. Tính tổng số ngày bạn vào game. Các ngày không cần liền nhau.",
+        "2. Đủ số ngày của mốc nào thì nhận Kim Cương của mốc đó, mỗi mốc một lần.",
+        "3. Từ 1/1/2027, các mốc sau ngày 30 cần VIP 4 trở lên. VIP càng cao thì nhận càng nhiều.",
+    },
+    OldUserComeBackLayer = {
+        "1. Dành cho nhân vật từ cấp 30, nghỉ chơi từ 14 ngày trở lên rồi quay lại.",
+        "2. Quay lại là nhận ngay một phần quà trở về. Sau đó mỗi ngày vào game nhận thêm một phần, tổng cộng 7 phần.",
+        "3. Bạn có 14 ngày để nhận đủ 7 phần.",
+    },
+
+    -- ===== Màn chính trong game =====
+    AdventureNormal = {
+        "1. Mỗi trận tốn Thể Lực. Thắng thì nhận EXP, Vàng và đồ rơi.",
+        "2. Mỗi ải có tối đa 3 sao. Đủ sao trong chương thì mở được rương của chương đó.",
+        "3. Sao kiếm được ở đây dùng để Ngộ Đạo trong mục Tu Luyện, giúp cả đội mạnh lên.",
+        "4. Ải đã qua có thể đánh lại nhiều lần để gom đồ.",
+        "5. Thể Lực tự hồi 1 điểm mỗi 6 phút khi chưa đầy.",
+    },
+    AdventureElite = {
+        "1. Mỗi ngày có hai đợt, lúc 0 giờ và 18 giờ. Mỗi đợt được bù lại thành 3 lượt.",
+        "2. Lượt không cộng dồn, nên hãy đánh hết trước 18 giờ và trước 0 giờ.",
+        "3. Thắng một ải thì mở ải kế tiếp.",
+        "4. Lần đầu qua mỗi ải có quà riêng, nhớ bấm nhận.",
+        "5. Mỗi trận tốn 10 Thể Lực. Kim Cương chỉ rơi trong vài trận đầu của ngày.",
+    },
+    AdventureBoss = {
+        "1. Đánh thường tốn 1 lượt và 5 Thể Lực. Đánh Toàn Lực tốn 3 lượt và 15 Thể Lực, bù lại Công của đội tăng gấp 3 và ra trận đã đầy Nộ.",
+        "2. Sức của Yêu Vương tính theo chính đội hình của bạn, nên đội mạnh hay yếu đều đánh được.",
+        "3. Yêu Vương không gục ngay trong trận. Hết trận, sát thương bạn gây ra mới trừ vào thanh máu ở màn ngoài.",
+        "4. Lượt tự hồi mỗi 30 phút. Có thể mua thêm, số lần mua tăng theo VIP.",
+        "5. Mỗi trận được điểm, từ 18 đến 20 giờ được gấp đôi. Đủ điểm trong ngày thì mở rương ở Nhận Phần Thưởng.",
+        "6. Mỗi tuần, 10 người nhiều điểm nhất nhận mảnh Bảo Vật Cam trong Khu Quà.",
+    },
+    AdventureNightmare = {
+        "1. Quái mạnh hơn Ải Thường nhiều, đồ rơi cũng quý hơn. Mỗi trận tốn 10 Thể Lực.",
+        "2. Qua hết các ải của một chương thì mở chương kế tiếp.",
+        "3. Đủ sao trong chương thì mở được rương sao.",
+        "4. Số lần đánh mỗi ải làm mới lúc 0 giờ. Hết lượt có thể đặt lại bằng Kim Cương.",
+    },
+    XzyyMainScene = {
+        "1. Mỗi ngày có 20 lượt, làm mới lúc 0 giờ. Lượt không cộng dồn.",
+        "2. Bạn leo tiếp từ tầng đang đứng, không bao giờ bị đưa về tầng đầu.",
+        "3. Trước mỗi ải, chọn mức 1, 2 hoặc 3 sao. Mức càng nhiều sao thì đối thủ càng mạnh.",
+        "4. Dùng sao để chọn bùa lợi, giúp cả đội mạnh hơn khi leo tiếp.",
+        "5. Vượt Ải Nhanh giúp quét những ải bạn đã đạt 3 sao. Mỗi ải quét tốn một lượt.",
+        "6. Bảng xếp hạng tính theo tổng số sao. Mỗi tuần, Top 10 nhận Kim Cương trong Khu Quà.",
+        "7. Công Huân kiếm được dùng để mua đồ ở mục Đổi Thưởng.",
+    },
+    LightenStarScene = {
+        "1. Dùng sao kiếm được ở Mạo Hiểm và Vàng để Ngộ Đạo.",
+        "2. Mỗi lần Ngộ Đạo cộng thêm Công, Thủ hoặc HP. Phần đã cộng là vĩnh viễn.",
+        "3. Ngộ Đạo đủ số lần thì tư chất của Nhân Vật Chính tăng lên.",
+        "4. Ngộ Đạo Nhanh làm tối đa 10 lần một lúc.",
+        "5. Các bậc sau cần đủ cấp nhân vật.",
+    },
+    ShrineScene = {
+        "1. Dùng Đá Vinh Dự để nuôi ba viên hồn: một viên cộng HP, một viên cộng Công, một viên cộng Thủ cho cả đội.",
+        "2. Cứ tổng cấp của các viên tăng thêm 10 thì giới hạn Hoạt Lực tăng 1.",
+        "3. Tăng Lv Nhanh và Tăng Tối Đa giúp dùng nhiều đá một lúc.",
+        "4. Đá phẩm chất thấp được dùng trước, đá tốt được giữ lại sau cùng.",
+    },
+    XunYuScene = {
+        "1. Mỗi lượt Tầm Ngọc nhận Vàng, EXP và có thể nhặt được đồ.",
+        "2. Giữ được tối đa 25 lượt, cứ 15 phút hồi 1 lượt. Vài mốc Ngộ Đạo giúp giữ được nhiều lượt hơn.",
+        "3. Hết lượt có thể mua thêm. Số lần mua mỗi ngày tăng theo VIP.",
+        "4. Đủ số lượt trong ngày thì mở được các rương phía trên. 0 giờ đếm lại từ đầu, rương chưa mở sẽ mất.",
+    },
+    TimedTreasure = {
+        "1. Chọn một trong các kho báu bên trái. Mỗi kho báu cho một loại quà khác nhau.",
+        "2. Mỗi kho báu có 5 lượt mỗi ngày, không tốn Thể Lực, làm mới lúc 0 giờ.",
+        "3. Gây sát thương càng cao thì quà mỗi lượt càng nhiều. Mức quà ghi ở bảng bên phải.",
+        "4. Đạt mốc sát thương thì nhận thêm Kim Cương ở ô phía dưới. Từ 1/1/2027, mỗi mốc nhận một lần.",
+    },
+    GoddessKissScene = {
+        "1. Mỗi ngày có 5 lượt Ước. Mỗi lượt thắp sáng ngẫu nhiên từ 1 đến 6 viên ngọc.",
+        "2. Chưa ưng thì bấm Đổi Vận để thắp thêm ngọc. Mỗi ngày có 5 lần Đổi Vận miễn phí, sau đó tốn vật phẩm hoặc Vàng.",
+        "3. Bấm OK để chốt lượt. 1, 2, 3, 4, 5, 6 viên ngọc cho 1, 3, 6, 10, 15, 20 điểm.",
+        "4. Đủ điểm thì nhận quà ở mục Nhận Thưởng.",
+    },
+    GrabTreasureScene = {
+        "1. Gom đủ mảnh thì ghép được Bảo Vật: Thú Cưỡi và Sách.",
+        "2. Mỗi lần Tầm Bảo tốn 2 Hoạt Lực. Thắng thì nhận Vàng, EXP và có cơ hội được mảnh.",
+        "3. Đối thủ càng mạnh hơn bạn thì càng khó thắng.",
+        "4. Tự Động Tìm Báu đánh nhiều lần liền. Hợp Nhanh ghép hết số mảnh đang đủ.",
+    },
+    ArenaHomeScene = {
+        "1. Đánh người xếp trên mình. Thắng thì bạn lấy hạng của họ, họ xuống hạng của bạn.",
+        "2. Mỗi trận tốn 2 Hoạt Lực. Thua không bị tụt hạng.",
+        "3. Mỗi lần lập kỷ lục hạng mới thì được thưởng thêm Kim Cương.",
+        "4. 22 giờ mỗi ngày chốt hạng. Quà theo hạng gửi vào Khu Quà ngoài sảnh.",
+        "5. Danh Vọng kiếm được dùng để đổi đồ ở nút Đổi. Vài món cần đủ hạng.",
+    },
+    RecruitScene = {
+        "1. Có ba cách triệu hồi: Mộng Cảnh, Túc Mệnh và Linh Hồn. Loại tướng có thể ra ghi ở đầu mỗi thẻ.",
+        "2. Túc Mệnh và Linh Hồn có lần miễn phí theo giờ. Khi có, chữ miễn phí hiện ngay trên thẻ.",
+        "3. Mộng Cảnh: triệu hồi 10 lần một lúc chắc chắn có ít nhất 1 tướng tư chất 10 trở lên.",
+        "4. Linh Hồn: trong 10 lần liên tiếp chắc chắn có ít nhất 1 tướng tư chất 13 trở lên.",
+        "5. Trùng tướng thì được thêm thẻ của tướng đó, dùng để Đột Phá hoặc Chuyển Hóa.",
+    },
+    InstanceNewMainScene = {
+        "1. Chọn ải và độ khó rồi lập đội 3 người. Tìm Nhanh giúp ghép đội ngay, thiếu người thì hệ thống tự thêm.",
+        "2. Mỗi ngày có 3 lượt, làm mới lúc 0 giờ.",
+        "3. Lần đầu qua mỗi ải có quà riêng.",
+        "4. Qua ải rồi thì cho một tướng Trấn Thủ ải đó, tốn Thể Lực. Đủ 12 giờ thì vào nhận quà.",
+        "5. Muốn nhận quà Trấn Thủ sớm thì trả Kim Cương.",
+        "6. Huy Chương kiếm được dùng để đổi đồ ở Shop Phụ Bản.",
+    },
+    WrestleRaceScene = {
+        "1. Mỗi trận tốn 1 lượt và Hoạt Lực. Lượt tự hồi mỗi giờ, giữ được tối đa 10 lượt, có thể mua thêm.",
+        "2. Thắng được 10 điểm, thua vẫn được 5 điểm. Đánh Toàn Lực tốn 2 lượt và được gấp đôi điểm.",
+        "3. Bảng xếp hạng tính theo điểm.",
+        "4. Mỗi mùa kéo dài 2 hoặc 3 ngày và chốt lúc 23 giờ. Xem đồng hồ đếm ngược trên màn hình để biết giờ chốt.",
+        "5. 23 giờ mỗi ngày có quà Vàng theo hạng, hết mùa thì có quà lớn hơn. Quà gửi vào Khu Quà ngoài sảnh.",
+        "6. Đánh đủ số lượt trong ngày thì mở được các rương ở góc trên. Nhớ mở trước 0 giờ.",
+    },
+    PetTeamHuntScene = {
+        "1. Mỗi ngày có 3 lượt săn. Hết lượt có thể mua thêm bằng Kim Cương.",
+        "2. Đội có 3 người. Thiếu người thì hệ thống tự thêm cho đủ. Ghép đội cao cấp tốn thêm Kim Cương.",
+        "3. Kéo hình người chơi để đổi thứ tự ra trận.",
+        "4. Thắng thì nhận mảnh của Sủng Vật đang hiện trên màn hình cùng Xu Sủng Vật.",
+        "5. Muốn săn Sủng Vật khác thì bấm Làm Mới. Mỗi ngày có 5 lần làm mới miễn phí.",
+    },
+    BattlePassScene = {
+        "1. Mỗi mùa dài 30 ngày. Hết mùa thì điểm và cấp tính lại từ đầu.",
+        "2. Điểm Nhiệm Vụ Ngày cũng là điểm Chiến Lệnh. Cứ 150 điểm lên 1 cấp, cao nhất là cấp 50.",
+        "3. Nhiệm vụ tuần mở dần theo từng tuần và cho nhiều điểm hơn.",
+        "4. Mỗi cấp có một phần quà miễn phí. Mở Cao Cấp thì có thêm hàng quà thứ hai, nhận được cả những cấp đã qua.",
+        "5. Sau cấp 50, cứ 150 điểm được 1 rương bí ẩn.",
+        "6. Thiếu điểm thì mua cấp bằng Kim Cương được.",
+        "7. Nhớ nhận hết quà trước khi mùa kết thúc.",
+    },
+    DailyTasksLayer = {
+        "1. Làm các việc trong danh sách để được điểm. Bấm Đi để tới đúng chỗ cần làm.",
+        "2. Đủ điểm thì mở được các rương ở phía trên.",
+        "3. 0 giờ mỗi ngày, danh sách và điểm làm lại từ đầu. Nhớ mở rương trước giờ đó.",
+    },
+    GuildHomeScene = {
+        "1. Xây Dựng: mỗi ngày một lần, góp Kim Cương để hội có quỹ và bạn có điểm Cống Hiến. Lượt xây dựng làm mới lúc 7 giờ sáng.",
+        "2. Shop: dùng Cống Hiến để mua đồ. Cấp cửa hàng của hội càng cao thì càng nhiều món.",
+        "3. Hoạt Động Công Hội: đánh Boss Công Hội và Phó Bản cùng cả hội.",
+        "4. Lính Thuê: cho hội mượn tướng của bạn, người khác thuê thì bạn được Hoạt Lực.",
+        "5. Quản Lý: Hội Trưởng và Phó Hội Trưởng dùng quỹ hội để nâng cấp các công trình.",
+        "6. Hội Trưởng vắng mặt đủ 7 ngày thì thành viên có thể luận tội để thay người.",
+    },
+    GuildWeekLayer = {
+        "1. Cả hội cùng góp điểm trong tuần. Đủ mốc thì mọi người trong hội đều có quà.",
+        "2. Mỗi người góp tối đa 100 điểm mỗi ngày. Các cách góp điểm ghi ở bên phải.",
+        "3. Bạn phải tự góp từ 100 điểm trong tuần thì mới nhận được quà mốc.",
+        "4. 0 giờ thứ Hai bắt đầu tuần mới, điểm tính lại từ đầu.",
+        "5. Vào hội giữa tuần thì sang tuần sau mới nhận được quà mốc.",
+    },
+    FriendScene = {
+        "1. Mỗi ngày tặng Hoạt Lực cho mỗi người bạn một lần. Tặng không làm bạn mất Hoạt Lực.",
+        "2. Hoạt Lực bạn bè tặng nằm ở mục Hoạt Lực, nhớ vào nhận.",
+        "3. Tìm bạn mới ở mục Đề Cử. Người trong Danh Sách Chặn không gửi lời mời cho bạn được.",
+    },
+    RankScene = {
+        "1. Chọn loại xếp hạng ở bên trái, chọn phạm vi ở hàng trên: máy chủ của bạn, liên máy chủ hoặc bạn bè.",
+        "2. Bấm vào một người để xem hồ sơ và đội hình của họ.",
+        "3. Mỗi ngày, ở mỗi bảng bạn được khen một người và nhận Vàng.",
+    },
+    MysticalStoreScene = {
+        "1. Mua đồ bằng Mảnh Hồn. Mảnh Hồn có được khi Chuyển Hóa tướng tư chất cao.",
+        "2. Cứ 2 giờ shop tự bày hàng mới và bạn được thêm lượt làm mới miễn phí.",
+        "3. Hết lượt miễn phí thì dùng 1 Lệnh Làm Mới hoặc Kim Cương.",
+        "4. Món có chữ Duyên là món hợp với tướng bạn đang có trong đội.",
+    },
+    EquipCompose = {
+        "1. Đặt 5 món cùng phẩm chất để hợp thành 1 món phẩm chất cao hơn.",
+        "2. Muốn ra đúng loại, ví dụ vũ khí, thì đặt 5 món cùng loại đó.",
+        "3. Hợp Nhanh giúp hợp nhiều lần một lúc.",
+    },
+    EquipEnhance = {
+        "1. Cường hóa tốn Vàng và tăng chỉ số của món trang bị.",
+        "2. Cấp cường hóa cao nhất bằng hai lần cấp nhân vật của bạn.",
+        "3. Muốn lấy lại nguyên liệu đã dùng thì vào Hoàn Trả ở mục Chuyển Hóa.",
+    },
+    HeroListScene = {
+        "1. Tăng Lv: tốn Đá Hồn và Vàng. Cấp tướng không vượt quá cấp nhân vật của bạn.",
+        "2. Đột Phá: tốn Đá Đột Phá và Vàng. Bậc cao cần thêm thẻ của chính tướng đó. Mỗi bậc mở thêm thiên phú.",
+        "3. Chuyển Sinh: dùng Đan Chuyển Sinh lấp đầy các ô, đủ ô thì tướng lên một bậc chuyển sinh.",
+        "4. Kết Giới: gắn Linh Châu vào 6 ô để tăng chỉ số.",
+        "5. Yêu Hóa: mở khi tướng đã đột phá đủ bậc.",
+        "6. Đủ mảnh thì ghép tướng mới ở mục Mảnh Tướng.",
+    },
+    BagScene = {
+        "1. Rương và gói quà: chọn món rồi bấm Dùng để mở.",
+        "2. Mảnh: gom đủ số ghi trên món thì bấm Hợp Thành.",
+        "3. Góc trên bên phải là sức chứa của túi. Bấm dấu cộng để mở rộng bằng Kim Cương.",
+    },
+    FavoriteLayer = {
+        "1. Bấm hình trái tim để thích một món, tối đa 30 món. Bấm lần nữa để bỏ thích.",
+        "2. Số tim tính chung cả ba máy chủ.",
+        "3. Thích một món không tốn gì và không làm thay đổi sức mạnh.",
+    },
+}
+
+-- Những trang sự kiện đã có sẵn nút "?" bên trong, màn Sự Kiện không vẽ thêm nút thứ hai
+local HAS_OWN_BUTTON = {
+    TimedSlotLayer = true, TimedMoneyTreeLayer = true, TimedMountExchangeLayer = true, TimedRecruitEquipLayer = true,
+    TimedActivityRankLayer = true, DafuWengScene = true, IntegralRankingScene = true, YiJiDuoBaoLayer = true,
+    ActiveFeedbackLayer = true, LimittedTimedRecruitLayer = true,
+}
+
+-- Khoá của một mục trong màn Sự Kiện: ưu tiên số sự kiện, sau đó tới tên màn
+function HelpText.ofItem(item)
+    if not item then return nil end
+    local page = item.page or {}
+    for _, id in ipairs({ page.enumId or 0, page.id or 0 }) do
+        if HelpText[tostring(id)] then return HelpText[tostring(id)] end
+    end
+    local name = page.module or item.path or page.openLayer
+    local key = name and tostring(name):match("([^%.]+)$")
+    if not key or HAS_OWN_BUTTON[key] then return nil end
+    return HelpText[key]
+end
+
+return HelpText

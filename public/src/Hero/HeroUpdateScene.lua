@@ -61,6 +61,7 @@ function HeroUpdateScene:ctor(selectType, hero, returnCallback)
         end
     })
     self:addChild(self.bgLayer)
+    require("Common.HelpButton").beside(self.bgLayer.mCloseButton, "HeroListScene")
 
     self.mParentSprite = self.bgLayer:getBackgroundSprite()
     --    大底图

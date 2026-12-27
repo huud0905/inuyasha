@@ -25,6 +25,7 @@ function XzyyMainScene:ctor(onCloseCallback,isNeedAction,isShowLimitStore)
         end
     end})
     self:addChild(self.mBgLayer)
+    require("Common.HelpButton").beside(self.mBgLayer.mCloseButton, "XzyyMainScene", 0, -1.25)
 
     self.Bgsprite = self.mBgLayer:getBackgroundSprite()
     self.mBgSize = self.Bgsprite:getContentSize()

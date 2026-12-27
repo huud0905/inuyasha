@@ -179,6 +179,7 @@ function LightenStarScene:ctor(isPushScene, battleScene)
         end
     })
     self:addChild(bgLayer)
+    require("Common.HelpButton").beside(bgLayer.mCloseButton, "LightenStarScene")
     --创建一个win大小的Layer
     local winLayer = cc.Layer:create()
     winLayer:setContentSize(cc.Director:getInstance():getWinSize())

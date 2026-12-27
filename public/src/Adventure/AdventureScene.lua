@@ -71,6 +71,10 @@ end
 })
 btnClose:setScale(self.mHudScale)
 self.mParentLayer:addChild(btnClose)
+require("Common.HelpButton").beside(btnClose, function()
+    local keys = { [BattleType.eElite] = "AdventureElite", [BattleType.eBoss] = "AdventureBoss", [BattleType.eNightmare] = "AdventureNightmare" }
+    return keys[self.mAdventureType] or "AdventureNormal"
+end, 0, -0.75)
 self.mCloseButton = btnClose  --  保存为成员变量是为了在按钮手机上点击返回键时退出改页面
 
 self:registerScriptHandler(function(event)

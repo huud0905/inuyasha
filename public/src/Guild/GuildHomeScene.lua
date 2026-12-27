@@ -54,6 +54,7 @@ function GuildHomeScene:createUI(params)
         returnAction  = params.closeCallBack ,
     }
     self:addChild(self.mBgLayer)
+    require("Common.HelpButton").beside(self.mBgLayer.mCloseButton, "GuildHomeScene")
 
     -- 背景图
     self.mBgSprite = self.mBgLayer.mBgSprite

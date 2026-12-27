@@ -67,6 +67,7 @@ function FriendScene:createUI(params)
         end
     })
     self:addChild(bgLayer)
+    require("Common.HelpButton").beside(bgLayer.mCloseButton, "FriendScene", -0.85, 0.12)
 
     self.mParentLayer = bgLayer:getBackgroundSprite()
     self.mParentSize = self.mParentLayer:getContentSize()

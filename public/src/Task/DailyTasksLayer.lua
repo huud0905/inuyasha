@@ -68,6 +68,7 @@ function DailyTasksLayer:ctor(params)
     self.mCurLevel = NetworkResData:getPlayerInfo().Lv
 
     self.onCloseCallback = params and params.onCloseCallback
+    require("Common.HelpButton").beside(self.mCloseButton, "DailyTasksLayer")
 
     -- create UI
     self:createUI()

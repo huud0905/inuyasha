@@ -171,6 +171,7 @@ function BattlePassScene:ctor(callback, pageKey)
         end,
     })
     self:addChild(self.mBkgLayer)
+    require("Common.HelpButton").beside(self.mBkgLayer.mCloseButton, "BattlePassScene")
 
     -- Nền cao 880, phần nhìn thấy bắt đầu từ y = 120
     local root = cc.Node:create()

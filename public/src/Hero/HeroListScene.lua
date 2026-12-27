@@ -43,6 +43,7 @@ function HeroListScene:ctor(pragrams)
     end,
     })
     self:addChild(self.mBgLayer)
+    require("Common.HelpButton").beside(self.mBgLayer.mCloseButton, "HeroListScene")
 
     self.mParentSprite = self.mBgLayer:getBackgroundSprite()
     --背景图片

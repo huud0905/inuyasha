@@ -162,6 +162,7 @@ end)
 
 function FavoriteLayer:ctor(params)
     self.mBgSize = self.mBgSprite:getContentSize()
+    require("Common.HelpButton").beside(self.mCloseButton, "FavoriteLayer")
     self.mTab = (params and params.tab) or "mine"
     self.mPage = 1
     self.mMainNode = nil

@@ -483,6 +483,7 @@ function RankScene:createBgAndHeader()
     })
     closeBtn:setScale(0.58)
     self.mNodeRoot:addChild(closeBtn, 20)
+    require("Common.HelpButton").beside(closeBtn, "RankScene", -5.75)
 end
 
 -- =========================================================================

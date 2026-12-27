@@ -803,6 +803,7 @@ function BagScene:createUI(params)
     })
     self.mBgLayer:setPosition(0, 0)
     self:addChild(self.mBgLayer)
+    require("Common.HelpButton").beside(self.mBgLayer.mCloseButton, "BagScene")
 
     -- 背景图
     self.mBgSprite = self.mBgLayer.mBgSprite

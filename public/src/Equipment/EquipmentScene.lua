@@ -92,6 +92,12 @@ function EquipmentScene:onEnterTransitionFinish()
     end)
 
     self:loadPlayerAttrs()
+    require("Common.HelpButton").beside(self.mCloseButton, function()
+        require("Data.Rule")
+        if self._module == EquipPageFlag.eGodWeaponPage then return RuleDescription.eGodWeapon end
+        if self._module == EquipPageFlag.eGodIndiaPage then return RuleDescription.eGodIndia end
+        return self._module == EquipPageFlag.eComposePage and "EquipCompose" or "EquipEnhance"
+    end, -2.9)
 
     -- 执行该页面的新手引导
     self:executeGuide()

@@ -32,6 +32,7 @@ end)
 
 function GuildWeekLayer:ctor(params)
     self.mBgSize = self.mBgSprite:getContentSize()
+    require("Common.HelpButton").beside(self.mCloseButton, "GuildWeekLayer")
     self.mData = nil
     self.mMainNode = nil
     self.mTimeLabel = nil
