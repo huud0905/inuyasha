@@ -721,12 +721,12 @@ function ChatLayer:createItem(data, miniLayer)
         talkLabel:setLineBreakWithoutSpace(true)
     else
         talkLabel:setMaxLineWidth(bgSize.width * 0.96 - (nameLable and nameLable:getContentSize().width or 0))
-        talkLabel.richNode:setImageElementScale(imageScale or 0.5)
+        talkLabel:setImageElementScale(imageScale or 0.5)
     end
 
     if nameLable and nameLable:getContentSize().width > bgSize.width * 0.7 then
         talkLabel:setMaxLineWidth(nameLable:getContentSize().width * 0.96 )
-        talkLabel.richNode:setImageElementScale(imageScale or 0.5)
+        talkLabel:setImageElementScale(imageScale or 0.5)
         talkLabel:setPositionX(0)
         talkLabel:setPositionY(talkLabel:getContentSize().height / 2)
         nameLable:setPositionY(talkLabel:getContentSize().height + nameLable:getContentSize().height / 2)
@@ -787,24 +787,23 @@ function ChatLayer:createItem(data, miniLayer)
 
     --红包消息,添加点击事件
     if needHBListener then
+        -- đóng dấu lên bao lì xì (ảnh lt_11.png rộng 239 px)
+        local function stampRedBag(imageName)
+            if tolua.isnull(talkLabel) then return end
+            local image = cc.Sprite:create(imageName)
+            if not image then return end
+            image:setPosition(239 * 0.33, 0)
+            talkLabel:addChild(image, 1)
+        end
+
         --当前红包是否已领取
         local draw = data.draw
         local drawOver = data.drawOver
         if draw then
-            --显示个已领取的标签
-            local node = talkLabel.richNode:getImageElementRender(0)
-            local image = cc.Sprite:create("c_231.png")
-            image:setPositionY(node:getContentSize().height * 0.5 / imageScale)
-            image:setPositionX(node:getContentSize().width * 0.35 / imageScale)
-            node:addChild(image)
+            stampRedBag("c_231.png")
         end
         if drawOver then
-            --显示个被抢完的标签
-            local node = talkLabel.richNode:getImageElementRender(0)
-            local image = cc.Sprite:create("c_234.png")
-            image:setPositionY(node:getContentSize().height * 0.5 / imageScale)
-            image:setPositionX(node:getContentSize().width * 0.35 / imageScale)
-            node:addChild(image)
+            stampRedBag("c_234.png")
         end
 
         --抢红包的widget
@@ -855,11 +854,7 @@ function ChatLayer:createItem(data, miniLayer)
                                 mMessageBoxLayer:showGetGameResoureList(response.Value.BaseGetGameResourceList, nil, nil)
 
                                 --显示个已领取的标签
-                                local node = talkLabel.richNode:getImageElementRender(0)
-                                local image = cc.Sprite:create("c_231.png")
-                                image:setPositionY(node:getContentSize().height * 0.5)
-                                image:setPositionX(node:getContentSize().width * 0.35)
-                                node:addChild(image)
+                                stampRedBag("c_231.png")
 
                                 draw = true
 
@@ -873,11 +868,7 @@ function ChatLayer:createItem(data, miniLayer)
                                     data.drawOver = true
 
                                     --显示个被抢完的标签
-                                    local node = talkLabel.richNode:getImageElementRender(0)
-                                    local image = cc.Sprite:create("c_234.png")
-                                    image:setPositionY(node:getContentSize().height * 0.5)
-                                    image:setPositionX(node:getContentSize().width * 0.35)
-                                    node:addChild(image)
+                                    stampRedBag("c_234.png")
                                 end
                             end
                         end)
@@ -922,7 +913,9 @@ function ChatLayer:richTextEditBox( editBox,editBoxWidth,editBoxHeight )
                     textLabel:setLineBreakWithoutSpace(true)
                 else
                     textLabel:setMaxLineWidth(editBoxWidth)
-                    textLabel.richNode:setImageElementScale(0.26 * edit:getInactiveLabel():getSystemFontSize() / 26)
+                    if textLabel.setImageElementScale then
+                        textLabel:setImageElementScale(0.26 * edit:getInactiveLabel():getSystemFontSize() / 26)
+                    end
                 end
                 local layout = ccui.Layout:create()
                 layout:setContentSize(cc.size(editBoxWidth,editBoxHeight))
