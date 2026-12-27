@@ -37,6 +37,7 @@ import { comebackRedDot } from "./comeback.js";
 import { guildWeekRedDot } from "./guild_week.js";
 import { worldBossRedDot } from "./world_boss.js";
 import { feature2027On } from "./feature_2027.js";
+import { timedActivityRedDots } from "./timed_red_dot.js";
 import { maxSinglePaidVnd, paidTotalVnd, singlePaidAmountsVnd, tierVnd, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import { withZhenjueRefineDefaults } from "./zhenjue_refine_util.js";
 import { petSkillClientConfig } from "./pet_skills.js";
@@ -1198,6 +1199,8 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
         "timed_recruit_86",
         "timed_charge_gift",
         "timed_charge",
+        "player_charge_events",
+        "event_epochs",
         "timed_daylogin",
         "timed_xssb",
         "hero_recruit",
@@ -1707,61 +1710,16 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
       red["9300"] = hasRecruitRed ? 1 : 0;
 
       // 11. Ngày Lễ (6300) / Sự Kiện Chung (6400) / Sự Kiện Giờ Vàng (4400)
-      const tcState = getFeatState("timed_charge") || {};
-      const accumClaimed = new Set(Array.isArray(tcState.AccumClaimed) ? tcState.AccumClaimed.map(Number) : []);
-      const loginDaysTotal = Math.max(1, Number(tcState.AccumDays ?? 0), Number(loginTr?.TotalDays ?? 1));
-      const hasTimedLoginClaim = [1, 2, 3, 4, 5, 6, 7].some((d) => d <= loginDaysTotal && !accumClaimed.has(d));
-
-      const tcgState = getFeatState("timed_charge_gift");
-      let hasTcgClaim = false;
-      if (tcgState && tcgState.QualCounts && typeof tcgState.QualCounts === "object") {
-        const tcgTodayVn = Math.floor((nowSec + 25200) / 86400);
-        if (Number(tcgState.LastResetDay ?? -1) === tcgTodayVn) {
-          const claimedIds = new Set(Array.isArray(tcgState.ClaimedIds) ? tcgState.ClaimedIds.map(Number) : []);
-          const tierOptIds = {
-            6: [601, 602, 603],
-            30: [3001, 3002, 3003],
-            98: [9801, 9802, 9803],
-            198: [19801, 19802, 19803],
-            328: [32801, 32802, 32803],
-            648: [64801, 64802, 64803],
-          };
-          for (const [tierStr, optIds] of Object.entries(tierOptIds)) {
-            const qual = Math.max(0, Number(tcgState.QualCounts[tierStr] ?? 0));
-            const claimedCnt = optIds.filter((oid) => claimedIds.has(oid)).length;
-            if (qual > claimedCnt && claimedCnt < optIds.length) {
-              hasTcgClaim = true;
-              break;
-            }
-          }
-        }
-      }
-      let hasTimedChargeClaim = false;
-      if (tcState) {
-        const daysProgress = Math.max(0, Number(tcState.ChargeDays ?? 0));
-        const daysClaimed = new Set(Array.isArray(tcState.DaysClaimed) ? tcState.DaysClaimed.map(Number) : []);
-        if ([1, 2, 3, 5].some((t) => daysProgress >= t && !daysClaimed.has(t))) {
-          hasTimedChargeClaim = true;
-        }
-        if (!hasTimedChargeClaim) {
-          const chargeEvents = getFeatState("player_charge_events");
-          const singleAmounts = singlePaidAmountsVnd(chargeEvents);
-          const singleClaimed = new Set(Array.isArray(tcState.SingleClaimedIds) ? tcState.SingleClaimedIds : []);
-          const totalProgress = paidTotalVnd(chargeEvents);
-          const totalClaimed = new Set(Array.isArray(tcState.TotalClaimed) ? tcState.TotalClaimed : []);
-          hasTimedChargeClaim = rewardTable(conn, "charge.single", {})
-            .some((t) => singleAmounts.includes(tierVnd(t.Id)) && !singleClaimed.has(t.Id))
-            || rewardTable(conn, "charge.total", {})
-              .some((t) => totalProgress >= tierVnd(t.Id) && !totalClaimed.has(t.Id));
-        }
-      }
-      const hasAnyHolidayClaim = hasTimedLoginClaim || hasTcgClaim || hasTimedChargeClaim;
+      const pages = timedActivityRedDots(conn, {
+        activeOpen,
+        getFeatState,
+        loginTotalDays: loginTr?.TotalDays,
+        nowSec,
+      });
+      Object.assign(red, pages);
       const activeOpenKeys = activeOpen && typeof activeOpen === "object"
         ? Object.keys(activeOpen).filter((k) => Array.isArray(activeOpen[k]) && activeOpen[k].length > 0).map(Number)
         : [];
-      const hasOpen6300 = activeOpenKeys.some((n) => n === 6300 || (n >= 6301 && n <= 6399));
-      const hasOpen6400 = activeOpenKeys.some((n) => n === 6400 || (n >= 6401 && n <= 6499));
-      const hasOpen4400 = activeOpenKeys.some((n) => n === 4400 || (n >= 4401 && n <= 4499));
       const hasOpen4410 = activeOpenKeys.includes(4410);
       const xssbState = hasOpen4410 ? getFeatState("timed_xssb") : null;
       red["4410"] = hasOpen4410 && (
@@ -1769,9 +1727,10 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
         !xssbState ||
         Number(xssbState.FreeDate ?? 0) <= Math.floor(nowTs())
       ) ? 1 : 0;
-      red["6300"] = hasOpen6300 && hasAnyHolidayClaim ? 1 : 0;
-      red["6400"] = hasOpen6400 && hasAnyHolidayClaim ? 1 : 0;
-      red["4400"] = hasOpen4400 && hasAnyHolidayClaim ? 1 : 0;
+      const hasAnyDotInRange = (min, max) => activeOpenKeys.some((n) => n >= min && n <= max && Number(red[String(n)]) === 1);
+      red["6300"] = hasAnyDotInRange(6301, 6399) ? 1 : 0;
+      red["6400"] = hasAnyDotInRange(6401, 6499) ? 1 : 0;
+      red["4400"] = hasAnyDotInRange(4401, 4499) ? 1 : 0;
     } catch {
       // ignore activity red dot error
     }
