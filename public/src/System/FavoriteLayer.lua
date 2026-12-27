@@ -309,23 +309,45 @@ function FavoriteLayer:refreshUI()
     self.mMainNode = cc.Node:create()
     self.mBgSprite:addChild(self.mMainNode, 1)
 
-    -- Cột mục bên trái: mục đang chọn nền vàng, mục khác thẻ xanh như màn Hồ Sơ
+    -- Cột mục bên trái: thẻ xanh ở dưới (z0), nền vàng kéo mượt ở giữa (z1), chữ ở trên (z2)
+    local labels = {}
+    local activeIdx = 1
+    local minY = 545 - (#TABS - 1) * 57
+    local maxY = 545
+
+    -- Ảnh vàng vẽ nhỏ hơn thẻ xanh cùng cỡ (~0,93 ngang, ~0,86 dọc), bù cho bằng nhau
+    local goldBg = sizedSprite("shc_4.png", cc.size(182, 58))
+    self.mMainNode:addChild(goldBg, 1)
+
+    local function highlight(y, index)
+        goldBg:setPosition(107, y)
+        for k, lbl in ipairs(labels) do
+            local c = (k == index) and cc.c3b(255, 255, 255) or cc.c3b(205, 210, 235)
+            if lbl.setTextColor then
+                lbl:setTextColor(c)
+            else
+                lbl:setColor(c)
+            end
+        end
+    end
+
+    local isDragging = false
+    local lastIdx = 1
+
     for i, tabInfo in ipairs(TABS) do
         local isActive = (self.mTab == tabInfo.key)
+        if isActive then
+            activeIdx = i
+        end
+
+        local centerY = 545 - (i - 1) * 57
         local layout = ccui.Layout:create()
         layout:setContentSize(cc.size(170, 50))
         layout:setPosition(22, 520 - (i - 1) * 57)
         layout:setTouchEnabled(true)
-        self.mMainNode:addChild(layout)
+        self.mMainNode:addChild(layout, 0)
 
-        if isActive then
-            -- Ảnh vàng vẽ nhỏ hơn thẻ xanh cùng cỡ (~0,93 ngang, ~0,86 dọc), bù cho bằng nhau
-            local goldBg = sizedSprite("shc_4.png", cc.size(182, 58))
-            goldBg:setPosition(85, 25)
-            layout:addChild(goldBg)
-        else
-            newCard(layout, 85, 25, 170, 50)
-        end
+        newCard(layout, 85, 25, 170, 50)
 
         local label = ui.newLabel({
             text        = tabInfo.title,
@@ -334,19 +356,48 @@ function FavoriteLayer:refreshUI()
             color       = isActive and cc.c3b(255, 255, 255) or cc.c3b(205, 210, 235),
             needOutLine = true,
         })
-        label:setPosition(85, 25)
-        layout:addChild(label)
+        label:setPosition(107, centerY)
+        self.mMainNode:addChild(label, 2)
+        labels[i] = label
 
         layout:addTouchEventListener(function(sender, eventType)
-            if eventType ~= ccui.TouchEventType.ended then return end
             if tolua.isnull(self) then return end
-            if self.mTab ~= tabInfo.key then
-                self.mTab = tabInfo.key
-                self.mPage = 1
-                self:refreshUI()
+            if eventType == ccui.TouchEventType.began then
+                isDragging = false
+                lastIdx = i
+            elseif eventType == ccui.TouchEventType.moved then
+                local beganPos = self.mMainNode:convertToNodeSpace(sender:getTouchBeganPosition())
+                local pos = self.mMainNode:convertToNodeSpace(sender:getTouchMovePosition())
+                if not isDragging then
+                    if math.abs(pos.y - beganPos.y) <= 10 then
+                        return
+                    end
+                    isDragging = true
+                end
+                local y = math.max(minY, math.min(maxY, pos.y))
+                local idx = math.floor((545 - y) / 57 + 0.5) + 1
+                idx = math.max(1, math.min(#TABS, idx))
+                lastIdx = idx
+                highlight(y, idx)
+            elseif eventType == ccui.TouchEventType.ended or eventType == ccui.TouchEventType.canceled then
+                -- Thả tay ngoài ô widget trên Axmol gửi canceled: chỉ xử lý khi đang kéo
+                if not isDragging and eventType == ccui.TouchEventType.canceled then
+                    return
+                end
+                local target = isDragging and lastIdx or i
+                isDragging = false
+                highlight(545 - (target - 1) * 57, target)
+                if TABS[target].key ~= self.mTab then
+                    self.mTab = TABS[target].key
+                    self.mPage = 1
+                    self:refreshUI()
+                end
             end
         end)
     end
+
+    lastIdx = activeIdx
+    highlight(545 - (activeIdx - 1) * 57, activeIdx)
 
     -- Khung chính
     newCard(self.mMainNode, 658, 290, 924, 540)

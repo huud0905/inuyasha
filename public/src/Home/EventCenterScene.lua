@@ -167,6 +167,12 @@ function EventCenterScene:initUI()
     self.mListView:setPosition(cc.p(LIST_X, 4))
     self.mTopNode:addChild(self.mListView)
 
+    -- Canh nút đóng vào giữa thanh header trên
+    if self.mCloseButton then
+        self.mCloseButton:setScale(self.mCloseButton:getScale() * 0.85)
+        self.mCloseButton:setPositionY(bottom + size.height - TOP_H / 2)
+    end
+
     self.mHelpButton = require("Common.HelpButton").beside(self.mCloseButton, function()
         return require("Data.HelpText").ofItem(self.mItem)
     end)
@@ -635,32 +641,62 @@ function EventCenterScene:showEmbedded(item)
         end
     end
 
-    local vw, vh, cx, cy
-    if item.kind == "scene" or bgLayer._inuSeparateBackdrop then
-        vw, vh = display.width, display.height
-        cx, cy = display.width / 2, display.height / 2
-    else
-        local s = bgLayer.mBgSprite and bgLayer.mBgSprite:getScaleX() or 1
-        local w = bgLayer.mBgSize and bgLayer.mBgSize.width or 1136
-        local h = bgLayer.mBgSize and bgLayer.mBgSize.height or 640
-        if w == 1136 and h == 640 then
-            w, h = 981, 560
-        end
-        vw, vh = w * s, h * s
-        if bgLayer.mBgSprite then
-            cx, cy = bgLayer.mBgSprite:getPosition()
-        else
-            cx, cy = vw / 2, vh / 2
-        end
-    end
+    if item.path == "TimedActivity.LimittedTimedRecruitLayer"
+        and bgLayer._inuSeparateBackdrop
+        and bgLayer._inuBackdropSprite
+        and bgLayer.mBgSprite
+    then
+        -- phủ kín vùng từ panel tới mép phải, mép dưới và thanh tiêu đề
+        local W = self.mSize.width - self.mPanelX
+        local H = self.mSize.height - TOP_H
+        local mBgSize = bgLayer.mBgSize or { width = 1136, height = 640 }
+        local cw = mBgSize.width * bgLayer.mBgSprite:getScaleX()
+        local ch = mBgSize.height * bgLayer.mBgSprite:getScaleY()
+        local q = math.min(W / cw, H / ch)
+        local cx, cy = bgLayer.mBgSprite:getPosition()
 
-    local q = math.min(self.mPanelSize.width / vw, self.mPanelSize.height / vh)
-    holder:setScale(q)
-    holder:setPosition(cc.p(self.mPanelX + self.mPanelSize.width / 2 - cx * q, 4 + self.mPanelSize.height / 2 - cy * q))
+        holder:setScale(q)
+        holder:setPosition(cc.p(self.mPanelX + W / 2 - cx * q, H / 2 - cy * q))
 
-    if item.kind ~= "scene" and not bgLayer._inuSeparateBackdrop then
+        -- kéo giãn ảnh nền tách rời phủ đúng toàn bộ vùng
+        local sprite = bgLayer._inuBackdropSprite
+        local sz = sprite:getContentSize()
+        if sz.width > 0 and sz.height > 0 then
+            sprite:setScaleX((W / q) / sz.width)
+            sprite:setScaleY((H / q) / sz.height)
+            sprite:setPosition(cc.p(cx, cy))
+        end
+
         -- bỏ lớp tối phủ màn hình; không dùng setOpacity(0) vì bản web sẽ không nhận chạm nữa
         layer:setContentSize(cc.size(0, 0))
+    else
+        local vw, vh, cx, cy
+        if item.kind == "scene" or bgLayer._inuSeparateBackdrop then
+            vw, vh = display.width, display.height
+            cx, cy = display.width / 2, display.height / 2
+        else
+            local s = bgLayer.mBgSprite and bgLayer.mBgSprite:getScaleX() or 1
+            local w = bgLayer.mBgSize and bgLayer.mBgSize.width or 1136
+            local h = bgLayer.mBgSize and bgLayer.mBgSize.height or 640
+            if w == 1136 and h == 640 then
+                w, h = 981, 560
+            end
+            vw, vh = w * s, h * s
+            if bgLayer.mBgSprite then
+                cx, cy = bgLayer.mBgSprite:getPosition()
+            else
+                cx, cy = vw / 2, vh / 2
+            end
+        end
+
+        local q = math.min(self.mPanelSize.width / vw, self.mPanelSize.height / vh)
+        holder:setScale(q)
+        holder:setPosition(cc.p(self.mPanelX + self.mPanelSize.width / 2 - cx * q, 4 + self.mPanelSize.height / 2 - cy * q))
+
+        if item.kind ~= "scene" and not bgLayer._inuSeparateBackdrop then
+            -- bỏ lớp tối phủ màn hình; không dùng setOpacity(0) vì bản web sẽ không nhận chạm nữa
+            layer:setContentSize(cc.size(0, 0))
+        end
     end
 
     -- cửa sổ mà mục này mở thêm phải phủ cả màn hình, không nằm trong ô thu nhỏ
