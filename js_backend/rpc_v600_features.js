@@ -49,6 +49,7 @@ import {
   consumeStackedEntity,
   consumeStackedEntityBatch,
   mergeAvatarEntity,
+  isExpTreasureModelId,
 } from "./entity_stack_helper.js";
 
 import {
@@ -3381,6 +3382,9 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
     const targetTm = trModels[String(targetModelId)];
     if (!targetTm) return err("Mẫu Bảo Vật Di Hồn không hợp lệ");
     const srcModelId = toInt(t.treasure_model_id, 0);
+    if (isExpTreasureModelId(srcModelId) || isExpTreasureModelId(targetModelId)) {
+      return err("Sách/Ngựa EXP không thể Di Hồn");
+    }
     const tm = trModels[String(srcModelId)];
     const quality = toInt(tm?.quality, 0);
     if (!tm || quality < 10) return err("Bảo Vật này không thể Di Hồn");
@@ -3492,7 +3496,7 @@ function handleUpRedAndMoveSoul(conn, playerId, key, data, ctx) {
     return ok(
       {
         IsTreasureDebrisNotEnough: 1,
-        BaseGetGameResourceList: [{ Treasure: av.TreasureInfo || composedEntries }],
+        BaseGetGameResourceList: [{ Treasure: composedEntries }],
         TreasureInfo: av.TreasureInfo || [],
       },
       av,

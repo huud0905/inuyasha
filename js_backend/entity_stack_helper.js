@@ -34,7 +34,14 @@ import { ledgerRecord } from "./resource_ledger.js";
 
 export const MAX_STACK_NUM = 9_000_000_000_000_000; // Safe below Number.MAX_SAFE_INTEGER (9.007e15)
 
-export const EXP_TREASURE_MODEL_IDS = new Set([14019901, 14019902, 14019903, 14019904, 14019905]);
+export const EXP_TREASURE_BASE_EXP = Object.freeze({
+  14010803: 10000,
+  14011304: 40000,
+  14020803: 10000,
+  14021304: 40000,
+});
+
+export const EXP_TREASURE_MODEL_IDS = new Set(Object.keys(EXP_TREASURE_BASE_EXP).map(Number));
 
 export function isExpTreasureModelId(modelId) {
   return EXP_TREASURE_MODEL_IDS.has(toInt(modelId, 0));
@@ -607,6 +614,116 @@ export function serializeTreasureRow(row) {
   };
 }
 
+export function foldExpBookStacks(conn, playerId, { avatar = null } = {}) {
+  const pid = String(playerId || "");
+  if (!pid) return 0;
+  const ids = [...EXP_TREASURE_MODEL_IDS];
+  if (ids.length === 0) return 0;
+  const ph = ids.map(() => "?").join(",");
+  const rows = conn
+    .execute(
+      `SELECT * FROM player_treasures
+       WHERE player_id = ? AND treasure_model_id IN (${ph}) AND stack_num > 1`,
+      [pid, ...ids]
+    )
+    .fetchall();
+  let folded = 0;
+  for (const row of rows) {
+    const mid = toInt(row.treasure_model_id, 0);
+    const base = EXP_TREASURE_BASE_EXP[mid];
+    if (!base) continue;
+    const stackNum = normStackNum(row.stack_num, 1);
+    if (stackNum <= 1) continue;
+    const curExp = Math.max(0, toInt(row.exp, 0));
+    const total = Math.min(MAX_STACK_NUM, stackNum * (base + curExp));
+    const nextExp = Math.max(0, total - base);
+    conn.execute(
+      "UPDATE player_treasures SET exp = ?, stack_num = 1 WHERE id = ? AND player_id = ?",
+      [nextExp, row.id, pid]
+    );
+    emitAvatarEntityDelta(
+      avatar,
+      "Treasure",
+      serializeTreasureRow({ ...row, exp: nextExp, stack_num: 1 }),
+      { isNew: false }
+    );
+    folded += 1;
+  }
+  return folded;
+}
+
+export function mergeExpBooks(conn, playerId, { modelId, addExp = 0, newRowId = null, avatar = null } = {}) {
+  const pid = String(playerId || "");
+  const mid = toInt(modelId, 0);
+  if (!pid || !isExpTreasureModelId(mid)) return null;
+  const base = EXP_TREASURE_BASE_EXP[mid];
+  const extraExp = Math.max(0, Math.trunc(Number(addExp) || 0));
+  const prot = getProtectedEntitySets(conn, pid, { kinds: new Set(["Treasure"]) }).Treasure;
+  const rows = conn
+    .execute(
+      `SELECT * FROM player_treasures
+       WHERE player_id = ? AND treasure_model_id = ? AND lv = 0 AND step = 0
+       ORDER BY rowid ASC`,
+      [pid, mid]
+    )
+    .fetchall();
+  const candidates = rows.filter((r) => !prot.has(String(r.id)));
+
+  let keeper = null;
+  let keeperExp = -1;
+  let total = extraExp;
+  for (const r of candidates) {
+    const rExp = Math.max(0, toInt(r.exp, 0));
+    const rNum = normStackNum(r.stack_num, 1);
+    total += rNum * (base + rExp);
+    if (!keeper || rExp > keeperExp) {
+      keeper = r;
+      keeperExp = rExp;
+    }
+  }
+  total = Math.min(MAX_STACK_NUM, total);
+  if (total <= 0) return null;
+
+  const nextExp = Math.max(0, total - base);
+
+  if (!keeper) {
+    const tid = newRowId ? String(newRowId) : nextSeqId(conn, "treasure");
+    conn.execute(
+      `INSERT INTO player_treasures (id, player_id, treasure_model_id, lv, step, exp, stack_num)
+       VALUES (?, ?, ?, 0, 0, ?, 1)`,
+      [tid, pid, mid, nextExp]
+    );
+    const item = serializeTreasureRow({
+      id: tid, treasure_model_id: mid, lv: 0, step: 0, exp: nextExp, stack_num: 1,
+    });
+    emitAvatarEntityDelta(avatar, "Treasure", item, { isNew: true });
+    return { item, isNew: true, deletedIds: [] };
+  }
+
+  const deletedIds = [];
+  for (const r of candidates) {
+    if (String(r.id) !== String(keeper.id)) {
+      const delId = String(r.id);
+      conn.execute("DELETE FROM player_treasures WHERE id = ? AND player_id = ?", [r.id, pid]);
+      deletedIds.push(delId);
+      emitAvatarEntityDelta(avatar, "Treasure", null, { deletedId: delId });
+    }
+  }
+
+  const keeperNum = normStackNum(keeper.stack_num, 1);
+  if (deletedIds.length === 0 && keeperNum === 1 && extraExp === 0 && toInt(keeper.exp, 0) === nextExp) {
+    return { item: serializeTreasureRow(keeper), isNew: false, deletedIds: [] };
+  }
+
+  conn.execute(
+    "UPDATE player_treasures SET exp = ?, stack_num = 1 WHERE id = ? AND player_id = ?",
+    [nextExp, keeper.id, pid]
+  );
+  const item = serializeTreasureRow({ ...keeper, exp: nextExp, stack_num: 1 });
+  emitAvatarEntityDelta(avatar, "Treasure", item, { isNew: false });
+  return { item, isNew: false, deletedIds };
+}
+
 function hydrateGemObj(modelId, num = 1, id = null) {
   const mid = toInt(modelId, 20001001) || 20001001;
   const gemType = ((Math.floor(mid / 1000) % 10) + 10) % 10 || 1;
@@ -768,6 +885,26 @@ export function grantStackedEntity(conn, playerId, kind, modelId, qty = 1, opts 
       const lv = Math.max(0, toInt(entry.Lv, 0));
       const step = Math.max(0, toInt(entry.Step, 0));
       const exp = Math.max(0, toInt(entry.EXP ?? entry.Exp, 0));
+      if (isExpTreasureModelId(mid) && lv === 0 && step === 0) {
+        const base = EXP_TREASURE_BASE_EXP[mid];
+        const addExp = Math.min(MAX_STACK_NUM, amount * (base + exp));
+        if (entry.Id) {
+          const tid = String(entry.Id);
+          const rowExp = Math.max(0, addExp - base);
+          conn.execute(
+            `INSERT INTO player_treasures (id, player_id, treasure_model_id, lv, step, exp, stack_num)
+             VALUES (?, ?, ?, 0, 0, ?, 1)`,
+            [tid, pid, mid, rowExp]
+          );
+          const item = serializeTreasureRow({
+            id: tid, treasure_model_id: mid, lv: 0, step: 0, exp: rowExp, stack_num: 1,
+          });
+          emitAvatarEntityDelta(avatar, "Treasure", item, { isNew: true });
+          return { item, isNew: true, id: item.Id, num: 1, avatarKey: "TreasureInfo" };
+        }
+        const merged = mergeExpBooks(conn, pid, { modelId: mid, addExp, avatar });
+        return { item: merged.item, isNew: merged.isNew, id: merged.item.Id, num: 1, avatarKey: "TreasureInfo" };
+      }
       const canMerge = !isExpTreasureModelId(mid) && lv === 0 && step === 0 && exp === 0 && !entry.Id;
       if (canMerge) {
         const cands = conn
@@ -1556,8 +1693,7 @@ function consumeStackedEntityInner(conn, playerId, kind, entityId, qty = 1, opts
         .execute("SELECT * FROM player_treasures WHERE id = ? AND player_id = ?", [targetId, pid])
         .fetchone();
       if (!row) return { ok: false, depleted: false, consumed: 0, remaining: 0, updatedObj: null, deletedId: null };
-      const mid = toInt(row.treasure_model_id, 0);
-      const curNum = isExpTreasureModelId(mid) ? 1 : normStackNum(row.stack_num, 1);
+      const curNum = normStackNum(row.stack_num, 1);
       if (!clamp && curNum < want) {
         return { ok: false, depleted: false, consumed: 0, remaining: curNum, updatedObj: null, deletedId: null };
       }

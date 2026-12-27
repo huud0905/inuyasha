@@ -23,6 +23,7 @@ import {
   aggregateConsumeQuantities,
   mergeAvatarEntity,
   emitAvatarEntityDelta,
+  isExpTreasureModelId,
 } from "./entity_stack_helper.js";
 import {
   normalizeHeroRebornId,
@@ -1250,10 +1251,23 @@ export function perform_treasure_refine(conn, player_id, data, ctx) {
   const reward = {};
   const consumeAvatar = {};
   const qtyById = aggregateConsumeQuantities(ids);
+  const expBookIds = new Set();
+  for (const item_id of qtyById.keys()) {
+    const preRow = _get_owned_row(conn, "player_treasures", player_id, item_id, [
+      "id",
+      "treasure_model_id",
+    ]);
+    if (preRow && isExpTreasureModelId(parseInt(getRowVal(preRow, "treasure_model_id", 1), 10))) {
+      expBookIds.add(item_id);
+    }
+  }
+  if (qtyById.size > 0 && expBookIds.size === qtyById.size) {
+    return err("Sách/Ngựa EXP không thể phân giải");
+  }
   let consumedTotal = 0;
 
   for (const [item_id, reqQty] of qtyById.entries()) {
-    if (equipped.has(item_id)) continue;
+    if (equipped.has(item_id) || expBookIds.has(item_id)) continue;
     const cRes = consumeStackedEntity(conn, player_id, "Treasure", item_id, reqQty, { avatar: consumeAvatar });
     if (!cRes.ok || cRes.consumed <= 0 || !cRes.row) {
       if (!cRes.ok && !_get_owned_row(conn, "player_treasures", player_id, item_id, ["id"])) {
@@ -1918,6 +1932,9 @@ export function perform_treasure_rebirth(conn, player_id, data, ctx) {
   }
 
   const tmid = parseInt(getRowVal(row, "treasure_model_id", 1), 10);
+  if (isExpTreasureModelId(tmid)) {
+    return err("Sách/Ngựa EXP không thể trọng sinh");
+  }
   const lv = parseInt(getRowVal(row, "lv", 2), 10);
   const step = parseInt(getRowVal(row, "step", 3), 10);
   const model = _model_row("TreasureModel.json", tmid);

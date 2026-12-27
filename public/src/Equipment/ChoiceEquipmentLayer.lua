@@ -399,7 +399,17 @@ function ChoiceEquipmentLayer:newEquipCell(infoObj)
     local nodeText2, nodeValue2
 
     if infoObj.TreasureModelId then
-        itemCard:setTreasure(infoObj, {CardShowAttr.eBorder})
+        local bookCount = Equipment.getExpBookCount(infoObj)
+        if bookCount and bookCount > 1 then
+            local cardObj = {}
+            for k, v in pairs(infoObj) do
+                cardObj[k] = v
+            end
+            cardObj.Num = bookCount
+            itemCard:setTreasure(cardObj, {CardShowAttr.eBorder, CardShowAttr.eNum})
+        else
+            itemCard:setTreasure(infoObj, {CardShowAttr.eBorder})
+        end
 
         if self.mParams.choice == "enhance" then
             local totalExp = (tonumber(infoObj.baseExp) or 0) + (tonumber(infoObj.EXP) or 0)

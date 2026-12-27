@@ -30,7 +30,9 @@ import {
 import { renameDiamond } from "./shop_catalog.js";
 import {
   normStackNum,
+  EXP_TREASURE_BASE_EXP,
   isExpTreasureModelId,
+  foldExpBookStacks,
   grantStackedEntity,
   splitStackForSingleUse,
   consumeStackedEntity,
@@ -1088,6 +1090,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     const equip_models = ctx.EQUIP_MODELS ?? EQUIP_MODELS;
     const build_slot_info = ctx.build_slot_info;
     const models = _dict(apk_config_engine._load_items("TreasureModel.json"));
+    foldExpBookStacks(conn, player_id, { avatar });
     const treasure = conn.execute(
       "SELECT * FROM player_treasures WHERE id=? AND player_id=?",
       [treasure_id, player_id],
@@ -1095,6 +1098,9 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     if (!treasure) return err("Không tìm thấy bảo vật");
 
     const model_id = _int(treasure.treasure_model_id);
+    if (isExpTreasureModelId(model_id)) {
+      return err("Sách/Ngựa EXP chỉ dùng làm nguyên liệu, không thể nâng cấp");
+    }
     const model = get(models, String(model_id), {});
     const material_ids = [];
     for (const material of _list(arg(data, 1, []))) {
@@ -1187,8 +1193,13 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         emitAvatarEntityDelta(avatar, "Treasure", null, { deletedId: id });
       }
       if (missing_ids.length > 0) {
-        // the client's stack counts are as old as its ids: resend the folded stacks
-        const stacks = conn.execute("SELECT * FROM player_treasures WHERE player_id=? AND stack_num > 1", [player_id]).fetchall();
+        // the client's stack counts are as old as its ids: resend the folded stacks and EXP books
+        const expIds = Object.keys(EXP_TREASURE_BASE_EXP).map(Number);
+        const expPlaceholders = expIds.map(() => "?").join(",");
+        const stacks = conn.execute(
+          `SELECT * FROM player_treasures WHERE player_id=? AND (stack_num > 1 OR treasure_model_id IN (${expPlaceholders}))`,
+          [player_id, ...expIds],
+        ).fetchall();
         for (const row of stacks) emitAvatarEntityDelta(avatar, "Treasure", serializeTreasureRow(row));
       }
       stale_removed = missing_ids.length;
@@ -1832,9 +1843,10 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       granted.TreasureDebrisInfo = bot_players_engine.get_treasure_debris_avatar_map(
         conn, player_id, shards,
       );
+      const grantedTreasures = (granted.TreasureInfo || []).filter((t) => Number(t?.Num) > 0);
       return ok({
         IsTreasureDebrisNotEnough: 1,
-        BaseGetGameResourceList: [{ Treasure: granted.TreasureInfo }],
+        BaseGetGameResourceList: [{ Treasure: grantedTreasures }],
         TreasureInfo: granted.TreasureInfo,
       }, granted);
     }

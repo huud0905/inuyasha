@@ -14,11 +14,13 @@
 
 import {
   MAX_STACK_NUM,
+  EXP_TREASURE_MODEL_IDS,
   getProtectedEntitySets,
   normStackNum,
   safeAddStack,
   toInt,
   isExpTreasureModelId,
+  mergeExpBooks,
   isFreshHeroRow,
   isFreshEquipRow,
   isFreshTreasureRow,
@@ -179,6 +181,43 @@ export function compactPlayerBags(conn, playerId, { preserveIds = null, forceChe
     ? preserveIds
     : (Array.isArray(preserveIds) ? new Set(preserveIds.map(String)) : null);
 
+  let expBooksChanged = false;
+  const expIds = [...EXP_TREASURE_MODEL_IDS];
+  if (expIds.length > 0) {
+    const ph = expIds.map(() => "?").join(",");
+    const expStats = conn
+      .execute(
+        `SELECT treasure_model_id, COUNT(*) AS cnt, MAX(stack_num) AS max_stack
+         FROM player_treasures
+         WHERE player_id = ? AND treasure_model_id IN (${ph})
+         GROUP BY treasure_model_id
+         HAVING COUNT(*) > 1 OR MAX(stack_num) > 1`,
+        [pid, ...expIds]
+      )
+      .fetchall();
+    for (const s of expStats) {
+      const mid = toInt(s.treasure_model_id, 0);
+      const beforeRows = conn
+        .execute(
+          `SELECT id, exp, stack_num FROM player_treasures
+           WHERE player_id = ? AND treasure_model_id = ?`,
+          [pid, mid]
+        )
+        .fetchall();
+      const res = mergeExpBooks(conn, pid, { modelId: mid, avatar });
+      if (res) {
+        if (res.deletedIds.length > 0) {
+          expBooksChanged = true;
+        } else {
+          const prev = beforeRows.find((r) => String(r.id) === res.item.Id);
+          if (prev && (normStackNum(prev.stack_num, 1) !== 1 || toInt(prev.exp, 0) !== toInt(res.item.EXP, 0))) {
+            expBooksChanged = true;
+          }
+        }
+      }
+    }
+  }
+
   // Ultra-fast pre-check: count rows / feature lengths
   const heroCnt = toInt(conn.execute("SELECT COUNT(*) AS c FROM player_heroes WHERE player_id = ?", [pid]).fetchone()?.c, 0);
   const equipCnt = toInt(conn.execute("SELECT COUNT(*) AS c FROM player_equips WHERE player_id = ?", [pid]).fetchone()?.c, 0);
@@ -209,7 +248,7 @@ export function compactPlayerBags(conn, playerId, { preserveIds = null, forceChe
   const needChip = (featRawMap.get("v600_chips")?.length || 0) > 1500 || (forceCheck && featRawMap.has("v600_chips"));
 
   if (!needHeroes && !needEquips && !needTreasures && !needGems && !needGodIndia && !needWs && !needZj && !needPet && !needChip) {
-    return { changed: false, removed: {}, heroCoinAdded: 0, goldAdded: 0 };
+    return { changed: expBooksChanged, removed: {}, heroCoinAdded: 0, goldAdded: 0 };
   }
 
   const prot = getProtectedEntitySets(conn, pid);
@@ -375,6 +414,6 @@ export function compactPlayerBags(conn, playerId, { preserveIds = null, forceChe
     }
   }
 
-  const changed = Object.keys(removed).length > 0;
+  const changed = expBooksChanged || Object.keys(removed).length > 0;
   return { changed, removed, heroCoinAdded: 0, goldAdded: 0 };
 }

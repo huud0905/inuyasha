@@ -23,7 +23,12 @@ import {
 } from "./rpc_common.js";
 import { nextNumericEntityId } from "./seq_id.js";
 import * as apk_config_engine from "./apk_config_engine.js";
-import { consumeStackedEntity, getProtectedEntitySets } from "./entity_stack_helper.js";
+import {
+  consumeStackedEntity,
+  getProtectedEntitySets,
+  EXP_TREASURE_BASE_EXP,
+  isExpTreasureModelId,
+} from "./entity_stack_helper.js";
 import { ledgerRecord } from "./resource_ledger.js";
 
 let _moduleOpenLvCache;
@@ -2994,18 +2999,42 @@ export function revokeExploitAdmin(conn, payload = {}) {
     let removed = 0;
     let unequipped = 0;
 
+    const isExpBook = kind === "Treasure" && isExpTreasureModelId(modelId);
+    const expBase = isExpBook
+      ? mp.safeInt(
+          typeof EXP_TREASURE_BASE_EXP?.get === "function"
+            ? EXP_TREASURE_BASE_EXP.get(modelId)
+            : EXP_TREASURE_BASE_EXP?.[modelId],
+          0
+        )
+      : 0;
+
     const candidates = [];
     if (kind === "Treasure") {
       const rows = conn.execute(
-        "SELECT id, lv, stack_num FROM player_treasures WHERE player_id = ? AND treasure_model_id = ?",
+        "SELECT id, lv, exp, stack_num FROM player_treasures WHERE player_id = ? AND treasure_model_id = ?",
         [pid, modelId]
       ).fetchall() || [];
       for (const row of rows) {
-        candidates.push({
-          id: String(row.id),
-          num: Math.max(1, mp.safeInt(row.stack_num, 1)),
-          lv: mp.safeInt(row.lv, 0),
-        });
+        const stackNum = Math.max(1, mp.safeInt(row.stack_num, 1));
+        const expVal = Math.max(0, mp.safeInt(row.exp, 0));
+        if (isExpBook && expBase > 0) {
+          const totalVal = stackNum * (expBase + expVal);
+          const books = Math.floor(totalVal / expBase);
+          candidates.push({
+            id: String(row.id),
+            num: books,
+            stackNum,
+            exp: expVal,
+            lv: mp.safeInt(row.lv, 0),
+          });
+        } else {
+          candidates.push({
+            id: String(row.id),
+            num: stackNum,
+            lv: mp.safeInt(row.lv, 0),
+          });
+        }
       }
     } else {
       let featureName = "";
@@ -3053,8 +3082,25 @@ export function revokeExploitAdmin(conn, payload = {}) {
       if (remaining <= 0) break;
       const id = cand.id;
       const take = Math.min(cand.num, remaining);
-      const res = consumeStackedEntity(conn, pid, kind, id, take);
-      if (!res || !res.ok) continue;
+      if (take <= 0) continue;
+      let res;
+      if (isExpBook && expBase > 0) {
+        const value = cand.stackNum * (expBase + cand.exp) - take * expBase;
+        if (value < expBase) {
+          const delRes = consumeStackedEntity(conn, pid, kind, id, cand.stackNum);
+          if (!delRes || !delRes.ok) continue;
+          res = { ok: true, consumed: take, depleted: true };
+        } else {
+          conn.execute(
+            "UPDATE player_treasures SET exp = ?, stack_num = 1 WHERE id = ? AND player_id = ?",
+            [value - expBase, id, pid]
+          );
+          res = { ok: true, consumed: take, depleted: false };
+        }
+      } else {
+        res = consumeStackedEntity(conn, pid, kind, id, take);
+        if (!res || !res.ok) continue;
+      }
       removed += res.consumed;
       remaining -= res.consumed;
 
@@ -3568,13 +3614,24 @@ export function getPlayerSummaryAdmin(conn, playerId, runtimeInfo = {}) {
     .map((row) => {
       const modelId = mp.safeInt(row.treasure_model_id, 0);
       const model = treasureModels[modelId];
+      const stackNum = mp.safeInt(row.stack_num, 1);
+      const expBase = isExpTreasureModelId(modelId)
+        ? Number(EXP_TREASURE_BASE_EXP[modelId] || 0)
+        : 0;
+      const stack =
+        expBase > 0
+          ? Math.floor(
+              (Math.max(1, stackNum) * (expBase + Math.max(0, mp.safeInt(row.exp, 0)))) /
+                expBase
+            )
+          : stackNum;
       return {
         id: row.id,
         model_id: modelId,
         name: String(model?.name || model?.Name || `#${modelId}`),
         lv: mp.safeInt(row.lv, 1),
         step: mp.safeInt(row.step, 0),
-        stack: mp.safeInt(row.stack_num, 1),
+        stack,
         equipped: equippedTreasureIds.has(String(row.id)),
       };
     });

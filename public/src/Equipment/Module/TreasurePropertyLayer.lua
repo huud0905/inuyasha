@@ -152,6 +152,10 @@ function TreasurePropertyLayer:createBaseProperty()
     local baseAtrrs =  ConfigFunc:getTreasureBaseViewItem(self.mTreasureObj.TreasureModelId, self.mTreasureObj.Lv)
     table.insert(baseAtrrs, 1, {name = TR("等级"), value = string.format("%d/%d", self.mTreasureObj.Lv, self.mTreasureObj.maxLV)})
     if EquipmentCommon.isTreasureExp(self.mTreasureObj) then  -- 判断是否是宝物经验
+        local bookCount = EquipmentCommon.getExpBookCount(self.mTreasureObj)
+        if bookCount then
+            table.insert(baseAtrrs, {name = "Số lượng", value = tostring(bookCount)})
+        end
         local totalExp = (tonumber(self.mTreasureObj.baseExp) or 0) + (tonumber(self.mTreasureObj.EXP) or 0)
         local expStr
         if totalExp >= 1e12 then expStr = string.format("%.2fT", totalExp / 1e12)

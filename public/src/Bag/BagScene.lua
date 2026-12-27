@@ -310,8 +310,31 @@ function BagScene:loadEquipmentData()
             end
         else
             totalEqTrCount = totalEqTrCount + 1
-            v._hasNew = isNew
-            equipmentData[#equipmentData + 1] = v
+            local modelId = tonumber(v.TreasureModelId)
+            local isExpBook = (modelId == 14010803 or modelId == 14011304
+                or modelId == 14020803 or modelId == 14021304)
+            local baseExp = tonumber(v.baseExp)
+            if not baseExp or baseExp <= 0 then
+                baseExp = tModel and tonumber(tModel.baseExp) or 0
+            end
+            local count = 1
+            if isExpBook and baseExp > 0 then
+                count = math.max(1, math.floor((baseExp + (tonumber(v.EXP) or 0)) / baseExp))
+            end
+            if count > 1 then
+                local copy = {}
+                for k, val in pairs(v) do
+                    copy[k] = val
+                end
+                copy.Num = count
+                copy._stackCount = count
+                copy._stackIds = { v.Id }
+                copy._hasNew = isNew
+                equipmentData[#equipmentData + 1] = copy
+            else
+                v._hasNew = isNew
+                equipmentData[#equipmentData + 1] = v
+            end
         end
     end
     self.mEquipTotalCount = totalEqTrCount

@@ -345,6 +345,28 @@ function Equipment.isTreasureExp(model)
     return flag
 end
 
+function Equipment.getExpBookCount(obj)
+    if not obj or not obj.TreasureModelId then
+        return nil
+    end
+    local modelId = tonumber(obj.TreasureModelId)
+    if modelId ~= 14010803 and modelId ~= 14011304
+        and modelId ~= 14020803 and modelId ~= 14021304 then
+        return nil
+    end
+    local baseExp = tonumber(obj.baseExp)
+    if not baseExp or baseExp <= 0 then
+        require("Config.TreasureModel")
+        local model = TreasureModel and TreasureModel.items and TreasureModel.items[modelId]
+        baseExp = model and tonumber(model.baseExp) or 0
+    end
+    if baseExp <= 0 then
+        return 1
+    end
+    local extraExp = tonumber(obj.EXP) or 0
+    return math.max(1, math.floor((baseExp + extraExp) / baseExp))
+end
+
 --[[
 -- @param params = {
 -- typelist = {type},  -- 可用类型

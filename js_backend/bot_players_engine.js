@@ -2,6 +2,7 @@
 
 import { hashPw, loadCfg, loadItems, nowTs, parseLuaItemsTable, uuid4 } from "./runtime_env.js";
 import { nextSeqId, isCleanNumericId } from "./seq_id.js";
+import { grantStackedEntity } from "./entity_stack_helper.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
@@ -1301,20 +1302,10 @@ export function _grant_loot_bonus_goods(conn, playerId, modelId, delta, ctx) {
   }));
 }
 
-export function _grant_loot_treasure(conn, playerId, treasureModelId) {
-  const tid = nextSeqId(conn, "treasure");
+export function _grant_loot_treasure(conn, playerId, treasureModelId, avatar = null) {
   const tmid = Math.trunc(Number(treasureModelId));
-  conn.execute(
-    "INSERT INTO player_treasures (id, player_id, treasure_model_id, lv, step, exp) VALUES (?, ?, ?, 0, 0, 0)",
-    [tid, playerId, tmid],
-  );
-  return {
-    Id: tid,
-    TreasureModelId: tmid,
-    Lv: 0,
-    Step: 0,
-    EXP: 0,
-  };
+  const { item } = grantStackedEntity(conn, playerId, "Treasure", tmid, 1, { avatar });
+  return item;
 }
 
 function _loot_win_chance(myFap, targetFap) {
@@ -1380,7 +1371,7 @@ export function perform_treasure_loot(
 
   const debrisRts = _debris_rts(selectedDebris);
   const bonusGoods = {};
-  const bonusTreasures = [];
+  const flipAvatar = {};
   let ownedQty = 0;
   for (const item of get_treasure_debris_list(conn, playerId)) {
     if (Number(item.TreasureDebrisModelId || 0) === selectedDebris) {
@@ -1609,7 +1600,7 @@ export function perform_treasure_loot(
         } else if (flip.kind === "hero_exp") {
           extraHeroExpFromFlips += flip.num;
         } else if (flip.kind === "treasure") {
-          bonusTreasures.push(_grant_loot_treasure(conn, playerId, flip.mid));
+          _grant_loot_treasure(conn, playerId, flip.mid, flipAvatar);
         }
       }
       if (totalAttempts >= maxAttemptsBySta) {
@@ -1669,8 +1660,8 @@ export function perform_treasure_loot(
   if (Object.keys(bonusGoods).length > 0) {
     avatar.GoodsInfo = bonusGoods;
   }
-  if (bonusTreasures.length > 0) {
-    avatar.TreasureInfo = bonusTreasures;
+  if (Array.isArray(flipAvatar.TreasureInfo) && flipAvatar.TreasureInfo.length > 0) {
+    avatar.TreasureInfo = flipAvatar.TreasureInfo;
   }
   return [value, avatar];
 }

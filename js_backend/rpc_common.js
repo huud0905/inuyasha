@@ -10,6 +10,8 @@ import {
   grantStackedEntity,
   getProtectedEntitySets,
   normStackNum,
+  EXP_TREASURE_BASE_EXP,
+  isExpTreasureModelId,
 } from "./entity_stack_helper.js";
 
 export const R25_CONFIG = getR25Config();
@@ -579,17 +581,10 @@ function safeAddCap(a, b, cap = MAX_SAFE_GRANT_NUM) {
   return x >= cap - y ? cap : x + y;
 }
 
-// All 4 EXP Treasures (maxLV == 0 in TreasureModel.json): condensed O(1) into 1 stacked row per modelId
-export const EXP_TREASURE_BASE_EXP = Object.freeze({
-  14010803: 10000, // Sách Bạc EXP
-  14011304: 40000, // Sách Vàng EXP
-  14020803: 10000, // Ngựa Bạc EXP
-  14021304: 40000, // Ngựa Vàng EXP
-});
+export { EXP_TREASURE_BASE_EXP };
 
 export function isExpTreasureModel(modelId) {
-  const mid = goodsInteger(modelId);
-  return Object.prototype.hasOwnProperty.call(EXP_TREASURE_BASE_EXP, mid);
+  return isExpTreasureModelId(goodsInteger(modelId));
 }
 
 export function get_month_card_bonus(conn, player_id) {
@@ -1159,59 +1154,6 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
           case "Treasure": {
             const modelId = entry.TreasureModelId ?? entry.ModelId ?? null;
             const mid = goodsInteger(modelId);
-            if (isExpTreasureModel(mid)) {
-              const baseExp = EXP_TREASURE_BASE_EXP[mid];
-              const addedExp = safeMulCap(num, baseExp, MAX_SAFE_GRANT_NUM);
-              const existingRow = conn.execute(
-                "SELECT id, exp FROM player_treasures WHERE player_id = ? AND treasure_model_id = ? ORDER BY exp DESC LIMIT 1",
-                [player_id, mid],
-              ).fetchone();
-              const trList = (avatar.TreasureInfo ??= []);
-              if (existingRow) {
-                const existingId = String(existingRow.id ?? existingRow[0]);
-                const existingExp = Math.max(0, goodsInteger(existingRow.exp ?? existingRow[1]));
-                const newExp = Math.min(MAX_SAFE_GRANT_NUM, existingExp + addedExp);
-                conn.execute(
-                  "UPDATE player_treasures SET exp = ? WHERE id = ? AND player_id = ?",
-                  [newExp, existingId, player_id],
-                );
-                const updatedObj = {
-                  Id: existingId,
-                  TreasureModelId: mid,
-                  Lv: 0,
-                  Step: 0,
-                  EXP: newExp,
-                  Num: 1,
-                };
-                const prevIdx = trList.findIndex((t) => t && String(t.Id) === existingId);
-                if (prevIdx >= 0) {
-                  trList[prevIdx] = updatedObj;
-                } else {
-                  trList.push(updatedObj);
-                }
-              } else {
-                const itemId = nextSeqId(conn, "treasure");
-                const initExp = Math.max(0, Math.min(MAX_SAFE_GRANT_NUM, addedExp - baseExp));
-                conn.execute(
-                  `
-                  INSERT INTO player_treasures (
-                      id, player_id, treasure_model_id, lv, step, exp, stack_num
-                  )
-                  VALUES (?, ?, ?, 0, 0, ?, 1)
-                  `,
-                  [itemId, player_id, mid, initExp],
-                );
-                trList.push({
-                  Id: itemId,
-                  TreasureModelId: mid,
-                  Lv: 0,
-                  Step: 0,
-                  EXP: initExp,
-                  Num: 1,
-                });
-              }
-              break;
-            }
             grantStackedEntity(conn, player_id, "Treasure", mid, num, {
               entry,
               stateCache,
