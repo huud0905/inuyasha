@@ -30,6 +30,31 @@ import * as mailOtp from "./mail_otp_engine.js";
 import { compactPlayerBags } from "./bag_compactor.js";
 import { rewardTable } from "./event_rewards.js";
 import { achievementRedDot } from "./player_profile.js"; // Chấm đỏ quà huy hiệu
+import { success_target_progress, success_target_claimable, oldSuccessRedDotCache } from "./success_targets.js";
+
+// Chấm đỏ Quà Thành Tích (trước Shop mới): tính đúng như màn Thành Tích, nhớ 60 giây
+function oldSuccessTargetRedDot(conn, playerId, loginDays, claimedMap) {
+  const now = Math.floor(Date.now() / 1000);
+  const cached = oldSuccessRedDotCache.get(playerId);
+  if (cached && now - cached.at < 60) return cached.val;
+  let val = false;
+  try {
+    const tasks = apk_full_parity_engine.get_success_target_tasks() || [];
+    const ids = [];
+    const seen = new Set();
+    tasks.forEach((t, idx) => {
+      const tid = Math.trunc(Number(t?.TargetId ?? t?.Id ?? idx + 1)) || 0;
+      if (tid > 0 && !seen.has(tid)) { seen.add(tid); ids.push(tid); }
+    });
+    const progress = success_target_progress(conn, playerId, Math.max(1, loginDays));
+    val = success_target_claimable(progress, ids, claimedMap);
+  } catch {
+    val = false;
+  }
+  if (oldSuccessRedDotCache.size > 2000) oldSuccessRedDotCache.clear();
+  oldSuccessRedDotCache.set(playerId, { at: now, val });
+  return val;
+}
 import { shopNewOn } from "./shop_catalog.js"; // 0h 1/1/2027
 import { friendRedDot } from "./rpc_pvp_social.js"; // Chấm đỏ lời mời kết bạn
 import { battlePassRedDot, BATTLE_PASS_RED_ID } from "./battle_pass.js"; // Chấm đỏ Chiến Lệnh
@@ -1444,197 +1469,11 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
         // 7. Thành Tích (4900): quà theo bậc và mốc quà cũ trong từng huy hiệu
         red["4900"] = achievementRedDot(conn, playerId) ? 1 : 0;
       } else {
-      // 7. Quà Thành Tích (4900 — SuccessTarget): check real claimable milestones (short-circuits O(1) on first match)
+      // 7. Quà Thành Tích (4900 — SuccessTarget): dùng chung cách tính tiến độ với màn Thành Tích
       const stState = getFeatState("success_target");
       const claimedMap = (stState?.ClaimedMap && typeof stState.ClaimedMap === "object") ? stState.ClaimedMap : {};
-      const getStClaimedSet = (tid) => {
-        const arr = claimedMap[String(tid)];
-        if (!Array.isArray(arr) || arr.length === 0) return null;
-        return new Set(arr.map((n) => Math.trunc(Number(n) || 0)).filter((n) => n > 0));
-      };
-      const hasStClaimableScalar = (tid, reachedNum) => {
-        const conds = apk_full_parity_engine.get_success_target_conditions(tid);
-        if (!conds || conds.length === 0) return false;
-        const cSet = getStClaimedSet(tid);
-        for (const c of conds) {
-          if (reachedNum >= c.cond1 && (!cSet || !cSet.has(c.sequence))) return true;
-        }
-        return false;
-      };
-      let hasSuccessTarget = false;
       const stLoginDays = Math.max(1, Number(loginTr?.TotalDays ?? 1));
-      const stRec = getFeatState("hero_recruit") || {};
-      const stRecPulls = Math.max(0, Number(stRec.TotalPulls ?? 0));
-      const stPvp = getFeatState("pvp") || {};
-      const stPvpFights = Math.max(Number(stPvp.FightCount ?? 0), Number(stPvp.TotalFights ?? 0), Number(stPvp.WinCount ?? 0));
-      const stPvpWins = Math.max(Number(stPvp.WinCount ?? 0), Number(stPvp.TotalWins ?? 0));
-      const stBdd = getFeatState("bddinfo") || {};
-      const stBddStars = Math.max(Number(stBdd.TotalStar ?? 0), Number(stBdd.HistoryMaxStar ?? 0), Number(stBdd.StarCount ?? 0));
-      const stZcsf = getFeatState("zcsf") || {};
-      const stZcsfTotal = Math.max(Number(stZcsf.TotalZcNum ?? 0), Number(stZcsf.ZcNum ?? 0));
-      const stBoss = getFeatState("boss") || {};
-      const stBossFights = Math.max(Number(stBoss.FightCount ?? 0), Number(stBoss.TotalFights ?? 0));
-      const stBossScore = Math.max(Number(stBoss.Score ?? 0), Number(stBoss.TotalScore ?? 0));
-      const stExplore = getFeatState("explore") || {};
-      const stExploreCnt = Math.max(Number(stExplore.TotalCount ?? 0), Number(stExplore.ExploreCount ?? 0));
-      const stMyst = getFeatState("mystery_shop") || {};
-      const stMystRef = Math.max(Number(stMyst.TotalRefresh ?? 0), Number(stMyst.RefreshCount ?? 0));
-      const stDaily = getFeatState("daily_tasks") || {};
-      const stDailyProg = (stDaily.Progress && typeof stDaily.Progress === "object") ? stDaily.Progress : {};
-      const stTeam = getFeatState("team_battle") || {};
-      const stTeamCnt = Math.max(Number(stDailyProg["18"] ?? 0), Number(stTeam.FightCount ?? 0));
-      const stSec = getFeatState("secret_treasure") || {};
-      const stSecFights = Math.max(Number(stSec.FightCount ?? 0), Number(stDailyProg["20"] ?? 0));
-      const stSecDmg = Math.max(Number(stSec.MaxDamage ?? 0), pFap);
-
-      // Fast pass: check zero-extra-query scalar targets first (short-circuits immediately on first claimable)
-      const scalarTargets = [
-        [2, pLv],
-        [3, stLoginDays],
-        [31, pFap],
-        [9, pStars],
-        [4, stRecPulls],
-        [11, stPvpFights],
-        [13, stPvpWins],
-        [16, stMystRef],
-        [17, stBossFights],
-        [18, stBddStars],
-        [22, Math.max(pLv, stRecPulls)],
-        [23, Math.max(stLoginDays * 5, Math.floor(pLv / 2))],
-        [24, Math.max(stLoginDays * 5, Math.floor(pLv / 2))],
-        [25, stZcsfTotal],
-        [26, stSecFights],
-        [27, stTeamCnt],
-        [32, Math.max(pLv, stRecPulls)],
-        [33, stSecDmg],
-        [35, stBossScore],
-        [36, stExploreCnt],
-      ];
-      for (const [tid, val] of scalarTargets) {
-        if (hasStClaimableScalar(tid, val)) {
-          hasSuccessTarget = true;
-          break;
-        }
-      }
-      // Fallback pass: only hit chapter/equip/hero/treasure tables if all scalar milestones were already claimed
-      if (!hasSuccessTarget) {
-        const chRow = conn.execute(
-          "SELECT COALESCE(MAX(chapter_id), 10) FROM player_chapters WHERE player_id = ? AND chapter_id >= 11 AND chapter_id < 100 AND star_count > 0",
-          [playerId]
-        ).fetchone();
-        const maxClearedCh = Math.max(0, Number(chRow?.[0] ?? 10) - 10);
-        if (hasStClaimableScalar(1, maxClearedCh)) {
-          hasSuccessTarget = true;
-        }
-      }
-      if (!hasSuccessTarget) {
-        const eliteState = getFeatState("elite_battle");
-        let maxEliteCh = 0;
-        for (const n of Array.isArray(eliteState?.NodeList) ? eliteState.NodeList : []) {
-          if (Number(n?.Flag ?? 0) >= 2) {
-            const ch = Number(n?.NodeModelId ?? 10) - 10;
-            if (Number.isFinite(ch) && ch > maxEliteCh) maxEliteCh = ch;
-          }
-        }
-        if (hasStClaimableScalar(14, maxEliteCh)) {
-          hasSuccessTarget = true;
-        }
-      }
-      if (!hasSuccessTarget) {
-        const treasureCnt = Number(conn.execute("SELECT COUNT(*) FROM player_treasures WHERE player_id = ?", [playerId]).fetchone()?.[0] ?? 0);
-        if (hasStClaimableScalar(10, treasureCnt)) {
-          hasSuccessTarget = true;
-        }
-      }
-      if (!hasSuccessTarget) {
-        const stEqRows = conn.execute("SELECT equip_model_id, lv, step FROM player_equips WHERE player_id = ?", [playerId]).fetchall();
-        let maxW = 0, maxH = 0, maxA = 0, maxN = 0, totEqStep = 0;
-        for (const eq of stEqRows) {
-          const mid = Math.trunc(Number(eq.equip_model_id ?? eq[0] ?? 0));
-          const elv = Math.trunc(Number(eq.lv ?? eq[1] ?? 1));
-          const estep = Math.trunc(Number(eq.step ?? eq[2] ?? 0));
-          totEqStep += estep;
-          const prefix = Math.floor(mid / 10000);
-          if (prefix === 1301) maxW = Math.max(maxW, elv);
-          else if (prefix === 1302) maxH = Math.max(maxH, elv);
-          else if (prefix === 1303) maxA = Math.max(maxA, elv);
-          else if (prefix === 1304) maxN = Math.max(maxN, elv);
-        }
-        const eqScalars = [
-          [34, totEqStep],
-          [37, maxW],
-          [38, maxH],
-          [39, maxA],
-          [40, maxN],
-          [41, Math.max(maxW, maxH, maxA, maxN)],
-        ];
-        for (const [tid, val] of eqScalars) {
-          if (hasStClaimableScalar(tid, val)) {
-            hasSuccessTarget = true;
-            break;
-          }
-        }
-        if (!hasSuccessTarget) {
-          // tid 5: cond1 equips at lv >= cond2
-          const c5 = apk_full_parity_engine.get_success_target_conditions(5);
-          const s5 = getStClaimedSet(5);
-          for (const c of c5) {
-            if (s5 && s5.has(c.sequence)) continue;
-            const reqLv = Math.max(1, c.cond2 || 1);
-            let cnt = 0;
-            for (const eq of stEqRows) {
-              if (Math.trunc(Number(eq.lv ?? eq[1] ?? 1)) >= reqLv) cnt++;
-            }
-            if (cnt >= c.cond1) { hasSuccessTarget = true; break; }
-          }
-        }
-        if (!hasSuccessTarget) {
-          // tid 19: 4 equips at step >= cond1
-          const c19 = apk_full_parity_engine.get_success_target_conditions(19);
-          const s19 = getStClaimedSet(19);
-          for (const c of c19) {
-            if (s19 && s19.has(c.sequence)) continue;
-            let cnt = 0;
-            for (const eq of stEqRows) {
-              if (Math.trunc(Number(eq.step ?? eq[2] ?? 0)) >= c.cond1) cnt++;
-            }
-            if (cnt >= 4) { hasSuccessTarget = true; break; }
-          }
-        }
-      }
-      if (!hasSuccessTarget) {
-        const heroRows = conn.execute("SELECT id, lv, step FROM player_heroes WHERE player_id = ?", [playerId]).fetchall();
-        const slotRows = conn.execute("SELECT hero_id FROM player_slots WHERE player_id = ?", [playerId]).fetchall();
-        const heroMap = new Map(heroRows.map((h) => [String(h.id ?? h[0]), { lv: Math.trunc(Number(h.lv ?? h[1] ?? 1)), step: Math.trunc(Number(h.step ?? h[2] ?? 0)) }]));
-        const slotted = slotRows.map((s) => heroMap.get(String(s.hero_id ?? s[0] ?? ""))).filter(Boolean);
-        const totSlotLv = slotted.reduce((acc, h) => acc + h.lv, 0);
-        if (hasStClaimableScalar(7, slotted.length) || hasStClaimableScalar(8, slotted.length) || hasStClaimableScalar(15, totSlotLv)) {
-          hasSuccessTarget = true;
-        }
-        if (!hasSuccessTarget) {
-          const c6 = apk_full_parity_engine.get_success_target_conditions(6);
-          const s6 = getStClaimedSet(6);
-          for (const c of c6) {
-            if (s6 && s6.has(c.sequence)) continue;
-            const reqStep = Math.max(0, c.cond2 || 1);
-            let cnt = 0;
-            for (const h of slotted) { if (h.step >= reqStep) cnt++; }
-            if (cnt >= c.cond1) { hasSuccessTarget = true; break; }
-          }
-        }
-        if (!hasSuccessTarget) {
-          const c29 = apk_full_parity_engine.get_success_target_conditions(29);
-          const s29 = getStClaimedSet(29);
-          for (const c of c29) {
-            if (s29 && s29.has(c.sequence)) continue;
-            const reqLv = Math.max(1, c.cond2 || c.cond1 || 1);
-            let cnt = 0;
-            for (const h of slotted) { if (h.lv >= reqLv) cnt++; }
-            if (cnt >= Math.max(1, c.cond1)) { hasSuccessTarget = true; break; }
-          }
-        }
-      }
-      red["4900"] = hasSuccessTarget ? 1 : 0;
+      red["4900"] = oldSuccessTargetRedDot(conn, playerId, stLoginDays, claimedMap) ? 1 : 0;
       }
 
       // 8. Thưởng Năng Động (10701 & 10702 — ActiveFeedback)

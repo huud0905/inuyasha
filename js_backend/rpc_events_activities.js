@@ -2,7 +2,7 @@ import { rewardTable, firstDoubleBonus, doublePhaseStart, activePhaseRewardValue
 import { nowTs, uuid4 } from "./runtime_env.js";
 import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
-import { success_target_progress } from "./success_targets.js";
+import { success_target_progress, oldSuccessRedDotCache } from "./success_targets.js";
 import { clearAchievementRedDot } from "./player_profile.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
@@ -2172,6 +2172,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     );
     state.Tokens = _int(state.Tokens) + 1;
     clearAchievementRedDot(player_id);
+    oldSuccessRedDotCache.delete(player_id);
     return _claim_res(feature, state, resources, {
       TargetId: target_id,
       Sequence: seq_id,

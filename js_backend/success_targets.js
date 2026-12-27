@@ -233,6 +233,9 @@ export function success_target_progress(conn, player_id, loginDays) {
   return computeProgress;
 }
 
+// Bộ nhớ 60 giây của chấm đỏ Quà Thành Tích cũ; nhận quà xong thì xoá
+export const oldSuccessRedDotCache = new Map(); // playerId -> { at, val }
+
 // Kiểm tra xem thành tích/mốc quà cũ có phần quà nào đạt nhưng chưa nhận hay không
 export function success_target_claimable(progress, targetIds, claimedMap) {
   if (!progress || !Array.isArray(targetIds)) return false;
