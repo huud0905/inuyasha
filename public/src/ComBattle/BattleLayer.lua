@@ -197,7 +197,7 @@ function BattleLayer:onEnterTransitionFinish( ... )
         if self.justOneFlag then
             --第一场战斗的强制跳过
             if BattleData.battle.params.forceSkip then
-                self:forceSkipDisplay()
+                -- Không tạo nút bỏ qua ở trận đầu
             end
 
             --剧情模式

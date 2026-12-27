@@ -287,60 +287,87 @@ function Favorite:addHeart(parent, modelId, x, y, params)
     params = params or {}
     local zOrder = params.zOrder or 20
     local isBig = params.big and true or false
-    
+    local iconOnly = params.iconOnly and true or false
+
     local node = cc.Node:create()
     node:setPosition(cc.p(x, y))
     if parent then
         parent:addChild(node, zOrder)
     end
-    
+
     if params.scale then
         node:setScale(params.scale)
     end
-    
-    local normalImg = isBig and "fav_pill2.png" or "fav_pill.png"
-    
-    local btnParams = {
-        normalImage = normalImg,
-        position = cc.p(0, 0),
-        clickAction = function()
-            Favorite:toggle(modelId)
-        end
-    }
 
-    local button = ui.newButton(btnParams)
-    node:addChild(button)
+    local spriteOff, spriteOn, label
 
-    local iconX = isBig and -78 or -34
-    local spriteOff = ui.newSprite("fav_off.png")
-    spriteOff:setPosition(cc.p(iconX, 0))
-    button:getExtendNode2():addChild(spriteOff)
-    local spriteOn = ui.newSprite("fav_on.png")
-    spriteOn:setPosition(cc.p(iconX, 0))
-    button:getExtendNode2():addChild(spriteOn)
+    if iconOnly then
+        -- Chế độ chỉ hiển thị biểu tượng tim ở (0, 0) kèm vùng bấm trong suốt 52x52
+        spriteOff = ui.newSprite("fav_off.png")
+        spriteOff:setPosition(cc.p(0, 0))
+        node:addChild(spriteOff)
+        spriteOn = ui.newSprite("fav_on.png")
+        spriteOn:setPosition(cc.p(0, 0))
+        node:addChild(spriteOn)
 
-    local label = ui.newLabel({
-        text = "",
-        size = 22,
-        font = _FONT_DEFAULT,
-        color = cc.c3b(255, 255, 255),
-        needOutLine = true,
-    })
-    label:setAnchorPoint(cc.p(0, 0.5))
-    label:setPosition(cc.p(isBig and -52 or -12, 0))
-    button:getExtendNode2():addChild(label)
+        local btn = ui.newButton({
+            normalImage = "null.png",
+            clickAction = function()
+                Favorite:toggle(modelId)
+            end
+        })
+        btn:setScale9Enabled(true)
+        btn:setContentSize(cc.size(52, 52))
+        btn:setPosition(0, 0)
+        node:addChild(btn)
+    else
+        -- Chế độ nút viên thuốc kèm nhãn văn bản như cũ
+        local normalImg = isBig and "fav_pill2.png" or "fav_pill.png"
 
-    -- Vẽ lại trái tim và con số
+        local btnParams = {
+            normalImage = normalImg,
+            position = cc.p(0, 0),
+            clickAction = function()
+                Favorite:toggle(modelId)
+            end
+        }
+
+        local button = ui.newButton(btnParams)
+        node:addChild(button)
+
+        local iconX = isBig and -78 or -34
+        spriteOff = ui.newSprite("fav_off.png")
+        spriteOff:setPosition(cc.p(iconX, 0))
+        button:getExtendNode2():addChild(spriteOff)
+        spriteOn = ui.newSprite("fav_on.png")
+        spriteOn:setPosition(cc.p(iconX, 0))
+        button:getExtendNode2():addChild(spriteOn)
+
+        label = ui.newLabel({
+            text = "",
+            size = 22,
+            font = _FONT_DEFAULT,
+            color = cc.c3b(255, 255, 255),
+            needOutLine = true,
+        })
+        label:setAnchorPoint(cc.p(0, 0.5))
+        label:setPosition(cc.p(isBig and -52 or -12, 0))
+        button:getExtendNode2():addChild(label)
+    end
+
+    -- Vẽ lại trái tim và con số (bỏ qua nhãn nếu ở chế độ iconOnly)
     node.mRefresh = function()
         if tolua.isnull(node) then return end
         local liked = Favorite:isLiked(modelId)
-        local cnt = Favorite:count(modelId)
         spriteOff:setVisible(not liked)
         spriteOn:setVisible(liked)
-        if isBig then
-            label:setString(cnt > 0 and (formatCount(cnt) .. " người thích") or "Yêu thích")
-        else
-            label:setString(cnt > 0 and formatCount(cnt) or "Thích")
+        if label then
+            local cnt = Favorite:count(modelId)
+            if isBig then
+                label:setString(cnt > 0 and (formatCount(cnt) .. " người thích") or "Yêu thích")
+            else
+                label:setString(cnt > 0 and formatCount(cnt) or "Thích")
+            end
         end
     end
 
@@ -352,7 +379,7 @@ function Favorite:addHeart(parent, modelId, x, y, params)
             node.mRefresh()
         end
     end)
-    
+
     return node
 end
 

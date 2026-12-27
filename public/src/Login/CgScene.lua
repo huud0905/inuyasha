@@ -123,7 +123,7 @@ position = Adapter.AutoPos(1060 , 590),
 titleImage = "c_144.png",
 })
 self:addChild(self.tiaoguoButton, 1)
---    self.tiaoguoButton:setVisible(false)
+self.tiaoguoButton:setVisible(false)
 
 -- 监听点击事件
 local function bgLayerTouchBegin(touch, event)

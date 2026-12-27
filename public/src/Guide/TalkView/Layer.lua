@@ -312,21 +312,7 @@ function TalkLayer:createUI(params)
     container:addChild(typerNode, 51) -- 放在 baseNode 之上
     self.typerNode = typerNode
 
-    if self.params.canSkip then
-        -- 跳过剧情按钮
-        self.btnSkip = ui.newButton{
-            -- text        = TR("跳过剧情>>"),
-            fontName    = _FONT_PANGWA,
-            textColor   = ColorList.ccGold,
-            normalImage = "guide_10.png",
-            position    = cc.p(clippingSize.width - 100, clippingSize.height - 45),
-            clickAction = function()
-                self.btnSkip:setVisible(false)
-                return self:skip()
-            end,
-        }
-        self.wrapperNode:addChild(self.btnSkip, params.zOrder.skipBtn)
-    end
+    -- Đã bỏ nút bỏ qua cốt truyện
 end
 
 

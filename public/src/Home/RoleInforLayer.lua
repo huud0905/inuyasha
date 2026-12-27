@@ -320,6 +320,9 @@ function RoleInforLayer:createShowcase()
     self.mFavLab:setPosition(440, 48)
     self.mShow:addChild(self.mFavLab)
 
+    self.mHeartHolder = cc.Node:create()
+    self.mShow:addChild(self.mHeartHolder, 2)
+
     -- Ba huy hiệu thành tích đứng bên phải nhân vật
     self.mBadgeHolder = cc.Node:create()
     self.mShow:addChild(self.mBadgeHolder, 2)
@@ -463,6 +466,17 @@ function RoleInforLayer:refreshShowcase()
             favStr = "Chưa chọn tướng yêu thích"
         end
         self.mFavLab:setString(favStr)
+    end
+
+    if self.mHeartHolder then
+        self.mHeartHolder:removeAllChildren()
+        if favId > 0 and self.mFavLab then
+            local x = 440 + self.mFavLab:getContentSize().width * 0.5 + 22
+            local heart = require("Common.Favorite"):addHeart(self.mHeartHolder, favId, x, 48, {iconOnly = true})
+            if heart then
+                heart:setScaleX(1 / viewStretch())
+            end
+        end
     end
 
     if self.mIntroLab then
