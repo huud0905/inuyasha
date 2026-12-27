@@ -165,6 +165,9 @@ function FavoriteLayer:ctor(params)
     require("Common.HelpButton").beside(self.mCloseButton, "FavoriteLayer")
     self.mTab = (params and params.tab) or "mine"
     self.mPage = 1
+    self.mScrollView = nil
+    self.mScrollTab = nil
+    self.mCellParent = nil
     self.mMainNode = nil
     self.mCountLabel = nil
 
@@ -253,6 +256,13 @@ function FavoriteLayer:ids()
 end
 
 function FavoriteLayer:refreshUI()
+    -- Nhớ chỗ đang cuộn trước khi xoá danh sách cũ
+    local oldOffsetY = nil
+    if self.mScrollView and not tolua.isnull(self.mScrollView) and self.mScrollTab == self.mTab then
+        oldOffsetY = self.mScrollView:getInnerContainer():getPositionY()
+    end
+    self.mScrollView = nil
+
     if self.mMainNode then
         self.mMainNode:removeFromParent()
         self.mMainNode = nil
@@ -307,71 +317,41 @@ function FavoriteLayer:refreshUI()
 
     local idList = self:ids()
     local totalItems = #idList
-    local pageSize = 21
-    local totalPages = math.floor((totalItems + pageSize - 1) / pageSize)
-    if totalPages < 1 then
-        totalPages = 1
+
+    -- Danh sách vuốt dọc thay cho chia trang: 7 ô mỗi hàng, mỗi hàng cao 150
+    local viewW, viewH = 930, 512
+    local rowH = 150
+    local rows = math.floor((totalItems + 6) / 7)
+    local innerH = math.max(viewH, rows * rowH + 10)
+
+    local scroll = ccui.ScrollView:create()
+    scroll:setDirection(ccui.ScrollViewDir.vertical)
+    scroll:setContentSize(cc.size(viewW, viewH))
+    scroll:setInnerContainerSize(cc.size(viewW, innerH))
+    scroll:setPosition(cc.p(188, 18))
+    scroll:setBounceEnabled(true)
+    if scroll.setScrollBarEnabled then
+        scroll:setScrollBarEnabled(false)
     end
-    if self.mPage > totalPages then
-        self.mPage = totalPages
+    self.mMainNode:addChild(scroll)
+    self.mScrollView = scroll
+    self.mScrollTab = self.mTab
+    self.mCellParent = scroll
+
+    for i = 1, totalItems do
+        local col = ((i - 1) % 7) + 1
+        local row = math.floor((i - 1) / 7) + 1
+        local cellX = 66 + (col - 1) * 133
+        local cellY = innerH - 82 - (row - 1) * rowH
+        self:createCell(idList[i], i, cellX, cellY)
     end
+    self.mCellParent = nil
 
-    local startIndex = (self.mPage - 1) * pageSize + 1
-    local endIndex = math.min(startIndex + pageSize - 1, totalItems)
-
-    for i = startIndex, endIndex do
-        local id = idList[i]
-        local idxInPage = i - startIndex + 1
-        local col = ((idxInPage - 1) % 7) + 1
-        local row = math.floor((idxInPage - 1) / 7) + 1
-        local cellX = 188 + 66 + (col - 1) * 133
-        local cellY = 446 - (row - 1) * 150
-        self:createCell(id, i, cellX, cellY)
-    end
-
-    if totalPages > 1 then
-        local prevBtn = ui.newButton({
-            normalImage = "c_7.png",
-            text        = "Trước",
-            fontSize    = 24,
-            scale       = 0.7,
-            position    = cc.p(560, 42),
-            clickAction = function()
-                if tolua.isnull(self) then return end
-                self.mPage = self.mPage - 1
-                if self.mPage < 1 then
-                    self.mPage = totalPages
-                end
-                self:refreshUI()
-            end,
-        })
-        self.mMainNode:addChild(prevBtn)
-
-        local nextBtn = ui.newButton({
-            normalImage = "c_7.png",
-            text        = "Sau",
-            fontSize    = 24,
-            scale       = 0.7,
-            position    = cc.p(800, 42),
-            clickAction = function()
-                if tolua.isnull(self) then return end
-                self.mPage = self.mPage + 1
-                if self.mPage > totalPages then
-                    self.mPage = 1
-                end
-                self:refreshUI()
-            end,
-        })
-        self.mMainNode:addChild(nextBtn)
-
-        local pageLabel = ui.newLabel({
-            text        = self.mPage .. "/" .. totalPages,
-            size        = 22,
-            color       = cc.c3b(255, 255, 255),
-            needOutLine = true,
-        })
-        pageLabel:setPosition(cc.p(680, 42))
-        self.mMainNode:addChild(pageLabel)
+    local minY = viewH - innerH
+    if oldOffsetY then
+        scroll:getInnerContainer():setPositionY(math.max(minY, math.min(0, oldOffsetY)))
+    else
+        scroll:getInnerContainer():setPositionY(minY)
     end
 
     if totalItems == 0 then
@@ -401,6 +381,7 @@ function FavoriteLayer:createCell(id, index, x, y)
     if not row then
         return
     end
+    local parent = self.mCellParent or self.mMainNode
 
     local card = createCardNode({
         resourceTypeSub = math.floor(id / 10000),
@@ -414,7 +395,7 @@ function FavoriteLayer:createCell(id, index, x, y)
     })
     card:setPosition(cc.p(x, y + 34))
     card:setScale(0.82)
-    self.mMainNode:addChild(card)
+    parent:addChild(card)
 
     local own = Favorite:ownCount(id)
     if own == 0 then
@@ -430,7 +411,7 @@ function FavoriteLayer:createCell(id, index, x, y)
         needOutLine = true,
     })
     nameLabel:setPosition(cc.p(x, y - 16))
-    self.mMainNode:addChild(nameLabel)
+    parent:addChild(nameLabel)
 
     local statusText = ""
     local statusColor = cc.c3b(190, 190, 200)
@@ -455,9 +436,9 @@ function FavoriteLayer:createCell(id, index, x, y)
         needOutLine = true,
     })
     statusLabel:setPosition(cc.p(x, y - 35))
-    self.mMainNode:addChild(statusLabel)
+    parent:addChild(statusLabel)
 
-    Favorite:addHeart(self.mMainNode, id, x, y - 60, { scale = 0.85 })
+    Favorite:addHeart(parent, id, x, y - 60, { scale = 0.85 })
 
     if self.mTab == "hot" then
         local rankColor = (index >= 1 and index <= 3) and cc.c3b(255, 214, 90) or cc.c3b(255, 255, 255)
@@ -468,7 +449,7 @@ function FavoriteLayer:createCell(id, index, x, y)
             needOutLine = true,
         })
         rankLabel:setPosition(cc.p(x - 50, y + 66))
-        self.mMainNode:addChild(rankLabel)
+        parent:addChild(rankLabel)
     end
 end
 
