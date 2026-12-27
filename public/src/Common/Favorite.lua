@@ -334,6 +334,7 @@ function Favorite:addHeart(parent, modelId, x, y, params)
 
         local button = ui.newButton(btnParams)
         node:addChild(button)
+        node.mButton = button
 
         local iconX = isBig and -78 or -34
         spriteOff = ui.newSprite("fav_off.png")
@@ -353,6 +354,28 @@ function Favorite:addHeart(parent, modelId, x, y, params)
         label:setAnchorPoint(cc.p(0, 0.5))
         label:setPosition(cc.p(isBig and -52 or -12, 0))
         button:getExtendNode2():addChild(label)
+
+        if not isBig then
+            -- Ô nhỏ co theo độ dài chữ, giữ mép trái và vị trí trái tim như cũ
+            node.mFitPill = function()
+                if tolua.isnull(button) or tolua.isnull(label) then return end
+                local fullW, h = 120, 40
+                local w = math.floor(48 + label:getContentSize().width * label:getScaleX() + 16)
+                w = math.max(80, math.min(fullW, w))
+                if type(button.setScale9Enabled) == "function" then
+                    button:setScale9Enabled(true)
+                    if type(button.setCapInsets) == "function" then
+                        button:setCapInsets(cc.rect(20, 0, 80, 40))
+                    end
+                    button:setContentSize(cc.size(w, h))
+                    button:getExtendNode2():setPosition(w / 2, h / 2)
+                    button:setPositionX(-fullW / 2 + w / 2)
+                    spriteOff:setPositionX(-w / 2 + 26)
+                    spriteOn:setPositionX(-w / 2 + 26)
+                    label:setPositionX(-w / 2 + 48)
+                end
+            end
+        end
     end
 
     -- Vẽ lại trái tim và con số (bỏ qua nhãn nếu ở chế độ iconOnly)
@@ -367,6 +390,7 @@ function Favorite:addHeart(parent, modelId, x, y, params)
                 label:setString(cnt > 0 and (formatCount(cnt) .. " người thích") or "Yêu thích")
             else
                 label:setString(cnt > 0 and formatCount(cnt) or "Thích")
+                if node.mFitPill then node.mFitPill() end
             end
         end
     end
