@@ -82,6 +82,8 @@ function HeroInforLayer:ctor(heroInfor)
     )
     self.mBgSprite:addChild(cardNode)
     cardNode:setPosition(cc.p(bgSize.width * 0.23, bgSize.height * 0.43))
+    -- Thêm nút yêu thích vào thông tin tướng
+    require("Common.Favorite"):addHeart(self.mBgSprite, self.mHero.HeroModelId, bgSize.width * 0.867, bgSize.height * 0.75, { scale = 0.9 })
 
     --标题
     local title = cc.Sprite:create("c_20.png")

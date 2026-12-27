@@ -37,6 +37,8 @@ function FashionInfoLayer:ctor(params)
             local sp = ui.newSprite(fashionModel.prPic .. ".png")
             sp:setPosition(pos[i])
             self.mBgSprite:addChild(sp)
+            -- Thêm nút yêu thích vào thời trang
+            require("Common.Favorite"):addHeart(self.mBgSprite, v.outputModelID, pos[i].x, 92, { big = true })
 
             local cnt = NetworkResData:getHeroFashionCountByModelId(v.outputModelID)
             if cnt > 0 then

@@ -127,6 +127,13 @@ function SystemLayer:ctor(onCloseCallback)
             end,
         },
         {
+            normalImage = "xt_21.png",
+            title = "Yêu Thích",
+            clickAction = function(parameters)
+                self:addChild(require("System.FavoriteLayer").new())
+            end,
+        },
+        {
             normalImage = "xt_5.png",
             title = TR("游戏公告"),
             clickAction = function(parameters)

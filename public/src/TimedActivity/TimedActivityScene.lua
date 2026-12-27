@@ -618,5 +618,36 @@ function TimedActivityScene:newRequest(config)
     end)
 end
 
+-- Danh sách trang đang mở, cho màn Sự Kiện gộp
+function TimedActivityScene.getOpenList()
+    local openInfo = NetworkResData:getTimedActivityOpenInfo(true, false) or {}
+    local list = {}
+    for moduleID, page in pairs(TimedActivityList) do
+        if type(openInfo[moduleID]) == "table" then
+            for i, info in ipairs(openInfo[moduleID]) do
+                table.insert(list, {
+                    id = moduleID,
+                    enumId = info.ActivityId,
+                    name = info.Name,
+                    module = page.module,
+                    openLayer = page.openLayer,
+                    background = page.background,
+                    image = page.image,
+                    extraInfo = info.ExtraInfo,
+                    endDate = info.EndDate,
+                    order = tonumber(info.Xssx) or 900
+                })
+            end
+        end
+    end
+    table.sort(list, function(a, b)
+        if a.order == b.order then
+            return a.id < b.id
+        end
+        return a.order < b.order
+    end)
+    return list
+end
+
 
 return TimedActivityScene

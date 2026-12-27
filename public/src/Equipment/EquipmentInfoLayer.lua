@@ -185,6 +185,8 @@ function EquipmentInfoLayer:ctor(params)
     })
     tempBtn:setPosition(parentSize.width/2, 55)
     parent:addChild(tempBtn)
+    -- Thêm nút yêu thích vào thông tin trang bị / bảo vật
+    require("Common.Favorite"):addHeart(parent, modelData.EquipModelId or modelData.TreasureModelId, parentSize.width / 2 + 178, 55)
 
     self.okBtn_ = tempBtn
 

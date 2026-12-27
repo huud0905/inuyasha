@@ -240,7 +240,7 @@ export function getPortalOverview(conn, opts = {}) {
   events.sort((a, b) => (a.status === b.status ? a.xssx - b.xssx : a.status === "live" ? -1 : 1));
 
   // Notices (latest 10)
-  const rawNotices = admin_engine.getAdminNotices(conn) || [];
+  const rawNotices = mp.activeNotices(admin_engine.getAdminNotices(conn) || [], 0);
   const notices = rawNotices.slice(0, 10).map((n, idx) => ({
     id: mp.safeInt(n.Id ?? n.NoticeId, idx + 1),
     tag: String(n.TagName || n.tag || "Thông Báo").slice(0, 32),

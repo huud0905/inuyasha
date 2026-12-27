@@ -54,7 +54,7 @@ function BattleProcess:onCoreLoop()
             and (data.action.fromPos ~= bd.BattleEnemyPet) then
             local node = BattleData:findNodeByPos(data.action.fromPos)
 
-            if node.config.standType == bd.StandType.eTeammate then
+            if node and node.config and node.config.standType == bd.StandType.eTeammate then
                 --己方
                 if node.config.skillId == data.action.skillId then
                     --是怒技
@@ -297,6 +297,14 @@ require("ComBattle.BattleStateAction"):excute({data = params.data.beforeStateLis
 --处理攻击者攻击前的buff
 require("ComBattle.BattleStateAction"):excute({data = params.data.action.beforeStateList, callback = function( ... )
 --判断是普攻还是技攻
+-- Vừa bấm Bỏ Qua thì sân đã trống: dừng êm. Trận còn chạy mà tướng không còn trên sân: bỏ lượt này để trận đi tiếp
+if not node or not node.config then
+    local stage = BattleData.stage
+    if stage and not stage.BattleFinishValue and next(stage.nodeList or {}) then
+        BattleProcess:onStepOver(params.requestId)
+    end
+    return
+end
 if params.data.action.skillId == node.config.normalId then
     --刷新攻击者怒气和生命
     require("ComBattle.BattleFigureNode").changeAction({

@@ -8,6 +8,7 @@
 import { HERO_MODELS, getEnvVar, hashPwFastAsync, loadCfg, loadItems, nowTs, parseLuaItemsTable, uuid4 } from "./runtime_env.js";
 import * as mp from "./multiplayer_store.js";
 import { dropFromGddhBoard } from "./gddh_board.js";
+import { dropPlayerFavorites } from "./favorites.js";
 import * as vietqr from "./vietqr_engine.js";
 import { revokeBattlePassPremium } from "./battle_pass.js";
 import { defaultRewardCenter, markDoubleUsed, paidTotalVnd, restoreFirstDoubleUsed, syncFirstChargeGifts, trimFirstChargeOrderHistory, usedDoubleProducts, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
@@ -117,6 +118,7 @@ export const DEFAULT_MODULES = [
   { SubModuleId: 5900, OrderNum: 44, IfOpen: 0, Name: "Giao Diện Năm Mới (CN)" },
   { SubModuleId: 9600, OrderNum: 45, IfOpen: 1, Name: "Chuyển Đổi Hoạt Hình (CartoonSwitch)" },
   { SubModuleId: 9400, OrderNum: 46, IfOpen: 1, Name: "Giao Diện Noel (Christmas)" },
+  { SubModuleId: 12010, OrderNum: 47, IfOpen: 1, Name: "Gộp Các Nút Sự Kiện Ở Sảnh" },
 ];
 
 export const EVENT_PRESETS = [
@@ -1227,22 +1229,44 @@ export function getAdminNotices(conn) {
 
 export function saveAdminNotices(conn, list) {
   const now = nowTs();
-  const clean = (Array.isArray(list) ? list : [])
+  const rawList = Array.isArray(list) ? list : [];
+  const clean = rawList
     .filter((n) => n && typeof n === "object" && !Array.isArray(n))
-    .map((n, idx) => ({
-    Id: mp.safeInt(n.Id, idx + 1),
-    NoticeId: mp.safeInt(n.NoticeId ?? n.Id, idx + 1),
-    TagName: String(n.TagName || "Thông Báo").trim().slice(0, 30),
-    Title: String(n.Title || "Thông Báo Hệ Thống").trim().slice(0, 120),
-    Content: String(n.Content || "").trim().slice(0, 2000),
-    SubModuleId: mp.safeInt(n.SubModuleId, 0),
-    Type: mp.safeInt(n.Type, 1),
-    Sort: mp.safeInt(n.Sort, idx + 1),
-    BeginTime: mp.safeInt(n.BeginTime, now - 3600),
-    EndTime: mp.safeInt(n.EndTime, now + 86400 * 365),
-    CreateTime: mp.safeInt(n.CreateTime, now),
-    ServerId: mp.safeInt(n.ServerId, 0), // 0 = all servers
-  }));
+    .slice(0, 30)
+    .map((n, idx) => {
+      const title = String(n.Title ?? n.title ?? "").trim().slice(0, 120) || "Thông Báo Hệ Thống";
+      const tag = String(n.TagName ?? n.tag ?? "").trim().slice(0, 30) || "Thông Báo";
+      const content = String(n.Content ?? n.content ?? "").trim().slice(0, 2000);
+      const picStr = String(n.Pic || "");
+      const pic = /^npcbs_\d{8}\.png$/.test(picStr) ? picStr : "npcbs_12011004.png";
+      const rawEn = n.Enabled ?? n.enabled ?? 1;
+      const enabled = (rawEn === false || rawEn === 0 || rawEn === "0") ? 0 : 1;
+      const beginTime = Math.max(0, mp.safeInt(n.BeginTime, 0));
+      const endTime = Math.max(0, mp.safeInt(n.EndTime, 0));
+      if (beginTime > 0 && endTime > 0 && endTime <= beginTime) {
+        throw new Error(`Thông báo "${title}": ngày kết thúc phải sau ngày bắt đầu.`);
+      }
+      const item = {
+        Id: idx + 1,
+        NoticeId: idx + 1,
+        TagName: tag,
+        Title: title,
+        Content: content,
+        Pic: pic,
+        Enabled: enabled,
+        SubModuleId: mp.safeInt(n.SubModuleId, 0),
+        Type: mp.safeInt(n.Type, 1),
+        Sort: idx + 1,
+        BeginTime: beginTime,
+        EndTime: endTime,
+        CreateTime: mp.safeInt(n.CreateTime, now),
+        ServerId: mp.safeInt(n.ServerId, 0),
+      };
+      if (n.IsDefault === true) {
+        item.IsDefault = true;
+      }
+      return item;
+    });
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "server_notices", { list: clean, override: true });
   return clean;
 }
@@ -2404,6 +2428,7 @@ export function setPlayerBan(conn, payload = {}) {
 
 function _removeSinglePlayerRows(conn, pid, pRow) {
   dropFromGddhBoard(conn, pid);
+  dropPlayerFavorites(conn, pid);
   const tables = [
     "player_heroes",
     "player_slots",

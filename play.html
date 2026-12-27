@@ -946,7 +946,7 @@
   <main id="game-container" aria-label="Trò chơi InuYasha">
     <canvas id="game-canvas" width="1136" height="640"></canvas>
     <button type="button" id="battle-vfx-pill" hidden aria-hidden="true" title="Chuyển chế độ hiệu ứng (Đủ / Nhẹ / Tắt)">VFX: Đủ</button>
-    <div id="app-version-badge" aria-hidden="true">v1.0.348</div>
+    <div id="app-version-badge" aria-hidden="true">v1.0.350</div>
     <div id="sw-webgl-banner" role="status" hidden>
       <span>Trình duyệt đang chạy đồ họa CPU (Software WebGL) nên đã tự bật <b>VFX: Nhẹ</b>. Bật Tăng tốc phần cứng (Hardware Acceleration) trong trình duyệt để chơi mượt 60 FPS!</span>
       <button type="button" aria-label="Đóng thông báo">OK</button>
@@ -1516,10 +1516,57 @@
         done: 0,
         total: 0,
         finished: localStorage.getItem("inu_offline_ready") === "1",
+        gaveUp: false,
+        round: 0,
+        failedRound: 0,
+        fails: 0,
+        stalls: 0,
+        lastMove: 0,
+        watch: 0,
       });
       if (!sync.supported) {
         sync.finished = true;
         return;
+      }
+
+      // One missing picture must never keep a player out: after a few tries the game opens
+      // and pictures load on demand. The ready flag stays off, so the next visit tries again.
+      function giveUp() {
+        sync.gaveUp = true;
+        sync.finished = true;
+        try { localStorage.removeItem("inu_offline_ready"); } catch (e) {}
+        console.warn("[InuYasha] Picture download stopped early:", sync.done + "/" + sync.total);
+      }
+
+      function retryLater() {
+        // The worker reports the end of a round twice, count it once
+        if (sync.failedRound === sync.round) return;
+        sync.failedRound = sync.round;
+        sync.fails += 1;
+        if (sync.fails >= 3) {
+          giveUp();
+          return;
+        }
+        setTimeout(function () {
+          if (!sync.finished) sync.started = false;
+        }, 1500);
+      }
+
+      // No news for 30 s: the browser stopped the worker, or another tab keeps it busy
+      function checkStall() {
+        if (sync.finished) {
+          clearInterval(sync.watch);
+          sync.watch = 0;
+          return;
+        }
+        if (!sync.started || Date.now() - sync.lastMove <= 30000) return;
+        sync.stalls += 1;
+        if (sync.stalls >= 3) {
+          giveUp();
+          return;
+        }
+        sync.lastMove = Date.now();
+        sync.started = false;
       }
 
       var apiServer = "https://inuyasha-server.onrender.com";
@@ -1548,7 +1595,7 @@
             return cache.keys();
           })
           .then(function (keys) {
-            if (keys.length < 500 && localStorage.getItem("inu_offline_ready") === "1") {
+            if (!sync.gaveUp && keys.length < 500 && localStorage.getItem("inu_offline_ready") === "1") {
               localStorage.removeItem("inu_offline_ready");
               sync.finished = false;
             }
@@ -1558,24 +1605,28 @@
 
       navigator.serviceWorker.addEventListener("message", function (ev) {
         var d = ev.data;
-        if (!d || d.type !== "PRECACHE_PROGRESS") return;
+        if (!d || d.type !== "PRECACHE_PROGRESS" || sync.gaveUp) return;
+        sync.lastMove = Date.now();
+        sync.stalls = 0;
         sync.done = d.done || 0;
         sync.total = d.total || 0;
         sync.finished = Boolean(d.finished) && !d.failed;
-        if (d.finished && !sync.finished) sync.started = false;
-        if (sync.finished) {
-          localStorage.setItem("inu_offline_ready", "1");
-        } else {
-          localStorage.removeItem("inu_offline_ready");
-        }
+        try {
+          if (sync.finished) localStorage.setItem("inu_offline_ready", "1");
+          else localStorage.removeItem("inu_offline_ready");
+        } catch (e) {}
+        if (d.finished && d.failed) retryLater();
       });
 
       window.__INU_START_OFFLINE_SYNC__ = async function () {
-        if (sync.started || isIOSWebKit) {
+        if (sync.started || sync.finished || isIOSWebKit) {
           if (isIOSWebKit) sync.finished = true;
           return;
         }
         sync.started = true;
+        sync.lastMove = Date.now();
+        var round = (sync.round += 1);
+        if (!sync.watch) sync.watch = setInterval(checkStall, 5000);
         try {
           var reg = await navigator.serviceWorker.ready;
           var sw = reg.active || navigator.serviceWorker.controller;
@@ -1608,12 +1659,13 @@
             urls.push(rel.startsWith("public/res/") ? assetBase + "/" + rel : assetBase + "/public/res/" + rel);
           }
 
+          if (sync.finished || round !== sync.round) return;
           sync.total = urls.length;
           sw.postMessage({ type: "PRECACHE_URLS", urls: urls });
         } catch (e) {
-          sync.started = false;
-          sync.finished = false;
+          if (sync.finished || round !== sync.round) return;
           try { localStorage.removeItem("inu_offline_ready"); } catch (se) {}
+          retryLater();
         }
       };
 
@@ -1677,7 +1729,7 @@
     })();
   </script>
   <script type="module">
-    const defaultVer = "r847";
+    const defaultVer = "r848";
     let targetVer = defaultVer;
     let codeCdnOverride = "";
     try {

@@ -2080,6 +2080,8 @@ function showResourceInfo( params )
                 introLabel:setAnchorPoint(cc.p(0, 1))
                 introLabel:setPosition(cc.p(mBgSize.width * 0.16, mBgSize.height * 0.45))
                 BgSprite:addChild(introLabel)
+                -- Thêm nút yêu thích vào view tài nguyên chung
+                require("Common.Favorite"):addHeart(BgSprite, cardData.modelId, mBgSize.width * 0.8, mBgSize.height * 0.65, {})
             end
         })
         return tempLayer
@@ -2284,6 +2286,8 @@ function ShowGoodsInfo(modelId)
             })
             BgSprite:addChild(card)
             card:setPosition(cc.p(mBgSize.width * 0.5, mBgSize.height * 0.65))
+            -- Thêm nút yêu thích vào thông tin vật phẩm
+            require("Common.Favorite"):addHeart(BgSprite, modelId, mBgSize.width * 0.8, mBgSize.height * 0.65, {})
 
             --名字
             local name = ui.newLabel({

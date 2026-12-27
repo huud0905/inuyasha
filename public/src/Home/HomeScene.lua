@@ -17,6 +17,30 @@ local playerLastFAP = nil       -- 玩家上一次离开该页面时的战力
 local nextFunctionmodule =  6666666  --“下一级”功能开放提示的功能模块ID
 local yiYuanDuoBaoInfo = false    --一元夺宝信息
 
+-- Nút Sự Kiện gộp các mục sự kiện ở sảnh, tắt được trong adnim
+local EVENT_HUB_MODULE = 12010
+local EVENT_HUB_KEY = "eEventHub"
+local eventHubMembers = {
+    [ModuleSub.eTimedActivity] = { order = 1 },
+    [ModuleSub.eExtraActivity] = { order = 2 },
+    [ModuleSub.eShiWanYuanBao] = { order = 3 },
+    [ModuleSub.eCommonHoliday] = { order = 4 },
+    [ModuleSub.eFestivalActivity] = { order = 5 },
+    [ModuleSub.eTheMillionaire] = { order = 6 },
+    [ModuleSub.eOldPlayerOldService] = { order = 7 },
+    [ModuleSub.eOldPlayerNewService] = { order = 8 },
+    [ModuleSub.eTimeLimitTheBounty] = { order = 9 },
+    [ModuleSub.eTimeSpike] = { order = 10 },
+    [ModuleSub.eMiaoSha] = { order = 11 },
+    [ModuleSub.eShaDianBaoZang] = { order = 12 },
+    [ModuleSub.eActiveFeedback] = { order = 13 },
+    [ModuleSub.eIntegralRanking] = { order = 14 },
+    [ModuleSub.eOpenContest] = { order = 15 },
+    [ModuleSub.eYiYuanDuoBao] = { order = 16 },
+    [ModuleSub.eTrader] = { order = 17 },
+    [ModuleSub.eTimedRecruit] = { order = 18 },
+}
+
 -- 防沉迷处理, 弹出提醒
 local antiAddictionInfo = {
     {onlineTime = 3, isShow = false},
@@ -367,6 +391,8 @@ function HomeScene:onEnterTransitionFinish()
     end
 
     self:showFAPChangeEffect()
+    -- Có thông báo mới thì nút Sự Kiện báo chấm đỏ, không tự bật bảng
+    require("Common.NoticeStore").load(false, function() if currViewHomeObj == self then self:refreshEventHubState() end end)
 end
 
 function HomeScene:onExit()
@@ -1335,6 +1361,7 @@ function HomeScene:createRedDot(muduleId, parent, pos)
     dealRedDotVisible(tempSprite)
 
     -- 人物和背包需要判断是否显示new标识
+    local redDotSprite, newFlagSprite = tempSprite, nil
     if muduleId == ModuleSub.eHero or muduleId == ModuleSub.eBag or muduleId == ModuleSub.eTimedActivity or muduleId == ModuleSub.eCommonHoliday or muduleId == ModuleSub.eFestivalActivity then
         local function dealNewVisible(newSprite)
             newSprite:setVisible(needShowNewSprite())
@@ -1351,7 +1378,9 @@ function HomeScene:createRedDot(muduleId, parent, pos)
         end
         Notification:registerAutoObserver(tempSprite, dealNewVisible, newEventName)
         dealNewVisible(tempSprite)
+        newFlagSprite = tempSprite
     end
+    return redDotSprite, newFlagSprite
 end
 
 --- 创建主功能按钮
@@ -2813,6 +2842,15 @@ function HomeScene:createTopLayer()
         isShowFirstCharge = false
     end
     self.mTopBtnInfos = {
+        -- Nút Sự Kiện gộp
+        {
+            normalImage = "sy_sukien.png",
+            btnKey = EVENT_HUB_KEY,
+            isEventHub = true,
+            clickAction = function()
+                self:openEventHub()
+            end,
+        },
         -- 排行榜
         {
             normalImage = "sy_116.png",
@@ -3454,6 +3492,7 @@ function HomeScene:createTopLayer()
                                 muduleId = ModuleSub.eTimedRecruit,
                                 btnKey = "eTimedRecruit_" .. tostring(enumId),
                                 recruitEnumId = enumId,
+                                recruitItem = rv,
                                 recruitBadge = (#sortedRecruit > 1 or not pic or pic == "") and badgeMap[enumId] or nil,
                                 clickAction = function()
                                     self:removeModalLayer()
@@ -3489,6 +3528,9 @@ function HomeScene:createTopLayer()
         end
 
         local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(btnInfo.muduleId)
+        if btnInfo.isEventHub then
+            isOpen = true
+        end
         if  (not isOpen or isInGuide) then
             -- 不创建
         else
@@ -3530,6 +3572,15 @@ function HomeScene:createTopLayer()
             pButton = ui.newButton(btnInfo)
             self.mTopLayer:addChild(pButton)
 
+if btnInfo.isEventHub then
+    self.mModuleButtonList[EVENT_HUB_KEY] = pButton
+    local dotPos = cc.p(btnSize.width/2 - 10, btnSize.height/2 - 10)
+    self.mEventHubRedDot = ui.createBubble({position = dotPos})
+    pButton:getExtendNode2():addChild(self.mEventHubRedDot)
+    self.mEventHubRedDot:setVisible(false)
+    self.mEventHubNewFlag = ui.createNewSprite({pos = dotPos, parent = pButton:getExtendNode2()})
+    self.mEventHubNewFlag:setVisible(false)
+end
 if btnInfo.recruitBadge then
 local tagLabel = ui.newLabel({
 text = tostring(btnInfo.recruitBadge),
@@ -3595,7 +3646,7 @@ end
                         speed = 1,
                     })
                     -- 创建弹泡泡控件
-                    self:createRedDot(btnInfo.muduleId, pButton:getExtendNode2(), cc.p(btnSize.width/2 - 10, btnSize.height/2 - 10))
+                    btnInfo.redDot, btnInfo.newFlag = self:createRedDot(btnInfo.muduleId, pButton:getExtendNode2(), cc.p(btnSize.width/2 - 10, btnSize.height/2 - 10))
                 elseif btnInfo.muduleId == ModuleSub.eOnlineReward then -- 在线奖励需要倒计时
                     self.mOnlineRewardBtn = pButton
                     -- 创建倒计时
@@ -3638,7 +3689,7 @@ end
                     local dotPos = (btnInfo.muduleId == ModuleSub.eTimedRecruit and btnInfo.recruitBadge)
                         and cc.p(-btnSize.width/2 + 14, btnSize.height/2 - 10)
                         or cc.p(btnSize.width/2 - 10, btnSize.height/2 - 10)
-                    self:createRedDot(btnInfo.muduleId, pButton:getExtendNode2(), dotPos)
+                    btnInfo.redDot, btnInfo.newFlag = self:createRedDot(btnInfo.muduleId, pButton:getExtendNode2(), dotPos)
                 end
             end
         end
@@ -3661,6 +3712,7 @@ local function doRefresh()
 self._pendingLiveTopRefresh = false
 if not tolua.isnull(self) and not tolua.isnull(self.mTopLayer) then
 self:createTopLayer()
+require("Common.NoticeStore").load(true, function() if currViewHomeObj == self then self:refreshEventHubState() end end)
 if self.createRightLayer then
 self:createRightLayer()
 end
@@ -3716,6 +3768,7 @@ function HomeScene:setTopBtnAttr()
     local needVisibleCount = 0 -- 需要显示按钮的个数
     self.mTopBtnList = {}
 
+    local wanted = {} -- mục nào đáng được hiện
     for index = 1, #self.mTopBtnInfos do
 
         local btnInfo = self.mTopBtnInfos[index]
@@ -3749,6 +3802,11 @@ function HomeScene:setTopBtnAttr()
                         tempCount = NetworkResData:getRedDotInfoById(btnInfo.muduleId)
                     end
                     needVisible = tempCount == -1 or tempCount > 0
+                    -- Admin mở sự kiện mà máy chủ không báo chấm thì vẫn phải hiện.
+                    if not needVisible and (btnInfo.muduleId == ModuleSub.eTimeSpike or btnInfo.muduleId == ModuleSub.eTimeLimitTheBounty or btnInfo.muduleId == ModuleSub.eShaDianBaoZang) then
+                        local list = (NetworkResData:getTimedActivityOpenInfo(true, false) or {})[btnInfo.muduleId]
+                        needVisible = type(list) == "table" and next(list) ~= nil
+                    end
                 elseif btnInfo.muduleId == ModuleSub.eFirstRecharge then -- 首冲按钮
                     local pInfo = NetworkResData:getPlayerInfo()
                     local tempCount = pInfo and pInfo.IsZhiZunFirstCharge -- 是否有小红点
@@ -3875,6 +3933,17 @@ function HomeScene:setTopBtnAttr()
                     needVisible = false
                 end
             end
+            wanted[index] = needVisible and true or false
+        end
+    end
+
+    self:collectEventHubItems(wanted)
+
+    for index = 1, #self.mTopBtnInfos do
+        local btnInfo = self.mTopBtnInfos[index]
+        local tempBtn = self.mModuleButtonList[btnInfo.btnKey or btnInfo.muduleId]
+        if tempBtn then
+            local needVisible = wanted[index] == true
             tempBtn:setVisible(needVisible)
 
             if needVisible then
@@ -3902,6 +3971,72 @@ function HomeScene:setTopBtnAttr()
         end
     end
     self:applyUiIconScale()
+end
+
+-- Mục sự kiện chuyển vào bảng Sự Kiện thì không hiện riêng ngoài sảnh nữa
+function HomeScene:collectEventHubItems(wanted)
+    local hubOn = NetworkResData:moduleIsOpenInServer(EVENT_HUB_MODULE)
+    self.mEventHubOn = hubOn
+    local items = {}
+    self.mTopBtnWanted = {}
+    local hubIndex = nil
+    for index, btnInfo in ipairs(self.mTopBtnInfos) do
+        self.mTopBtnWanted[btnInfo.btnKey or btnInfo.muduleId] = wanted[index] == true
+        if btnInfo.isEventHub then
+            hubIndex = index
+        else
+            local member = eventHubMembers[btnInfo.muduleId]
+            if hubOn and wanted[index] and member then
+                wanted[index] = false
+                -- ngoài sảnh nút xếp từ phải sang, trong bảng đọc từ trái sang nên đảo lại
+                btnInfo.hubSort = member.order * 100 - index
+                table.insert(items, btnInfo)
+            end
+        end
+    end
+    table.sort(items, function(a, b)
+        return a.hubSort < b.hubSort
+    end)
+    if hubIndex then
+        wanted[hubIndex] = hubOn
+    end
+    self.mEventHubItems = items
+    self:refreshEventHubState()
+end
+
+-- Trả về: có quà chưa nhận, có sự kiện mới
+function HomeScene:getEventHubItemFlags(btnInfo)
+    local hasRed = btnInfo.redDot and not tolua.isnull(btnInfo.redDot) and btnInfo.redDot:isVisible() or false
+    local hasNew = btnInfo.newFlag and not tolua.isnull(btnInfo.newFlag) and btnInfo.newFlag:isVisible() or false
+    return hasRed, hasNew
+end
+
+function HomeScene:refreshEventHubState()
+    local hasRed, hasNew = require("Common.NoticeStore").unread() > 0, false
+    if self.mEventHubItems then
+        for _, btnInfo in ipairs(self.mEventHubItems) do
+            local r, n = self:getEventHubItemFlags(btnInfo)
+            if r then
+                hasRed = true
+            end
+            if n then
+                hasNew = true
+            end
+        end
+    end
+    if self.mEventHubRedDot and not tolua.isnull(self.mEventHubRedDot) then
+        self.mEventHubRedDot:setVisible(hasRed)
+    end
+    if self.mEventHubNewFlag and not tolua.isnull(self.mEventHubNewFlag) then
+        self.mEventHubNewFlag:setVisible(hasNew and not hasRed)
+    end
+end
+
+function HomeScene:openEventHub()
+    if not self.mEventHubOn then
+        return
+    end
+    game.replaceScene(require("Home.EventCenterScene").new({ items = self.mEventHubItems }), "CCTransitionShrinkGrow", 0.2)
 end
 
 -- 创建玩家信息
@@ -4195,7 +4330,9 @@ function HomeScene:refreshTimeBtnAttr()
         local oldVisible = self.mOnlineRewardBtn:isVisible()
         local newvisible = true
 
-        if onlineRewardInfo and onlineRewardInfo.CooledTime and not self.mNeedGuide then
+        -- admin tắt Quà Online thì thôi, nếu không cả hàng nút bị xếp lại 3 lần mỗi giây
+        if onlineRewardInfo and onlineRewardInfo.CooledTime and not self.mNeedGuide
+            and NetworkResData:moduleIsOpenInServer(ModuleSub.eOnlineReward) then
             local tempCount = onlineRewardInfo.CooledTime - NetworkResData:getCurrentTime()
             if tempCount <= 0 then   -- 表示该次领奖时间已到，可以领取了
                 if not self.mOnlineRewardAction then
@@ -4227,7 +4364,7 @@ function HomeScene:refreshTimeBtnAttr()
 
     -- 限时商店
     if self.mTraderTimeLabel and traderEndTime then
-        local oldVisible = self.mModuleButtonList[ModuleSub.eTrader]:isVisible()
+        local oldVisible = self.mTopBtnWanted ~= nil and self.mTopBtnWanted[ModuleSub.eTrader] == true
         local newvisible = true
         local tempCount = traderEndTime - NetworkResData:getCurrentTime()
         if tempCount > 0 then
@@ -4244,7 +4381,7 @@ function HomeScene:refreshTimeBtnAttr()
 
     --一元夺宝
     if self.mYiYuanDuoBaoBtn then
-        local oldVisible = self.mYiYuanDuoBaoBtn:isVisible()
+        local oldVisible = self.mTopBtnWanted ~= nil and self.mTopBtnWanted[ModuleSub.eYiYuanDuoBao] == true
         local newvisible = true
 
         if yiYuanDuoBaoInfo and yiYuanDuoBaoInfo.EndTime and yiYuanDuoBaoInfo.DrawEndTime and not self.mNeedGuide then
@@ -4272,6 +4409,7 @@ function HomeScene:refreshTimeBtnAttr()
     if needSetTopBtnAttr then
         self:setTopBtnAttr()
     end
+    self:refreshEventHubState()
 end
 
 -- =============================== 获取服务器数据相关函数 ======================

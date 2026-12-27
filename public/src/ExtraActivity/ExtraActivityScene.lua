@@ -392,5 +392,40 @@ function ExtraActivityScene:newRequest(config)
     end)
 end
 
+-- Danh sách trang đang mở, cho màn Sự Kiện gộp
+function ExtraActivityScene.getOpenList()
+    local vipOpen = NetworkResData:moduleIsOpenInServer(ModuleSub.eVIP)
+    local moduleInfo = NetworkResData:getModulesInfo(true)
+    local list = {}
+    for id, page in pairs(ExtraActivityList) do
+        local skip = false
+        if not vipOpen then
+            if id == ModuleSub.eExtraActivityVIPWelfare or id == ModuleSub.eExtraActivityDailyShare or id == ModuleSub.eMonthSign then
+                skip = true
+            end
+        end
+        if not skip then
+            local m = moduleInfo[id]
+            if m and m.IfOpen == 1 and NetworkResData:modulePlayerIsOpen(id) then
+                table.insert(list, {
+                    id = id,
+                    name = page.name,
+                    module = page.module,
+                    background = page.background,
+                    image = page.image,
+                    order = tonumber(m.OrderNum) or 900
+                })
+            end
+        end
+    end
+    table.sort(list, function(a, b)
+        if a.order == b.order then
+            return a.id < b.id
+        end
+        return a.order < b.order
+    end)
+    return list
+end
+
 
 return ExtraActivityScene

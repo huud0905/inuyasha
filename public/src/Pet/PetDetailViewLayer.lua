@@ -117,6 +117,8 @@ function PetDetailViewLayer:showPetDetail()
         cardNode:setPosition(cc.p(self.mBgSize.width * 0.23, self.mBgSize.height * 0.5))
         self.mBgSprite:addChild(cardNode)
         self.mCardNode = cardNode
+        -- Thêm nút yêu thích vào thông tin sủng vật
+        require("Common.Favorite"):addHeart(self.mBgSprite, petModelId, self.mBgSize.width - 112, self.mBgSize.height - 108)
     end
     local showAttrs = petInfo and {CardShowAttr.eLevel, CardShowAttr.eLayer,
                 CardShowAttr.eQuality, CardShowAttr.eName, CardShowAttr.eBorder, CardShowAttr.eStar}

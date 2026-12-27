@@ -171,6 +171,7 @@ import * as portalApi from "./js_backend/portal_api.js";
 import * as playerProgress from "./js_backend/player_progress.js";
 import * as playerStatsMod from "./js_backend/player_stats.js";
 import * as worldBoss from "./js_backend/world_boss.js";
+import * as favorites from "./js_backend/favorites.js";
 import * as mailOtp from "./js_backend/mail_otp_engine.js";
 import {
   PlayerSnapshotCoordinator,
@@ -191,7 +192,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r847";
+const APP_VERSION = "r848";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3651,6 +3652,7 @@ async function main() {
       const peersReady = missing.length === 0 || (waitFrom > 0 && nowSec >= waitFrom + WORLD_BOSS_PEER_WAIT);
       const allLoaded = await loadAllPlayersStrict();
       if (shuttingDown || leasePaused || resetting) return;
+      if (allLoaded) favorites.recountFavorites(conn); // đã nạp đủ người thì đếm lại lượt thích cho chắc
       const r = worldBoss.settleWorldBoss(conn, nowSec, {
         session,
         serverId: selfServerId(conn),
@@ -3682,6 +3684,47 @@ async function main() {
       reqDb?.cleanup();
     }
   }
+  let _favInFlight = false;
+  // Mỗi máy chủ tự giữ lượt thích của mình và cộng dồn số lượng của các máy chủ khác.
+  async function runFavoriteTick() {
+    if (_favInFlight || shuttingDown || leasePaused || resetting) return;
+    if (turso && !tursoHydrated) return;
+    _favInFlight = true;
+    let reqDb;
+    try {
+      reqDb = makeRequestDb(db.getConnection());
+      const conn = reqDb.conn;
+      const self = selfServerId(conn);
+      const peers = getPeerClusterServers(conn, null).filter((p) => Number(p.serverId) !== Number(self));
+      const payloads = await Promise.all(
+        peers.map((p) =>
+          fetchPeerJsonGlobal(
+            `${p.apiUrl}/api/internal/favorites?v=${favorites.peerVersion(conn, p.serverId)}`,
+            { "x-inu-peer-sig": signPeerAccountQuery("favorites:counts") },
+            5000
+          ).catch(() => null)
+        )
+      );
+      if (shuttingDown || leasePaused || resetting) return;
+      for (let i = 0; i < peers.length; i++) {
+        const payload = payloads[i];
+        if (payload) {
+          favorites.setPeer(conn, peers[i].serverId, payload);
+        }
+      }
+      favorites.savePeers(conn, peers.map((p) => p.serverId));
+      if (!turso || reqDb.hasWrites()) await reqDb.flushWritesFast();
+    } catch (err) {
+      console.warn("[Yêu Thích] Lấy số từ máy chủ khác lỗi:", err?.message || err);
+    } finally {
+      _favInFlight = false;
+      reqDb?.cleanup();
+    }
+  }
+  const _favoriteTimer = setInterval(runFavoriteTick, Number(process.env.INU_FAVORITE_TICK_MS) || 30_000);
+  if (typeof _favoriteTimer.unref === "function") _favoriteTimer.unref();
+  setTimeout(runFavoriteTick, 8_000).unref?.();
+
   const _worldBossTimer = setInterval(runWorldBossTick, 4_000);
   if (typeof _worldBossTimer.unref === "function") _worldBossTimer.unref();
 
@@ -5711,6 +5754,14 @@ async function main() {
               const result = await playerStatsMod.playerStats({ turso, getConn: () => db.getConnection(), days: Number(parsedUrl.searchParams.get("days")) || 30, fresh: parsedUrl.searchParams.get("fresh") === "1" });
               return { status: 200, data: result };
             }
+            if (sub === "favorites" && req.method === "GET") {
+              const conn = db.getConnection();
+              try {
+                return { status: 200, data: { ok: true, serverId: selfServerId(conn), items: favorites.favoriteTop(conn, selfServerId(conn), 100) } };
+              } finally {
+                conn.close();
+              }
+            }
             if (sub === "error-log" && req.method === "GET") {
               const sp = parsedUrl.searchParams;
               const kind = sp.get("kind")?.trim() || "";
@@ -6041,9 +6092,6 @@ async function main() {
             if (sub === "events/rewards" && req.method === "POST") {
               const { key, value, reset, at, cancelSchedule, serverId } = body ?? {};
               const sid = Math.max(0, Math.min(3, Number(serverId) || 0));
-              if (at !== undefined && sid > 0) {
-                return { status: 400, data: { ok: false, error: "Hẹn giờ chỉ áp dụng cho bảng chung (không chọn server riêng)" } };
-              }
               let table;
               try {
                 if (cancelSchedule !== undefined) {
@@ -8830,6 +8878,21 @@ async function main() {
           }
         }
 
+        if (pathLower === "/api/internal/favorites") {
+          const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
+          if (!hasValidPeerSignature(sig, "favorites:counts")) {
+            return sendJson(res, { ok: false, error: "Forbidden" }, 403);
+          }
+          if (turso && !tursoHydrated) {
+            return sendJson(res, { ok: false, hydrating: true }, 503);
+          }
+          const conn = db.getConnection();
+          try {
+            return sendJson(res, favorites.exportCounts(conn, selfServerId(conn), Number(parsedUrl.searchParams.get("v")) || 0));
+          } finally {
+            conn.close();
+          }
+        }
         if (pathLower === "/api/internal/worldboss") {
           const sessionId = Number(parsedUrl.searchParams.get("id") || 0);
           const sig = String(req.headers["x-inu-peer-sig"] || "").trim();

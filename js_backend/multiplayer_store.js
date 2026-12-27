@@ -991,6 +991,25 @@ export function buildRealOpponentFightInfo(
 // Shared Server Notices
 // ---------------------------------------------------------------------------
 
+// Tin đang được hiện: đang bật, đúng máy chủ, trong thời gian hiện
+export function activeNotices(list, serverId, now = nowTs()) {
+  const sid = safeInt(serverId, 0);
+  const arr = Array.isArray(list) ? list : [];
+  return arr
+    .filter((n) => {
+      if (!n || typeof n !== "object") return false;
+      if (safeInt(n.Enabled, 1) === 0) return false;
+      const nSid = safeInt(n.ServerId, 0);
+      if (nSid !== 0 && sid !== 0 && nSid !== sid) return false;
+      const bTime = safeInt(n.BeginTime, 0);
+      const eTime = safeInt(n.EndTime, 0);
+      if (bTime > 0 && bTime > now) return false;
+      if (eTime > 0 && eTime <= now) return false;
+      return true;
+    })
+    .sort((a, b) => safeInt(a.Sort, 0) - safeInt(b.Sort, 0));
+}
+
 export function getServerNotices(conn, serverId = 1) {
   const sid = safeInt(serverId, 1);
   const custom = loadSharedState(conn, GLOBAL_SCOPE, "server_notices", () => ({ list: [] }));
@@ -998,12 +1017,13 @@ export function getServerNotices(conn, serverId = 1) {
   const defaults = [
     {
       Id: 1,
+      IsDefault: true,
       NoticeId: 1,
       TagName: "Liên Server",
-      Title: "Khai Mở Liên Server S1 & S2",
+      Title: "Ba Máy Chủ Khuyển Dạ Xoa",
       Pic: "npcbs_12011004.png",
       Content:
-        "Chào mừng đến với Khuyển Dạ Xoa! Đã mở cụm S1 - Khuyển Dạ Xoa và S2 - Sát Sinh Hoàn với đầy đủ Khiêu Chiến Liên Server, Bang Hội chung và Chat Trực Tuyến.",
+        "Chào mừng đến với Khuyển Dạ Xoa! Hiện có ba máy chủ S1, S2 và S3, cùng chung Khiêu Chiến Liên Server và Chat Trực Tuyến.",
       SubModuleId: 0,
       Type: 1,
       Sort: 1,
@@ -1014,11 +1034,12 @@ export function getServerNotices(conn, serverId = 1) {
     },
     {
       Id: 2,
+      IsDefault: true,
       NoticeId: 2,
       TagName: "Quyết Đấu",
       Title: "Quyết Đấu & Võ Đạo Hội Liên Server",
       Content:
-        "Thách đấu trực tiếp đội hình của người chơi thật ở cả S1 và S2 trong Đấu Trường, Liên Server (PVPInter) và Đấu Võ (GDDH).",
+        "Thách đấu đội hình của người chơi thật ở cả ba máy chủ trong Đấu Trường, Liên Server và Đấu Võ.",
       SubModuleId: 0,
       Type: 2,
       Sort: 2,
@@ -1029,11 +1050,9 @@ export function getServerNotices(conn, serverId = 1) {
     },
   ];
   const extra = Array.isArray(custom.list) ? custom.list : [];
+  // admin đã lưu thì theo đúng danh sách đó, xoá hết là không còn tin nào
   if (custom.override) {
-    const filtered = extra
-      .filter((n) => !n.ServerId || safeInt(n.ServerId, 0) === sid)
-      .map((n) => ({ ...n, Pic: n.Pic || "npcbs_12011004.png", ServerId: sid }));
-    if (filtered.length > 0) return filtered;
+    return activeNotices(extra, sid, now).map((n) => ({ ...n, Pic: n.Pic || "npcbs_12011004.png", ServerId: sid }));
   }
   return [...extra.map((n) => ({ ...n, Pic: n.Pic || "npcbs_12011004.png" })), ...defaults];
 }

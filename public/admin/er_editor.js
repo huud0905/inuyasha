@@ -1331,13 +1331,14 @@
           for (const table of targets) {
             try {
               const endpoint = phase ? "events/phase-rewards" : "events/rewards";
+              // không gửi số máy chủ: bảng quà dùng chung, kèm số thì chế độ "Tất cả máy chủ" chỉ lưu vào một máy
               const body = phase
                 ? (reset
                   ? { eventId: phase.eventId, key: table.key, reset: true }
                   : { eventId: phase.eventId, key: table.key, value: drafts.get(table.key).value })
                 : (reset
-                  ? { key: table.key, reset: true, serverId: erSrv() }
-                  : { key: table.key, value: drafts.get(table.key).value, serverId: erSrv() });
+                  ? { key: table.key, reset: true }
+                  : { key: table.key, value: drafts.get(table.key).value });
               if (!phase && at !== undefined) body.at = at;
               const result = await api(endpoint, { method: "POST", body });
               if (at !== undefined) {

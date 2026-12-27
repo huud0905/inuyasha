@@ -128,7 +128,7 @@ export function listRewardSchedules(conn) {
 }
 
 export function scheduleRewardTable(conn, key, value, atSec, reset = false) {
-  const spec = tableSpec(key);
+  tableSpec(key); // báo lỗi nếu bảng không có
   const created = Math.floor(Date.now() / 1000);
   if (!Number.isInteger(atSec) || atSec <= created + 30 || atSec >= created + 90 * 86400) {
     throw new RangeError("Thời điểm áp dụng phải cách hiện tại hơn 30 giây và dưới 90 ngày");
@@ -141,7 +141,7 @@ export function scheduleRewardTable(conn, key, value, atSec, reset = false) {
   if (reset) {
     entry.reset = true;
   } else {
-    const defaultValue = adminValue(key, spec.build(adminHelpers()));
+    const defaultValue = defaultTableValue(key);
     entry.value = normalizeOverride(key, value, defaultValue);
   }
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, SCHEDULE_KEY, [...schedules, entry]);
@@ -167,12 +167,13 @@ export function applyDueRewardSchedules(conn) {
   let applied = false;
   for (const entry of due) {
     try {
-      const spec = tableSpec(entry.key);
+      tableSpec(entry.key); // báo lỗi nếu bảng không có
+      const storedKey = ovKey(entry.key, UNIFIED_SERVER_ID); // bảng quà chung nằm ở khoá của máy chủ chuẩn, ghi khoá cũ thì tới giờ quà không đổi
       if (entry.reset === true) {
-        delete overrides[entry.key];
+        delete overrides[storedKey];
       } else {
-        const defaultValue = adminValue(entry.key, spec.build(adminHelpers()));
-        overrides[entry.key] = normalizeOverride(entry.key, entry.value, defaultValue);
+        const defaultValue = defaultTableValue(entry.key);
+        overrides[storedKey] = normalizeOverride(entry.key, entry.value, defaultValue);
       }
       applied = true;
     } catch (error) {
