@@ -196,9 +196,13 @@ export function _build_fighter_object(
         FSP: safeFsp,
         SlotId: slotId,
         RP: _round32g_int(prop.RP, 50),
-        BuffList: prop?.BuffList != null
-            ? (Array.isArray(prop.BuffList) ? prop.BuffList.join(",") : String(prop.BuffList))
-            : apk_story_fap_engine.resolve_hero_battle_buff_list(mid, step, rebornId, demonBuff),
+        BuffList: apk_story_fap_engine.apply_battle_buff_rules(
+            prop?.BuffList != null
+                ? (Array.isArray(prop.BuffList) ? prop.BuffList.join(",") : String(prop.BuffList))
+                : apk_story_fap_engine.resolve_hero_battle_buff_list(mid, step, rebornId, demonBuff),
+            naId,
+            prop?.WFX
+        ),
         Step: step,
         RebornStep: rebornStep,
         IsBoss: isBoss,

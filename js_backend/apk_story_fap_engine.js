@@ -13,7 +13,7 @@ let _REBORN_PRTYPE_RELATION_CACHE = null;
 let _REBORN_LV_ACTIVE_MODELS_CACHE = null;
 let _EXTRA_CFG_CACHE = null;
 
-export const SLOT_PROPS_SCHEMA_VERSION = 7;
+export const SLOT_PROPS_SCHEMA_VERSION = 8;
 
 function _safe_load_items(filename, fallback = {}) {
     try {
@@ -319,6 +319,7 @@ const _ENUM_TO_STAT = {
     301: "hit", 302: "dod", 303: "cri", 304: "ten",
     305: "blo", 306: "bog", 307: "crid", 308: "tend",
     401: "apr", 402: "hpr", 403: "defr",
+    404: "cp", 405: "bcp", 406: "cpr", 407: "bcpr",
     408: "damadd", 409: "damcut", 410: "damaddr", 411: "damcutr",
     431: "ap_add", 432: "hp_add", 433: "df_add",
     801: "pvpdamaddr", 802: "pvpdamcutr",
@@ -1505,6 +1506,7 @@ export function recalc_player_slots_apk(
         hit: 0.0, dod: 0.0, cri: 0.0, ten: 0.0,
         blo: 0.0, bog: 0.0, crid: 0.0, tend: 0.0,
         hpr: 0.0, apr: 0.0, defr: 0.0,
+        cp: 0.0, bcp: 0.0, cpr: 0.0, bcpr: 0.0,
         damadd: 0.0, damcut: 0.0, damaddr: 0.0, damcutr: 0.0,
         pvpdamaddr: 0.0, pvpdamcutr: 0.0,
         hp_add: 0.0, ap_add: 0.0, df_add: 0.0,
@@ -1859,6 +1861,12 @@ export function recalc_player_slots_apk(
         const hero_wf_meta = _isPlainObject(wf_heroes[String(hero.id)]) ? wf_heroes[String(hero.id)] : {};
         const eff_wf_color = Math.max(_int(hero.warfare_color_lv, 0), _int(hero_wf_meta.WarfareColorLv, 0));
         const eff_wf_lv = Math.max(0, _int(hero_wf_meta.WarfareLv, 0));
+        let wfx = 0;
+        const wf_des = _fieldD(hm, ["warfareDes"], "");
+        if (eff_wf_color > 0 && typeof wf_des === "string" && wf_des.trim().length > 0) {
+            wfx = 1;
+            attrs.cpr += 1000;
+        }
         if (hero_wf_id > 0 && eff_wf_color > 0) {
             const wfByColor = extra_cfgs.warfare_lv_rel[String(hero_wf_id)];
             const wfColorTbl = _isPlainObject(wfByColor) ? wfByColor[String(eff_wf_color)] : null;
@@ -2273,6 +2281,11 @@ export function recalc_player_slots_apk(
             BLO: blo, BOG: bog, CRId: crid, CRID: crid, TEND: tend,
             DAMADD: damadd, DAMCUT: damcut, DAMADDR: damaddr, DAMCUTR: damcutr,
             PVPDAMADDR: pvpdamaddr, PVPDAMCUTR: pvpdamcutr,
+            CP: Math.max(0, Math.trunc(safeFin(attrs.cp, 0))),
+            BCP: Math.max(0, Math.trunc(safeFin(attrs.bcp, 0))),
+            CPR: Math.max(0, Math.trunc(safeFin(attrs.cpr, 0))),
+            BCPR: Math.max(0, Math.trunc(safeFin(attrs.bcpr, 0))),
+            WFX: wfx,
         };
         const slotChanged =
             _int(origSlot.fsp, -1) !== fsp ||
@@ -3022,4 +3035,18 @@ export function resolve_hero_rage_skill(heroModelId, rebornId = 0, raId = 0) {
     const attacks = _rows("AttackModel.json");
     const factor = (id) => _int(_getModel(attacks, id)?.factor, 0);
     return factor(uaId) > factor(raId) ? uaId : raId;
+}
+
+// Strip target-hurt buffs on heal normal attacks and append buff 19990001 when wfx is active.
+export function apply_battle_buff_rules(buffList, naId, wfx) {
+    const raw = buffList == null ? "" : String(buffList);
+    let tokens = raw.split(",").map((s) => s.trim()).filter(Boolean);
+    const id = _int(naId, 0);
+    if (id > 0 && Number(_getModel(_rows("AttackModel.json"), id)?.type) === 1) {
+        tokens = tokens.filter((t) => t !== "20250247" && t !== "10500367");
+    }
+    if (Number(wfx) > 0 && !tokens.includes("19990001")) {
+        tokens.push("19990001");
+    }
+    return tokens.join(",");
 }

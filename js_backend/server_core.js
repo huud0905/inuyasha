@@ -403,11 +403,17 @@ export function buildStoryFightSides(conn, player_id, ch_id, node_id, star_lv) {
       BOG: Number(p.BOG ?? common.BOG),
       CRId: Number(p.CRId ?? p.CRID ?? common.CRId),
       TEND: Number(p.TEND ?? common.TEND),
+      CP: Number(p.CP ?? common.CP),
+      BCP: Number(p.BCP ?? common.BCP),
+      CPR: Number(p.CPR ?? common.CPR),
+      BCPR: Number(p.BCPR ?? common.BCPR),
       DAMADD: Number(p.DAMADD ?? common.DAMADD),
       DAMCUT: Number(p.DAMCUT ?? common.DAMCUT),
       DAMADDR: Number(p.DAMADDR ?? common.DAMADDR),
       DAMCUTR: Number(p.DAMCUTR ?? common.DAMCUTR),
-      BuffList: resolvedBuffList,
+      BuffList: is_ally
+        ? apk_story_fap_engine.apply_battle_buff_rules(resolvedBuffList, naId, is_ally ? p.WFX : 0)
+        : resolvedBuffList,
       IsBoss: Boolean(is_boss),
       BodyTypeR: is_boss ? 14000 : 10000,
       Step: Number(step),

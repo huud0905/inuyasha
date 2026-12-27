@@ -6010,7 +6010,7 @@ TalModel = {
         },
         [10100400] = {
             attrEffectRange = 1,
-            attrStr = "406|2000",
+            attrStr = "406|1200",
             buffList = "",
             FAP = 0,
             ID = 10100400,
@@ -6021,7 +6021,7 @@ TalModel = {
         },
         [10100600] = {
             attrEffectRange = 1,
-            attrStr = "406|3000",
+            attrStr = "406|1800",
             buffList = "",
             FAP = 0,
             ID = 10100600,
@@ -6032,7 +6032,7 @@ TalModel = {
         },
         [10100800] = {
             attrEffectRange = 1,
-            attrStr = "406|4000",
+            attrStr = "406|2400",
             buffList = "",
             FAP = 0,
             ID = 10100800,
@@ -8100,7 +8100,7 @@ TalModel = {
         },
         [10710800] = {
             attrEffectRange = 1,
-            attrStr = "402|4000",
+            attrStr = "402|4800",
             buffList = "",
             FAP = 0,
             ID = 10710800,
