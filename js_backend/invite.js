@@ -9,6 +9,7 @@ export const INVITE_MODULE = 2708;
 export const MAX_FRIENDS = 10;
 const MAX_SAME_NET = 2;
 const NEW_HOURS = 24;
+const SETTLE = 3600; // hai máy chủ duyệt cùng lúc có thể dư bạn, trong giờ đầu còn trả lại chỗ
 const NEW_MAX_LV = 40;
 const SCOPE = "__invite__";
 const GONE = 10; // nhân vật đã xoá, chỉ còn giữ dấu
@@ -221,6 +222,52 @@ function saveJudged(conn, state) {
 // Kết quả đã xét của một lời mời; CROSS chỉ tính cho đúng lần nhập đó
 const resultOf = (j, h, t) => (j && j.H === h && (j.R !== CROSS || j.T === t) ? j.R : 0);
 
+// Chủ của nhân vật: dấu đã ghi lúc xét, dấu vết đã nạp, hoặc đọc thẳng bảng tài khoản
+function ownerOf(conn, jd, playerId) {
+  const t = traceCache.get(playerId) || jd.O?.[playerId];
+  if (t) return { a: t.a, u: t.u };
+  const row = conn.execute(`SELECT a.account_id AS i, a.account_key AS k FROM players p JOIN accounts a ON a.account_id = p.account_id WHERE p.player_id = ?`, [playerId]).fetchone();
+  if (!row) return null;
+  const id = String(row.i ?? row[0] ?? "");
+  const k = String(row.k ?? row[1] ?? "").trim();
+  return { a: hash("acc", mailbox(k || id)), u: hash("acc", "sso_" + id) };
+}
+
+// Bạn đang chiếm chỗ của từng người mời ở máy chủ này: đã được tính, hoặc người mời đã nhận quà của bạn ấy (kể cả khi bạn ấy xoá nhân vật)
+function slotsHere(conn, selfId, jd) {
+  const out = new Map();
+  const list = candidates(conn, selfId).filter((c) => serverOf(c.h) === selfId);
+  for (const h of new Set([...Object.keys(jd.O || {}), ...list.map((c) => c.h)])) {
+    const m = new Map();
+    for (const [p, got] of Object.entries(mine(conn, h).H)) {
+      if (Array.isArray(got) && got.length > 0) m.set(p, Number(jd.J[p]?.T) || 0);
+    }
+    out.set(h, m);
+  }
+  for (const c of list) {
+    if (resultOf(jd.J[c.p], c.h, c.t) === 1) out.get(c.h).set(c.p, c.t || 0);
+  }
+  return out;
+}
+
+// Mọi bạn đang chiếm chỗ của cùng một chủ, gộp các nhân vật trên cả ba máy chủ: mã nhân vật bạn mới -> giờ nhập
+function slotsOfOwner(conn, jd, here, who) {
+  const all = new Map();
+  const add = (list) => {
+    for (const [p, t] of list) all.set(p, t);
+  };
+  for (const [h, m] of here) {
+    const o = jd.O?.[h];
+    if (o && sameOwner(o, who)) add(m);
+  }
+  for (const peer of Object.values(peers(conn))) {
+    for (const r of Array.isArray(peer?.H) ? peer.H : []) {
+      if (sameOwner(r, who)) add(r.s);
+    }
+  }
+  return all;
+}
+
 export function peers(conn) {
   return mp.loadSharedState(conn, SCOPE, "invite_peers", () => ({}));
 }
@@ -343,6 +390,16 @@ export function judgeAll(conn, selfId, nowSec) {
 
   const allCands = candidates(conn, selfId).filter((c) => serverOf(c.h) === selfId);
   const accepted = allCands.filter((c) => verdictOf(c) === 1);
+  if (!jd.O) jd.O = {};
+  // ghi chủ của từng người mời để ba máy chủ gộp được số bạn của cùng một tài khoản
+  for (const hid of new Set(allCands.map((c) => c.h))) {
+    const tr = traces(hid);
+    if (!tr || (jd.O[hid]?.a === tr.a && jd.O[hid]?.u === tr.u)) continue;
+    if (!conn.execute(`SELECT player_id FROM players WHERE player_id = ?`, [hid]).fetchone()) continue;
+    jd.O[hid] = { a: tr.a, u: tr.u };
+    changed = true;
+  }
+  const here = slotsHere(conn, selfId, jd);
 
   for (const c of allCands) {
     const cur = verdictOf(c);
@@ -368,19 +425,20 @@ export function judgeAll(conn, selfId, nowSec) {
         next = 4;
       } else if (cur === 1) {
         next = 1;
+        if (c.t && nowSec - c.t < SETTLE && !mine(conn, c.h).H[c.p]?.length) {
+          // các máy chủ duyệt cùng lúc nên dư bạn: giữ 10 người nhập sớm nhất, ai đứng sau thì trả lại chỗ
+          const before = [...slotsOfOwner(conn, jd, here, h)].filter(([p, at]) => p !== c.p && (at < c.t || (at === c.t && p < c.p)));
+          if (before.length >= MAX_FRIENDS) next = 5;
+        }
       } else if (
         accepted.some((o) => o.p !== c.p && (sameOwner(c, o) || share(o.g, c.g)))
       ) {
         next = 7;
       } else {
         // Bạn đã cho quà rồi thì vẫn chiếm một chỗ, kể cả khi họ xoá nhân vật; nếu không sẽ mời quá 10 người
-        const sameHostAccepted = new Set([
-          ...accepted.filter((o) => o.h === c.h && o.p !== c.p).map((o) => o.p),
-          ...Object.entries(mine(conn, c.h).H || {})
-            .filter(([id, steps]) => id !== String(c.p) && Array.isArray(steps) && steps.length > 0)
-            .map(([id]) => id)
-        ]).size;
-        if (sameHostAccepted >= MAX_FRIENDS) {
+        const taken = slotsOfOwner(conn, jd, here, h);
+        taken.delete(c.p);
+        if (taken.size >= MAX_FRIENDS) {
           next = 5;
         } else if (
           share(c.i, h.i) &&
@@ -398,7 +456,13 @@ export function judgeAll(conn, selfId, nowSec) {
       jd.J[c.p] = { H: c.h, R: next, T: c.t || 0 };
       changed = true;
     }
-    if (next === 1 && cur !== 1) accepted.push(c);
+    if (next === 1 && cur !== 1) {
+      accepted.push(c);
+      here.get(c.h)?.set(c.p, c.t || 0);
+    } else if (next !== 1 && cur === 1) {
+      accepted.splice(accepted.indexOf(c), 1);
+      here.get(c.h)?.delete(c.p);
+    }
   }
 
   if (changed) {
@@ -590,7 +654,14 @@ export function applyChecks(conn, results) {
 export function exportInvites(conn, selfId, forServer, known) {
   const bk = book(conn);
   const jd = judged(conn);
-  const v = `${bk.V}.${jd.V}.t`; // đuôi .t để máy kia nhận lại bản có giờ nhập
+  // chỗ đã chiếm của từng người mời ở đây, để máy kia gộp theo tài khoản
+  const hosts = [];
+  for (const [h, m] of slotsHere(conn, selfId, jd)) {
+    const o = jd.O?.[h];
+    if (o && m.size > 0) hosts.push({ a: o.a, u: o.u, s: [...m] });
+  }
+  const mark = crypto.createHash("sha256").update(JSON.stringify(hosts)).digest("hex").slice(0, 8);
+  const v = `${bk.V}.${jd.V}.${mark}`;
   if (known === v) {
     return { ok: true, serverId: selfId, v, same: true };
   }
@@ -627,7 +698,7 @@ export function exportInvites(conn, selfId, forServer, known) {
     }
   }
 
-  return { ok: true, serverId: selfId, v, guests, verdicts };
+  return { ok: true, serverId: selfId, v, guests, verdicts, hosts };
 }
 
 export function peerVersion(conn, serverId) {
@@ -664,7 +735,15 @@ export function setPeer(conn, serverId, payload) {
     }
   }
 
-  pObj[sid] = { V: payload.v || "", L: cleanedGuests };
+  const cleanedHosts = [];
+  for (const r of (Array.isArray(payload.hosts) ? payload.hosts : []).slice(0, 5000)) {
+    const s = (Array.isArray(r?.s) ? r.s : [])
+      .slice(0, 100)
+      .filter((x) => Array.isArray(x) && x[0])
+      .map((x) => [String(x[0]), Math.max(0, Math.trunc(Number(x[1]) || 0))]);
+    if (r?.a && s.length > 0) cleanedHosts.push({ a: String(r.a), u: String(r.u || ""), s });
+  }
+  pObj[sid] = { V: payload.v || "", L: cleanedGuests, H: cleanedHosts };
   savePeers(conn, pObj);
 
   if (payload.verdicts && typeof payload.verdicts === "object") {
@@ -802,6 +881,12 @@ export function inviteRedDot(conn, selfId, playerId) {
 // Xóa nhân vật mời
 export function dropPlayerInvite(conn, playerId) {
   try {
+    const jd = judged(conn);
+    if (jd.O?.[playerId]) {
+      delete jd.O[playerId]; // người mời xoá nhân vật thì bạn của nhân vật đó không chiếm chỗ của tài khoản nữa
+      jd.V += 1;
+      saveJudged(conn, jd);
+    }
     const bk = book(conn);
     const old = bk.B[playerId];
     if (old) {
@@ -903,8 +988,16 @@ export function handle_invite_rpc(conn, player_id, key, args, ctx) {
       Got: Array.isArray(mState.H[f.p]) ? mState.H[f.p] : []
     }));
 
+    // bạn đã mời bằng nhân vật khác của cùng tài khoản
+    const jd = judged(conn);
+    const who = ownerOf(conn, jd, player_id);
+    const here = slotsHere(conn, selfId, jd);
+    const others = who ? slotsOfOwner(conn, jd, here, who) : new Map();
+    for (const p of here.get(player_id)?.keys() || []) others.delete(p);
+
     return {
       Code: codeOf(player_id),
+      Other: others.size,
       Max: MAX_FRIENDS,
       Period: `${vnDate(INVITE_FROM)} đến hết ${vnDate(INVITE_TO - 1)}`,
       CanBind: canBind(entry) ? 1 : 0,

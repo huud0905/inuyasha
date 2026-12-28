@@ -268,13 +268,22 @@ function InviteFriendLayer:drawFriends()
     local friends = d.Friends or {}
     local maxFriends = tonumber(d.Max) or 0
 
-    text(fBox, "Bạn đã mời: " .. #friends .. "/" .. maxFriends, 16, boxHeight - 20, 22, cc.c3b(255, 226, 120))
+    local other = tonumber(d.Other) or 0
+    local countStr = "Bạn đã mời: " .. #friends .. "/" .. maxFriends
+    if other > 0 then
+        countStr = countStr .. "  (nhân vật khác của bạn đã mời " .. other .. ")"
+    end
+    text(fBox, countStr, 16, boxHeight - 20, 22, cc.c3b(255, 226, 120))
     if d.Period then
         text(fBox, "Thời gian: " .. tostring(d.Period), W - 36, boxHeight - 20, 19, cc.c3b(70, 36, 14), 1, _FONT_DEFAULT, nil, true)
     end
 
     if #friends == 0 then
-        text(fBox, "Chưa có bạn nào. Gửi mã cho bạn bè, nhắc họ nhập trong 24 giờ đầu.", (W - 20) / 2, boxHeight / 2, 20, cc.c3b(70, 36, 14), 0.5, _FONT_DEFAULT, nil, true)
+        local emptyStr = "Chưa có bạn nào. Gửi mã cho bạn bè, nhắc họ nhập trong 24 giờ đầu."
+        if maxFriends > 0 and other >= maxFriends then
+            emptyStr = "Tài khoản của bạn đã mời đủ " .. maxFriends .. " bạn bằng nhân vật khác."
+        end
+        text(fBox, emptyStr, (W - 20) / 2, boxHeight / 2, 20, cc.c3b(70, 36, 14), 0.5, _FONT_DEFAULT, nil, true)
     else
         local listView = ccui.ListView:create()
         listView:setDirection(ccui.ScrollViewDir.vertical)
