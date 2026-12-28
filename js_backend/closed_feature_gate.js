@@ -63,7 +63,7 @@ export function closedFeatureMessage(conn, key) {
       modules.some((m) => Number(m.SubModuleId) === Number(id) && Number(m.IfOpen) === 1)
     );
     if (!isOpen) {
-      return "Tính năng này chưa mở";
+      return key && key.startsWith("invite.") ? "Mời Bạn chưa mở hoặc đã kết thúc" : "Tính năng này chưa mở";
     }
   }
 

@@ -269,6 +269,9 @@ function InviteFriendLayer:drawFriends()
     local maxFriends = tonumber(d.Max) or 0
 
     text(fBox, "Bạn đã mời: " .. #friends .. "/" .. maxFriends, 16, boxHeight - 20, 22, cc.c3b(255, 226, 120))
+    if d.Period then
+        text(fBox, "Thời gian: " .. tostring(d.Period), W - 36, boxHeight - 20, 19, cc.c3b(70, 36, 14), 1, _FONT_DEFAULT, nil, true)
+    end
 
     if #friends == 0 then
         text(fBox, "Chưa có bạn nào. Gửi mã cho bạn bè, nhắc họ nhập trong 24 giờ đầu.", (W - 20) / 2, boxHeight / 2, 20, cc.c3b(70, 36, 14), 0.5, _FONT_DEFAULT, nil, true)

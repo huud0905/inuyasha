@@ -9,7 +9,7 @@ import { HERO_MODELS, getEnvVar, hashPwFastAsync, loadCfg, loadItems, nowTs, par
 import * as mp from "./multiplayer_store.js";
 import { dropFromGddhBoard } from "./gddh_board.js";
 import { dropPlayerFavorites } from "./favorites.js";
-import { dropPlayerInvite } from "./invite.js";
+import { dropPlayerInvite, inviteOn } from "./invite.js";
 import * as vietqr from "./vietqr_engine.js";
 import { revokeBattlePassPremium } from "./battle_pass.js";
 import { defaultRewardCenter, markDoubleUsed, paidTotalVnd, restoreFirstDoubleUsed, syncFirstChargeGifts, trimFirstChargeOrderHistory, usedDoubleProducts, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
@@ -81,7 +81,7 @@ export const DEFAULT_MODULES = [
   { SubModuleId: 2704, OrderNum: 14, IfOpen: 1, Name: "HĐ Đặc Sắc - Phúc Lợi VIP" },
   { SubModuleId: 2703, OrderNum: 15, IfOpen: 1, Name: "HĐ Đặc Sắc - Quỹ Trưởng Thành" },
   { SubModuleId: 2716, OrderNum: 16, IfOpen: 1, Name: "HĐ Đặc Sắc - Giftcode" },
-  { SubModuleId: 2708, OrderNum: 17, IfOpen: 0, Name: "HĐ Đặc Sắc - Mời Bạn Có Quà" },
+  { SubModuleId: 2708, OrderNum: 17, IfOpen: 0, Name: "Mời Bạn Có Quà - tự mở 29/12/2026 đến hết 31/1/2027" },
   { SubModuleId: 3000, OrderNum: 17, IfOpen: 1, Name: "Nhiệm Vụ Ngày (DailyTask)" },
   { SubModuleId: 4900, OrderNum: 18, IfOpen: 1, Name: "Thành Tích (SuccessReward)" },
   { SubModuleId: 8200, OrderNum: 19, IfOpen: 1, Name: "Vạn Kim Cương (ShiWanYuanBao)" },
@@ -1054,7 +1054,8 @@ export function getActiveEventEndTime(conn, opts = {}, fallbackTs = null) {
 }
 
 export function getAdminModules(conn) {
-  const cKey = conn ? _globalFeatureCacheKey("admin_modules") : "";
+  const inviteNow = inviteOn();
+  const cKey = conn ? `${_globalFeatureCacheKey("admin_modules")}:${inviteNow ? 1 : 0}` : "";
   if (conn && _adminReadCache.modules.key === cKey && Array.isArray(_adminReadCache.modules.value)) {
     return _adminReadCache.modules.value;
   }
@@ -1068,6 +1069,7 @@ export function getAdminModules(conn) {
     : { overrides: {}, v600PetMigrated: true, cnSdkModulesMigrated: true, cartoonEnabled: true };
   const overrides = saved.overrides && typeof saved.overrides === "object" ? { ...saved.overrides } : {};
   let dirty = false;
+  overrides["2708"] = inviteNow && !saved.inviteOff ? 1 : 0; // Mời Bạn mở theo lịch, chỉ tắt tay được khi đang trong đợt
   if (conn && !saved.v600PetMigrated) {
     delete overrides["7400"];
     delete overrides["7500"];
@@ -1086,6 +1088,7 @@ export function getAdminModules(conn) {
   if (dirty && conn) {
     mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_modules", {
       overrides,
+      inviteOff: Boolean(saved.inviteOff),
       v600PetMigrated: true,
       cnSdkModulesMigrated: true,
       cartoonEnabled: true,
@@ -1108,7 +1111,7 @@ export function getAdminModules(conn) {
     }
   }
   if (conn) {
-    _adminReadCache.modules = { key: _globalFeatureCacheKey("admin_modules"), value: result };
+    _adminReadCache.modules = { key: `${_globalFeatureCacheKey("admin_modules")}:${inviteNow ? 1 : 0}`, value: result };
   }
   return result;
 }
@@ -1205,14 +1208,21 @@ export function getLiveSyncPayload(conn, reason = "sync", serverId = null) {
 }
 
 export function saveAdminModules(conn, modules) {
+  const prev = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_modules", () => ({}));
+  let inviteOff = Boolean(prev.inviteOff);
   const overrides = {};
   for (const m of Array.isArray(modules) ? modules : []) {
     if (!m || typeof m !== "object") continue;
     const id = mp.safeInt(m.SubModuleId, 0);
+    if (id === 2708) {
+      if (inviteOn()) inviteOff = !m.IfOpen; // Ngoài đợt thì công tắc 2708 không có tác dụng
+      continue;
+    }
     if (id > 0) overrides[String(id)] = m.IfOpen ? 1 : 0;
   }
   mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "admin_modules", {
     overrides,
+    inviteOff,
     v600PetMigrated: true,
     cnSdkModulesMigrated: true,
     cartoonEnabled: true,

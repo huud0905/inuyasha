@@ -14,6 +14,20 @@ const SCOPE = "__invite__";
 const GONE = 10; // nhân vật đã xoá, chỉ còn giữ dấu
 const DAY_START_WAIT = 180; // người vừa thoát còn hiện online khoảng hai phút, nên ba phút đầu ngày chưa ghi
 
+// Đợt Mời Bạn: 0h 29/12/2026 đến hết 31/1/2027 giờ Việt Nam
+export const INVITE_FROM = Number(process.env.INU_INVITE_FROM) || Math.floor(Date.parse("2026-12-29T00:00:00+07:00") / 1000);
+export const INVITE_TO = Number(process.env.INU_INVITE_TO) || Math.floor(Date.parse("2027-02-01T00:00:00+07:00") / 1000);
+
+// Kiểm tra đang trong đợt Mời Bạn
+export function inviteOn(now = Math.floor(Date.now() / 1000)) {
+  return now >= INVITE_FROM && now < INVITE_TO;
+}
+
+// Lấy chuỗi ngày/tháng/năm giờ VN không có số 0 ở đầu
+function vnDate(sec) {
+  const d = new Date((sec + 25200) * 1000);
+  return `${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()}`;
+}
 export const REASONS = {
   2: "Không tìm thấy người mời",
   3: "Trùng tài khoản với người mời",
@@ -734,6 +748,7 @@ function reached(step, lv, days) {
 // Chấm đỏ thông báo
 export function inviteRedDot(conn, selfId, playerId) {
   try {
+    if (!inviteOn()) return 0;
     const myState = mine(conn, playerId);
     const stList = steps(conn);
     // Kiểm tra phía guest
@@ -873,6 +888,7 @@ export function handle_invite_rpc(conn, player_id, key, args, ctx) {
     return {
       Code: codeOf(player_id),
       Max: MAX_FRIENDS,
+      Period: `${vnDate(INVITE_FROM)} đến hết ${vnDate(INVITE_TO - 1)}`,
       CanBind: canBind(entry) ? 1 : 0,
       Bound: boundInfo,
       MyLv: myLv,
