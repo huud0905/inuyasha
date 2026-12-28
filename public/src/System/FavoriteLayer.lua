@@ -316,11 +316,11 @@ function FavoriteLayer:refreshUI()
     local maxY = 545
 
     -- Ảnh vàng vẽ nhỏ hơn thẻ xanh cùng cỡ (~0,93 ngang, ~0,86 dọc), bù cho bằng nhau
-    local goldBg = sizedSprite("shc_4.png", cc.size(182, 58))
+    local goldBg = sizedSprite("shc_4.png", cc.size(181, 60))
     self.mMainNode:addChild(goldBg, 1)
 
     local function highlight(y, index)
-        goldBg:setPosition(107, y)
+        goldBg:setPosition(108.5, y)
         for k, lbl in ipairs(labels) do
             local c = (k == index) and cc.c3b(255, 255, 255) or cc.c3b(205, 210, 235)
             if lbl.setTextColor then

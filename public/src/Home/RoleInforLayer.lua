@@ -504,8 +504,9 @@ function RoleInforLayer:createTabs()
         layout:setTouchEnabled(true)
         self.mBgSprite:addChild(layout, 3)
 
-        local goldBg = sizedSprite("shc_4.png", cc.size(200, 62))
-        goldBg:setPosition(100, 31)
+        -- Hình vàng có viền trống quanh mép, vẽ to hơn để bằng đúng thẻ xanh 200 x 62
+        local goldBg = sizedSprite("shc_4.png", cc.size(211, 72))
+        goldBg:setPosition(101.5, 31)
         layout:addChild(goldBg)
 
         local darkBg = newCard(layout, 100, 31, 200, 62)
