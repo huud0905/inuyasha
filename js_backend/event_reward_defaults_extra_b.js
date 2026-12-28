@@ -44,7 +44,7 @@ export const EXTRA_REWARD_TABLES_B = {
   "invite.pay": { group: "Chia sẻ và mời bạn", label: "Mời Bạn Có Quà, khi bạn mới nạp: Vnd là tổng tiền nạp từ lúc nhập mã", build: () => ([
     { Id: 1, Vnd: 20000, Host: "1603,16030006,20", Guest: "1606,16060024,50" },
     { Id: 2, Vnd: 100000, Host: "1603,16030006,50", Guest: "1606,16060024,100||1602,16020059,5" },
-    { Id: 3, Vnd: 500000, Host: "1603,16030006,70||1606,16060025,100", Guest: "1606,16060024,450||1111,0,7000" },
+    { Id: 3, Vnd: 500000, Host: "1603,16030006,70||1606,16060025,150", Guest: "1606,16060024,450||1111,0,7000" },
   ]) },
   "login.gifts": { group: "Đăng nhập", label: "Quà truy nã giới hạn và quà chớp nhoáng", build: ({ _reward_entry }) => ({
     bounty: [_reward_entry(1111, 50)],
