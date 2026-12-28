@@ -6,7 +6,7 @@ import { rewardTable } from "./event_rewards.js";
 import { vnDay } from "./login_event.js";
 
 export const INVITE_MODULE = 2708;
-export const MAX_FRIENDS = 10;
+export const MAX_FRIENDS = 30; // mỗi tài khoản, gộp cả ba máy chủ
 const MAX_SAME_NET = 2;
 const NEW_HOURS = 24;
 const SETTLE = 3600; // hai máy chủ duyệt cùng lúc có thể dư bạn, trong giờ đầu còn trả lại chỗ
@@ -426,7 +426,7 @@ export function judgeAll(conn, selfId, nowSec) {
       } else if (cur === 1) {
         next = 1;
         if (c.t && nowSec - c.t < SETTLE && !mine(conn, c.h).H[c.p]?.length) {
-          // các máy chủ duyệt cùng lúc nên dư bạn: giữ 10 người nhập sớm nhất, ai đứng sau thì trả lại chỗ
+          // các máy chủ duyệt cùng lúc nên dư bạn: giữ những người nhập sớm nhất, ai đứng sau thì trả lại chỗ
           const before = [...slotsOfOwner(conn, jd, here, h)].filter(([p, at]) => p !== c.p && (at < c.t || (at === c.t && p < c.p)));
           if (before.length >= MAX_FRIENDS) next = 5;
         }
@@ -435,7 +435,7 @@ export function judgeAll(conn, selfId, nowSec) {
       ) {
         next = 7;
       } else {
-        // Bạn đã cho quà rồi thì vẫn chiếm một chỗ, kể cả khi họ xoá nhân vật; nếu không sẽ mời quá 10 người
+        // Bạn đã cho quà rồi thì vẫn chiếm một chỗ, kể cả khi họ xoá nhân vật; nếu không sẽ mời quá giới hạn
         const taken = slotsOfOwner(conn, jd, here, h);
         taken.delete(c.p);
         if (taken.size >= MAX_FRIENDS) {

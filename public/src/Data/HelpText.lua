@@ -126,7 +126,7 @@ local HelpText = {
         "1. Gửi mã mời của bạn cho bạn bè. Bạn ấy tạo nhân vật ở máy chủ nào cũng nhập được mã.",
         "2. Người mới nhập mã lúc tạo nhân vật. Ai quên thì nhập ở màn này trong 24 giờ đầu, khi chưa quá cấp 40.",
         "3. Khi bạn ấy đủ cấp và đủ số ngày chơi, cả hai cùng nhận quà của mốc đó. Mỗi ngày có online tính một ngày, kể từ ngày nhập mã. Ngày nào không vào game thì không tính.",
-        "4. Mỗi tài khoản mời được tối đa 10 bạn, tính chung mọi nhân vật của bạn trên cả ba máy chủ.",
+        "4. Mỗi tài khoản mời được tối đa 30 bạn, tính chung mọi nhân vật của bạn trên cả ba máy chủ.",
         "5. Mỗi tài khoản và mỗi máy chỉ được tính là người mới một lần trên cả ba máy chủ. Người đã chơi ở máy chủ khác từ trước không tính.",
         "6. Không tính bạn dùng chung máy hoặc chung tài khoản với bạn.",
         "7. Hai người không nhập mã của nhau được. Ai nhập trước thì tính người đó, người kia nhập mã của bạn khác.",
