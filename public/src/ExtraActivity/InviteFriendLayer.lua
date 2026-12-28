@@ -257,7 +257,7 @@ function InviteFriendLayer:drawFriends()
     text(fBox, "Bạn đã mời: " .. #friends .. "/" .. maxFriends, 16, boxHeight - 20, 22, cc.c3b(255, 226, 120))
 
     if #friends == 0 then
-        text(fBox, "Chưa có bạn nào. Gửi mã cho bạn bè, nhắc họ nhập trong 7 ngày đầu.", (W - 20) / 2, boxHeight / 2, 20, cc.c3b(255, 255, 255), 0.5)
+        text(fBox, "Chưa có bạn nào. Gửi mã cho bạn bè, nhắc họ nhập trong 24 giờ đầu.", (W - 20) / 2, boxHeight / 2, 20, cc.c3b(255, 255, 255), 0.5)
     else
         local listView = ccui.ListView:create()
         listView:setDirection(ccui.ScrollViewDir.vertical)

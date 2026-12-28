@@ -8,7 +8,7 @@ import { vnDay } from "./login_event.js";
 export const INVITE_MODULE = 2708;
 export const MAX_FRIENDS = 10;
 const MAX_SAME_NET = 2;
-const NEW_DAYS = 7;
+const NEW_HOURS = 24;
 const NEW_MAX_LV = 40;
 const SCOPE = "__invite__";
 const GONE = 10; // nhân vật đã xoá, chỉ còn giữ dấu
@@ -408,23 +408,29 @@ export async function checkHere(src, conn, ask, home) {
   const bk = book(conn);
   for (const [id, e] of Object.entries(bk.B)) {
     if (id === p || e.X || (e.R !== 0 && e.R !== 1 && e.R !== GONE)) continue;
-    if (e.T < t || (e.T === t && id < p)) {
-      if (a && e.A === a) return 9;
-      if (Array.isArray(e.G) && e.G.some((v) => g.includes(v))) return 7;
+    const before = e.T < t || (e.T === t && id < p);
+    if (a && e.A === a && (before || e.R === 1)) return 9;
+    if (!before) continue;
+    if ((!e.A || !e.G?.length) && Date.now() / 1000 - e.T < 600) {
+      // người nhập trước chưa có dấu vết thì để bên hỏi chờ lượt sau, tránh nhập ba mã cùng lúc
+      throw new Error("chưa nạp xong dấu vết");
     }
+    if (Array.isArray(e.G) && e.G.some((v) => g.includes(v))) return 7;
   }
 
+  // Chỉ tính là "đã chơi" khi có nhân vật tạo xong; người mới đăng ký mà chưa tạo nhân vật vẫn là người mới
+  const chars = src.turso ? "player_snapshots" : "players";
   if (!home) {
     if (k) {
       let rows = [];
       if (/^sso_\d+$/.test(k)) {
-        rows = await accessLog.readRows(src, "SELECT created_at FROM accounts WHERE account_id = ?", [k.slice(4)]);
+        rows = await accessLog.readRows(src, `SELECT a.created_at FROM accounts a WHERE a.account_id = ? AND EXISTS (SELECT 1 FROM ${chars} s WHERE s.account_id = a.account_id AND s.is_new_player = 0)`, [k.slice(4)]);
       } else {
-        rows = await accessLog.readRows(src, "SELECT created_at FROM accounts WHERE account_key IN (?, ?)", [k, k.toLowerCase()]);
+        rows = await accessLog.readRows(src, `SELECT a.created_at FROM accounts a WHERE a.account_key IN (?, ?) AND EXISTS (SELECT 1 FROM ${chars} s WHERE s.account_id = a.account_id AND s.is_new_player = 0)`, [k, k.toLowerCase()]);
       }
       for (const r of rows) {
         const cat = Number(r.created_at ?? r[0] ?? 0);
-        if (cat <= t - NEW_DAYS * 86400) return 8;
+        if (cat <= t - NEW_HOURS * 3600) return 8;
       }
     }
   }
@@ -433,8 +439,8 @@ export async function checkHere(src, conn, ask, home) {
     const placeholders = d.map(() => "?").join(",");
     const rows = await accessLog.readRows(
       src,
-      `SELECT player_id FROM access_log WHERE device IN (${placeholders}) AND ts < ? AND player_id <> '' AND player_id <> ? LIMIT 1`,
-      [...d, t - NEW_DAYS * 86400, p]
+      `SELECT player_id FROM access_log WHERE device IN (${placeholders}) AND ts < ? AND player_id <> '' AND player_id <> ? AND player_id NOT IN (SELECT player_id FROM ${chars} WHERE is_new_player = 1) LIMIT 1`,
+      [...d, t - NEW_HOURS * 3600, p]
     );
     if (rows && rows.length > 0) return 7;
   }
@@ -624,6 +630,17 @@ function mine(conn, playerId) {
   return st;
 }
 
+// Ghi giờ tạo nhân vật, hạn nhập mã tính từ đây
+export function markBorn(conn, playerId, nowSec) {
+  try {
+    const st = mine(conn, playerId);
+    st.B = Math.trunc(nowSec);
+    save_feature_state(conn, playerId, "invite_me", st);
+  } catch (e) {
+    console.warn("[Mời Bạn] Không ghi được giờ tạo nhân vật:", e?.message || e);
+  }
+}
+
 function reached(step, lv, days) {
   return lv >= step.Lv && days >= step.Days;
 }
@@ -708,8 +725,8 @@ export function handle_invite_rpc(conn, player_id, key, args, ctx) {
       ).fetchone();
       if (pRow) {
         const lv = Number(pRow.lv ?? pRow[0] ?? 0);
-        const t = Number(pRow.t ?? pRow[1] ?? 0);
-        if (now - t < NEW_DAYS * 86400 && lv <= NEW_MAX_LV) {
+        const t = Number(mine(conn, player_id).B) || Number(pRow.t ?? pRow[1] ?? 0);
+        if (now - t < NEW_HOURS * 3600 && lv <= NEW_MAX_LV) {
           return true;
         }
       }
@@ -786,7 +803,7 @@ export function handle_invite_rpc(conn, player_id, key, args, ctx) {
     }
 
     if (!canBind(existingEntry)) {
-      return err("Chỉ người mới tạo nhân vật trong 7 ngày và chưa quá cấp 40 mới nhập được mã");
+      return err("Chỉ nhập được mã trong 24 giờ đầu sau khi tạo nhân vật và khi chưa quá cấp 40");
     }
 
     const hostServer = parsed.server;

@@ -42,7 +42,7 @@ import { handle_comeback_rpc, noteReturn } from "./comeback.js";
 import { handle_guild_week_rpc, onGuildWeekRpc, guildWeekRedDot } from "./guild_week.js";
 import { handle_world_boss_rpc, worldBossNotice } from "./world_boss.js";
 import { handle_favorite_rpc } from "./favorites.js";
-import { handle_invite_rpc } from "./invite.js";
+import { handle_invite_rpc, markBorn } from "./invite.js";
 import { handle_gifts_rpc, record_daily_task_progress } from "./rpc_gifts_tasks.js";
 import { record_profile_fight } from "./player_profile.js";
 import { handle_social_rpc } from "./rpc_pvp_social.js";
@@ -1749,6 +1749,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         bot_players_engine.ensure_bot_players(conn);
         bot_players_engine.grant_treasure_debris(conn, player_id, 15040101, 1);
         temp_unlimited_config.ensure_player_unlimited(conn, player_id);
+        markBorn(conn, player_id, nowTs());
 
         if (typeof conn.commit === "function") conn.commit();
         rpcResponseObj = formatRpcResponse({});

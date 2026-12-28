@@ -124,7 +124,7 @@ local HelpText = {
     },
     InviteFriendLayer = {
         "1. Gửi mã mời của bạn cho bạn bè. Bạn ấy tạo nhân vật ở máy chủ nào cũng nhập được mã.",
-        "2. Người mới nhập mã lúc tạo nhân vật, hoặc ở màn này trong 7 ngày đầu khi chưa quá cấp 40.",
+        "2. Người mới nhập mã lúc tạo nhân vật. Ai quên thì nhập ở màn này trong 24 giờ đầu, khi chưa quá cấp 40.",
         "3. Khi bạn ấy đủ cấp và đủ số ngày vào game, cả hai cùng nhận quà của mốc đó.",
         "4. Mỗi người mời được tối đa 10 bạn.",
         "5. Mỗi tài khoản và mỗi máy chỉ được tính là người mới một lần trên cả ba máy chủ. Người đã chơi ở máy chủ khác từ trước không tính.",
