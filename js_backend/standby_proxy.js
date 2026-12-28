@@ -1,5 +1,6 @@
 import http from 'node:http';
 import https from 'node:https';
+import { CLIENT_IP_HEADER, getTrustedClientIp, signClientIp } from './client_ip.js';
 
 /** Picks the transport matching the target URL scheme. */
 const lib = (u) => (u.protocol === 'http:' ? http : https);
@@ -34,6 +35,13 @@ function prepareReqHeaders(req, targetUrl, isUpgrade = false) {
   const headers = filterHeaders(req.headers, isUpgrade);
   headers.host = targetUrl.host;
   headers['x-inu-proxied-by'] = 'standby';
+  // máy đang phục vụ chỉ tin địa chỉ người chơi khi có chữ ký của cụm, giá trị do người gọi tự gửi thì bỏ.
+  const signedIp = signClientIp(getTrustedClientIp(req));
+  if (signedIp) {
+    headers[CLIENT_IP_HEADER] = signedIp;
+  } else {
+    delete headers[CLIENT_IP_HEADER];
+  }
   if (!headers['x-forwarded-proto']) {
     headers['x-forwarded-proto'] = 'https';
   }

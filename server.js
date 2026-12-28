@@ -9,7 +9,6 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { isIP } from "node:net";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import zlib from "node:zlib";
 import { execFileSync, execFile, spawn } from "node:child_process";
@@ -72,6 +71,7 @@ import * as refundLedger from "./js_backend/refund_ledger.js";
 import * as resourceLedger from "./js_backend/resource_ledger.js";
 import * as playerHistory from "./js_backend/player_history.js";
 import * as accessLog from "./js_backend/access_log.js";
+import { clientIpStats, getTrustedClientIp } from "./js_backend/client_ip.js";
 import * as errorLog from "./js_backend/error_log.js";
 import { installConsoleJournal } from "./js_backend/console_journal.js";
 import * as runState from "./js_backend/run_state.js";
@@ -81,16 +81,6 @@ import * as pvpJudge from "./js_backend/pvp_judge.js";
 import { ensureBddJudgeForClaim } from "./js_backend/rpc_pve_dungeons_part1.js";
 import { ensureEliteJudgeForClaim } from "./js_backend/rpc_economy_shops.js";
 import { pipeline } from "node:stream/promises";
-
-function getTrustedClientIp(req) {
-  for (const header of ["cf-connecting-ip", "true-client-ip"]) {
-    const ip = String(req.headers?.[header] || "").trim();
-    if (isIP(ip)) return ip;
-  }
-  const forwardedIp = String(req.headers?.["x-forwarded-for"] || "").split(",").pop().trim();
-  if (isIP(forwardedIp)) return forwardedIp;
-  return req.socket?.remoteAddress || "127.0.0.1";
-}
 
 function getRequestDeviceId(req, rpcInput) {
   try {
@@ -8849,6 +8839,7 @@ async function main() {
             version: APP_VERSION,
             // Đang tạm dừng cũng báo standby:true để bộ giám sát (từ khoá "standby":false) biết node này không phục vụ.
             ...(nodeLease ? { lease: { ...nodeLease.snapshot(), standby: leaseStandby || leasePaused, paused: leasePaused } } : {}),
+            clientIp: clientIpStats(),
             uptimeSec,
             tursoStats: {
               ...tursoStats,
