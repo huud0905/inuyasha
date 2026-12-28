@@ -141,6 +141,7 @@ function GuildAuctionLayer:createUI()
     resourceTypeSub = goodsInfo.resourcetypeSub,
     modelId = goodsInfo.modelId,
     num = goodsInfo.count,
+    favHeart = true,
     cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName,CardShowAttr.eNum},
     isTouch = true})
     goodsCard:setPosition(cc.p(80, 100))

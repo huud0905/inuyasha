@@ -124,6 +124,7 @@ function CrossServerShopLayer:loadExchangeList()
             resourceTypeSub = tonumber(tempData[1]), 
             modelId         = tonumber(tempData[2]), 
             num             = tonumber(tempData[3]),
+            favHeart = true,
             cardShowAttrs   = {CardShowAttr.eBorder,CardShowAttr.eNum}, 
             isTouch         = true
         })

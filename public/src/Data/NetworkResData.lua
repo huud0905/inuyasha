@@ -625,6 +625,7 @@ function NetworkResData:updateAvatar(avatar)
             "TowerCount",    -- 妖灵塔的层数
             "Merit",         -- 战功
             "HasDrawSuccessReward",  --七日大奖是否领取
+            "MonthCardExpires", -- giờ hết hạn của hai Thẻ Tháng, phải đứng trước MonthCardExpireTime
             "MonthCardExpireTime",   --月卡过期时间
             "IfDisableSendMsg",      -- 是否需要禁止玩家聊天
             "IsZhiZunFirstCharge", -- 是否显示首充
@@ -1798,6 +1799,31 @@ function NetworkResData:getPlayerInfo(isClone)
         return clone(self.mPlayerInfo)
     end
     return self.mPlayerInfo
+end
+
+-- Lấy danh sách thẻ tháng sắp hết hạn (<= 3 ngày)
+function NetworkResData:getMonthCardSoon()
+    local now = tonumber(self:getCurrentTime()) or 0
+    local list = (self.mPlayerInfo or {}).MonthCardExpires
+    if type(list) ~= "table" then list = {} end
+    local res = {}
+    for id = 1, 2 do
+        local exp = tonumber(list[id]) or 0
+        local left = exp - now
+        if left > 0 and left <= 3 * 86400 then
+            table.insert(res, { id = id, left = left })
+        end
+    end
+    table.sort(res, function(a, b) return a.left < b.left end)
+    return res
+end
+
+-- Format thời gian còn lại của thẻ tháng
+function NetworkResData:monthCardLeftText(left)
+    if left < 86400 then
+        return "còn " .. math.ceil(left / 3600) .. " giờ"
+    end
+    return "còn " .. math.ceil(left / 86400) .. " ngày"
 end
 
 --- 根据资源类型获取玩家属性

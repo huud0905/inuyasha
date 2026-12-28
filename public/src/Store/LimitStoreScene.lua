@@ -290,6 +290,7 @@ function LimitStoreScene:refreshListView()
             })
             tempCard:setPosition(cc.p(65, 75))
             itemNode:addChild(tempCard)
+            require("Common.Favorite"):addShopHeart(tempCard, item.SellGoodsModelId)
 
             local dicount = math.ceil(item.Discount / 1000)
             item.price = math.floor(item.BuyNum * dicount * 0.1 + 0.5)

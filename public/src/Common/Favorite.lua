@@ -12,7 +12,6 @@ local Favorite = {
     mLoadedAt = 0,
     mBusy = false,
     mWaiting = nil,   -- các nơi đang chờ cùng một lần tải
-    mHearts = {},     -- các nút tim đang hiện
     mListener = nil,  -- màn Yêu Thích đang mở
     mPiecesMap = nil,
 }
@@ -128,14 +127,7 @@ end
 
 -- Báo cho mọi nút tim đang hiện vẽ lại
 function Favorite:notify()
-    local alive = {}
-    for _, node in ipairs(self.mHearts) do
-        if not tolua.isnull(node) then
-            node.mRefresh()
-            table.insert(alive, node)
-        end
-    end
-    self.mHearts = alive
+    Notification:postNotification("eFavoriteChanged")
     if self.mListener then self.mListener() end
 end
 
@@ -327,7 +319,7 @@ function Favorite:addHeart(parent, modelId, x, y, params)
             end
         })
         btn:setScale9Enabled(true)
-        btn:setContentSize(cc.size(52, 52))
+        btn:setContentSize(cc.size(params.touchSize or 52, params.touchSize or 52))
         btn:setPosition(0, 0)
         node:addChild(btn)
     else
@@ -406,7 +398,7 @@ function Favorite:addHeart(parent, modelId, x, y, params)
     end
 
     node.mRefresh()
-    table.insert(self.mHearts, node)
+    Notification:registerAutoObserver(node, node.mRefresh, "eFavoriteChanged") -- nút rời màn thì tự gỡ
 
     Favorite:load(function()
         if not tolua.isnull(node) then
@@ -415,6 +407,30 @@ function Favorite:addHeart(parent, modelId, x, y, params)
     end)
 
     return node
+end
+
+-- Kiểm tra có thể thích món đồ này không
+function Favorite:canLike(modelId)
+    local id = tonumber(modelId) or 0
+    if id <= 0 then
+        return false
+    end
+    if GoodsModel and GoodsModel.items and GoodsModel.items[id] then
+        return true
+    end
+    local prefix = math.floor(id / 10000)
+    if prefix == 1201 or (prefix >= 1301 and prefix <= 1304) or prefix == 1401 or prefix == 1402 or prefix == 1801 or prefix == 1901 or prefix == 2000 or prefix == 2401 or prefix == 2502 then
+        return true
+    end
+    return false
+end
+
+-- Tim nhỏ ở góc dưới bên trái hình món hàng trong shop
+function Favorite:addShopHeart(card, modelId)
+    if not self:canLike(modelId) then
+        return nil
+    end
+    return self:addHeart(card, tonumber(modelId), 10, 12, {iconOnly = true, scale = 0.75, touchSize = 64, zOrder = 30})
 end
 
 return Favorite

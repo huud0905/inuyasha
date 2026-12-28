@@ -206,6 +206,7 @@ function InstanceExchangeLayer:createListItem(data)
         resourceTypeSub = goodsData.resourcetypeSub, -- 资源类型
         modelId         = goodsData.modelId,  -- 模型Id
         num             = goodsData.count, -- 资源数量
+        favHeart = true,
         cardShowAttrs   = {CardShowAttr.eBorder, CardShowAttr.eNum, CardShowAttr.eDebris},
         isTouch         = true, --是否可点击
     })

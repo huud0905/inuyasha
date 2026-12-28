@@ -171,6 +171,7 @@ function GodDomainExchangeLayer:refreshListView(isJumpToTop)
                 resourceTypeSub = sellGoods.ResourceTypeSub,    -- 资源类型
                 modelId         = sellGoods.ModelId,            -- 模型Id
                 num             = sellGoods.Count,              -- 资源数量
+                favHeart = true,
                 cardShowAttrs   = {CardShowAttr.eBorder, CardShowAttr.eNum},
                 isTouch         = true,                         --是否可点击
                 target          = self,                         --该界面弹出的父节点

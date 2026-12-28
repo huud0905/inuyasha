@@ -315,6 +315,7 @@ function WrestleExchangeLayer:createItem(data)
             resourceTypeSub = data.TypeId, -- 资源类型
             modelId = data.ModelId,  -- 模型Id
             num = data.Num, -- 资源数量
+            favHeart = true,
             cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eNum, CardShowAttr.eDebris, --[[CardShowAttr.eStar]]},
             isTouch = true, --是否可点击
         })

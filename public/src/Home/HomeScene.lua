@@ -4039,6 +4039,63 @@ function HomeScene:openEventHub()
     game.replaceScene(require("Home.EventCenterScene").new({ items = self.mEventHubItems }), "CCTransitionShrinkGrow", 0.2)
 end
 
+-- Nhãn nhắc gia hạn Thẻ Tháng dưới khung nhân vật (còn tối đa 3 ngày), bấm vào thì ẩn tới hôm sau
+function HomeScene:createMonthCardTag(parent)
+    if not NetworkResData:moduleIsOpenInServer(ModuleSub.eCharge) then return end
+    local names = {"Thẻ Thường", "Thẻ Chí Tôn"}
+    local modules = {ModuleSub.eMonthCard30, ModuleSub.eMonthCard50}
+    local function soonList()
+        local list = {}
+        local raw = NetworkResData:getMonthCardSoon() or {}
+        for _, entry in ipairs(raw) do
+            if NetworkResData:moduleIsOpenInServer(modules[entry.id]) then
+                table.insert(list, entry)
+            end
+        end
+        return list
+    end
+    local function tappedToday()
+        local info = (LocalData:getMonthCardInfos() or {})[NetworkResData:getPlayerInfo(false).PlayerId]
+        return info ~= nil and info.lastClickTime ~= nil and isSameDay(NetworkResData:getCurrentTime(), info.lastClickTime)
+    end
+    local button = ui.newButton({
+        normalImage = "fav_pill.png",
+        clickAction = function()
+            local first = soonList()[1]
+            self:saveMonthCardInfos()
+            game.replaceScene(require("Store.RechargeScene").new(nil, first and modules[first.id] or ModuleSub.eMonthCard30), "CCTransitionShrinkGrow", 0.2)
+        end
+    })
+    local label = ui.newLabel({text = "", size = 20, font = _FONT_DEFAULT, color = ColorList.ccGold, needOutLine = true})
+    label:setAnchorPoint(cc.p(0.5, 0.5))
+    button:getExtendNode2():addChild(label)
+    label:setPosition(0, 0)
+    parent:addChild(button, 5)
+    local function refresh()
+        if tolua.isnull(button) then return end
+        local list = soonList()
+        if #list == 0 or tappedToday() then
+            button:setVisible(false)
+            return
+        end
+        local text = #list > 1 and ("2 Thẻ Ưu Đãi " .. NetworkResData:monthCardLeftText(list[1].left)) or (names[list[1].id] .. " " .. NetworkResData:monthCardLeftText(list[1].left))
+        label:setString(text)
+        local width = math.max(120, math.floor(label:getContentSize().width + 36))
+        if type(button.setScale9Enabled) == "function" then
+            button:setScale9Enabled(true)
+        end
+        if type(button.setCapInsets) == "function" then
+            button:setCapInsets(cc.rect(20, 0, 80, 40))
+        end
+        button:setContentSize(cc.size(width, 40))
+        button:getExtendNode2():setPosition(width / 2, 20)
+        button:setPosition(cc.p(width / 2 - 8, -56))
+        button:setVisible(true)
+    end
+    refresh()
+    Notification:registerAutoObserver(button, refresh, {EventsName.eMonthCardExpireTime})
+end
+
 -- 创建玩家信息
 function HomeScene:createPlayerInfo()
     -- 玩家信息背景的大小
@@ -4304,6 +4361,8 @@ function HomeScene:createPlayerInfo()
     Notification:registerAutoObserver(lvLabel, function()
         lvLabel:setString(tostring(player.Lv))
     end, {EventsName.eLv})
+
+    self:createMonthCardTag(tempBgSprite)
 
     --我要变强
     self.mStrongButton = ui.newButton({

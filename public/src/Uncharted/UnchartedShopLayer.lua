@@ -120,6 +120,7 @@ function UnchartedShopLayer:createSellItem(itemInfo)
         resourceTypeSub = itemResourcetypeSub,
         modelId = itemModelId,
         num = itemNum,
+        favHeart = true,
         cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eNum},
         isTouch = true,
     })

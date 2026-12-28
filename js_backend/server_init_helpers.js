@@ -1863,6 +1863,7 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
     IfCharge: 0,
     IsZhiZunFirstCharge: 0,
     MonthCardExpireTime: monthCardDays,
+    MonthCardExpires: [1, 2].map((id) => Number(cardsObj[String(id)]?.ExpireTime) || 0),
     OpencontestState: 0,
     Merit: unlimitedVal,
     // Dùng mốc VIT vừa tính để trả về thời điểm hồi tiếp theo mà không cần đọc thêm.

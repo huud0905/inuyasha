@@ -267,6 +267,8 @@ function RechargeScene:createLayout()
         startKey = "card"
         if self.mDefaultModuleSub == ModuleSub.eMonthCard50 then
             self.mCardSel = 2
+        elseif self.mDefaultModuleSub == ModuleSub.eMonthCard30 then
+            self.mCardSel = 1
         end
     end
 
@@ -1394,6 +1396,14 @@ end
 -- 创建页面左边部分月卡页签
 local CARD_GOLD = cc.c3b(255, 216, 74)
 local CARD_GREEN = cc.c3b(150, 240, 150)
+local CARD_ORANGE = cc.c3b(255, 170, 70)
+-- Trả về chuỗi thời gian còn lại và màu sắc cảnh báo nếu sắp hết hạn
+local function cardLeftText(view)
+    if view.leftSeconds < 86400 then
+        return "Còn " .. math.ceil(view.leftSeconds / 3600) .. " giờ", view.leftDays <= 3 and CARD_ORANGE or CARD_GREEN
+    end
+    return "Còn " .. view.leftDays .. " ngày", view.leftDays <= 3 and CARD_ORANGE or CARD_GREEN
+end
 
 local function cardLabel(parent, text, x, y, size, color, anchorX, font)
     local label = ui.newLabel({
@@ -1482,6 +1492,7 @@ function RechargeScene:getCardView(i)
         total = buyDiamond + dailyDiamond * days,
         owned = owned,
         leftDays = leftDays,
+        leftSeconds = owned and (info.ExpireTime - currTime) or 0,
         canDaily = owned and info.CanDrawTodayReward or false,
         canWeek = owned and info.CanDrawWeekReward or false,
         streak = owned and (tonumber(info.ContinuousReceiveDays) or 0) or 0,
@@ -1576,7 +1587,8 @@ function RechargeScene:createCardMain(parent, i)
     nameNode:setPosition(cc.p(28, 270))
     box:addChild(nameNode)
     if view.owned then
-        cardLabel(box, "Còn " .. view.leftDays .. " ngày", 330, 270, 18, CARD_GREEN, 1, _FONT_TITLE)
+        local text, color = cardLeftText(view)
+        cardLabel(box, text, 330, 270, 18, color, 1, _FONT_TITLE)
     end
 
     cardLabel(box, "Nhận ngay", 28, 232, 22, ColorList.ccWhite, 0, _FONT_TITLE)
@@ -1605,7 +1617,9 @@ function RechargeScene:createCardMain(parent, i)
         box:addChild(node)
     end
 
-    cardLabel(box, "Trong thời gian có thẻ: " .. CARD_PAGE[i].bonus, 28, 96, 19, cc.c3b(190, 226, 255), 0, _FONT_TITLE)
+    local bonusText = (view.owned and view.leftDays <= 3) and ("Gia hạn bây giờ vẫn được cộng thêm đủ " .. view.days .. " ngày") or ("Trong thời gian có thẻ: " .. CARD_PAGE[i].bonus)
+    local bonusColor = (view.owned and view.leftDays <= 3) and CARD_ORANGE or cc.c3b(190, 226, 255)
+    cardLabel(box, bonusText, 28, 96, 19, bonusColor, 0, _FONT_TITLE)
 
     local function buy()
         if NetworkResData:moduleIsOpenInServer(ModuleSub.eCharge) == false then
@@ -1718,7 +1732,8 @@ function RechargeScene:createCardList(parent, cards, sel)
             item:addChild(priceNode)
         end
         if view.owned then
-            cardLabel(item, "Còn " .. tostring(view.leftDays) .. " ngày", 134, 38, 18, CARD_GREEN, 0)
+            local text, color = cardLeftText(view)
+            cardLabel(item, text, 134, 38, 18, color, 0)
         end
 
         local tag = cc.LayerColor:create(cc.c4b(178, 30, 36, 255), 118, 28)
@@ -2387,7 +2402,10 @@ function RechargeScene:requestMonthCardInfo()
         end
         local now = tonumber(NetworkResData:getCurrentTime()) or 0
         local days = maxExpire > now and math.ceil((maxExpire - now) / 86400) or 0
-        NetworkResData:updateAvatar({MonthCardExpireTime = days})
+        local expires = {0, 0}
+        expires[1] = self.mMonthCardInfo[1] and (tonumber(self.mMonthCardInfo[1].ExpireTime) or 0) or 0
+        expires[2] = self.mMonthCardInfo[2] and (tonumber(self.mMonthCardInfo[2].ExpireTime) or 0) or 0
+        NetworkResData:updateAvatar({MonthCardExpires = expires, MonthCardExpireTime = days})
         -- 刷新页面左边部分
         self:reloadPage()
     end)

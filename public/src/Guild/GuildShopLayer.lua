@@ -52,6 +52,7 @@ function GuildShopLayer:createShopItem(id)
         resourceTypeSub = info.TypeId, 
         modelId         = info.ModelId, 
         num             = info.Num, 
+        favHeart = true,
         cardShowAttrs   = {CardShowAttr.eNum, CardShowAttr.eName,CardShowAttr.eBorder}
     })
     bgSprite:addChild(card)

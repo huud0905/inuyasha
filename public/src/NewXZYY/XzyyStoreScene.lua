@@ -352,6 +352,7 @@ function XzyyStoreScene:createItems()
             local tempCard = createCardNode({resourceTypeSub = item.resourcetypeSub,
                 modelId = item.modelId,
                 num = item.count,
+                favHeart = true,
                 cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum}, isTouch = true})
             addItemToView(tempCard)
         end

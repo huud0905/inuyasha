@@ -167,6 +167,7 @@ function PetStoreLayer:refreshListView()
                 resourceTypeSub = sellGoods.resourcetypeSub,    -- 资源类型
                 modelId         = sellGoods.modelId,            -- 模型Id
                 num             = sellGoods.count,              -- 资源数量
+                favHeart = true,
                 cardShowAttrs   = {CardShowAttr.eBorder, CardShowAttr.eNum},
                 isTouch         = true,                         --是否可点击
                 target          = self,                         --该界面弹出的父节点

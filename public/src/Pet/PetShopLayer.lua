@@ -153,6 +153,7 @@ function PetShopLayer:createGoodsListView(listSize)
     resourceTypeSub = data.PetOutSourceType,
     modelId = data.PetModudle,
     num = data.PetOutCount,
+    favHeart = true,
     cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eNum},
     isTouch = true,
     })

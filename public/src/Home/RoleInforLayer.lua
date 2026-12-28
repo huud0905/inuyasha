@@ -791,7 +791,7 @@ function RoleInforLayer:buildInfoTab(node)
     local monthCardDays = tonumber(p.MonthCardExpireTime) or 0
     local monthCardText = "{96C8FF}Thẻ Tháng: {F0F0FA}chưa có"
     if monthCardDays > 0 then
-        monthCardText = string.format("{96C8FF}Thẻ Tháng: {F0F0FA}còn %d ngày", monthCardDays)
+        monthCardText = string.format("{96C8FF}Thẻ Tháng: %scòn %d ngày", monthCardDays <= 3 and "{FF9A3C}" or "{F0F0FA}", monthCardDays)
     end
     newText(node, monthCardText, 962, 244, 17, cc.c3b(240, 240, 250), false)
 

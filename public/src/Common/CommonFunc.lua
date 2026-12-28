@@ -2239,6 +2239,9 @@ function createCardNode(params)
         nameOutlineColor = params.nameOutlineColor,
     })
     local card = goodsCard:setCardData(params)
+    if params.favHeart then
+        require("Common.Favorite"):addShopHeart(goodsCard, params.modelId)
+    end
 
     return goodsCard, card
 end

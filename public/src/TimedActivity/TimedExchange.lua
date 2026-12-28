@@ -250,6 +250,7 @@ function TimedExchangeLayer:newGiftView(listSize)
 
         for i, v in ipairs(model["ExchaneGameResourceList"]) do
             local card = createCardNode({
+                favHeart        = true,
                 resourceTypeSub = v.ResourceTypeSub, 
                 modelId         = v.ModelId, 
                 num             = v.Count,

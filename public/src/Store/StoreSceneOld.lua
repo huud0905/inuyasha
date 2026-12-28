@@ -378,6 +378,7 @@ function StoreScene:createPropsItem(parent, i, props, nextcall)
         cardIcon:setGoods({GoodsModelId = tempProps.GoodsModelId})
         cardIcon:setPosition(cc.p(84, 80))
         propsBkg:addChild(cardIcon)
+        require("Common.Favorite"):addShopHeart(cardIcon, tempProps.GoodsModelId)
 
         local buyHintStr = ""
         if  tempProps.MaxNum < 0 then

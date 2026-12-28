@@ -86,6 +86,7 @@ function GuildFBStoreLayer:createPageCellView( parent, pageIdx )
             resourceTypeSub = tempTable.ResourceTypeSub,
             modelId         = tempTable.ModelId,
             num             = tempTable.Count,
+            favHeart = true,
             cardShowAttrs   = {CardShowAttr.eBorder, CardShowAttr.eNum, CardShowAttr.eZhenJueType, CardShowAttr.eDebris},
             isTouch         = true,
         })

@@ -176,6 +176,7 @@ function TimedPointsMallLayer:newGiftView(listSize)
             resourceTypeSub = tonumber(pointStrList[1]),
             modelId         = tonumber(pointStrList[2]),
             num             = tonumber(pointStrList[3]),
+            favHeart = true,
             cardShowAttrs   = {CardShowAttr.eBorder, CardShowAttr.eNum},
             isTouch         = true,
         })

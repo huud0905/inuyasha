@@ -425,6 +425,7 @@ function MysticalStoreScene:refreshListView(isJumpToTop)
                 resourceTypeSub = item.SellResourceTypeSub, -- 资源类型
                 modelId = item.SellGoodsModelId,  -- 模型Id
                 num = item.SellNum, -- 资源数量
+                favHeart = true,
                 cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eNum},
                 isTouch = true, --是否可点击
                 target = self, --该界面弹出的父节点
