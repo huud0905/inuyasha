@@ -1457,14 +1457,23 @@ async function stageWriteProposal(conn, toolName, args = {}, runtimeCtx = {}, de
       ? Math.min(30, Math.max(0, mp.safeInt(normalizedArgs.minVip, 0)))
       : Math.min(30, Math.max(0, mp.safeInt(existing?.minVip, 0)));
     normalizedArgs.minVip = minVip;
+    const savedName = normalizedArgs.title !== undefined
+      ? String(normalizedArgs.title)
+      : (existing?.name || `Quà Giftcode ${code}`);
+    const savedMaxUses = normalizedArgs.maxUses !== undefined
+      ? Math.max(0, mp.safeInt(normalizedArgs.maxUses, 0))
+      : Math.max(0, mp.safeInt(existing?.maxUses, 0));
+    const savedEndDate = normalizedArgs.endDate !== undefined
+      ? String(normalizedArgs.endDate)
+      : String(existing?.endDate || "2099-12-31 23:59:59");
     title = existing ? `Cập nhật Giftcode: ${code}` : `Tạo Giftcode mới: ${code}`;
-    summary = `${normalizedArgs.title || code} · ${resources.length} phần thưởng`;
+    summary = `${savedName} · ${resources.length} phần thưởng`;
     details = [
       { label: "Mã Code", value: code },
-      { label: "Tiêu đề", value: String(normalizedArgs.title || `Quà Giftcode ${code}`) },
+      { label: "Tiêu đề", value: savedName },
       ...(minVip > 0 ? [{ label: "VIP tối thiểu", value: `VIP ${minVip} trở lên` }] : []),
-      { label: "Lượt tối đa", value: Number(normalizedArgs.maxUses) > 0 ? `${normalizedArgs.maxUses} lượt` : "Không giới hạn" },
-      { label: "Hết hạn", value: String(normalizedArgs.endDate || "2099-12-31 23:59:59") },
+      { label: "Lượt tối đa", value: savedMaxUses > 0 ? `${savedMaxUses} lượt` : "Không giới hạn" },
+      { label: "Hết hạn", value: savedEndDate },
       {
         label: "Phần thưởng",
         value: resources
@@ -1698,19 +1707,31 @@ export async function confirmPendingAction(conn, actionId, runtimeCtx = {}) {
     const list = admin_engine.getGiftCodes(conn);
     const code = String(args.code || "").toUpperCase();
     const idx = list.findIndex((g) => g.code === code);
+    const existing = idx >= 0 ? list[idx] : null;
     const item = {
-      id: idx >= 0 ? list[idx].id : `gc-${Date.now()}`,
+      ...(existing || {}),
+      id: existing ? existing.id : `gc-${Date.now()}`,
       code,
-      title: String(args.title || `Quà Giftcode ${code}`),
-      maxUses: Math.max(0, mp.safeInt(args.maxUses, 0)),
+      name: args.title !== undefined
+        ? String(args.title)
+        : (existing?.name || `Quà Giftcode ${code}`),
+      rewards: args.resources,
+      maxUses: args.maxUses !== undefined
+        ? Math.max(0, mp.safeInt(args.maxUses, 0))
+        : Math.max(0, mp.safeInt(existing?.maxUses, 0)),
       minVip: args.minVip !== undefined
         ? Math.min(30, Math.max(0, mp.safeInt(args.minVip, 0)))
-        : (idx >= 0 ? Math.min(30, Math.max(0, mp.safeInt(list[idx].minVip, 0))) : 0),
-      endDate: String(args.endDate || "2099-12-31 23:59:59"),
-      enabled: args.enabled !== false,
-      resources: args.resources,
+        : Math.min(30, Math.max(0, mp.safeInt(existing?.minVip, 0))),
+      endDate: args.endDate !== undefined
+        ? String(args.endDate)
+        : String(existing?.endDate || "2099-12-31 23:59:59"),
+      enabled: args.enabled !== undefined
+        ? args.enabled !== false
+        : (existing ? existing.enabled !== false : true),
     };
-    if (idx >= 0) list[idx] = { ...list[idx], ...item };
+    delete item.title;
+    delete item.resources;
+    if (idx >= 0) list[idx] = item;
     else list.unshift(item);
     admin_engine.saveGiftCodes(conn, list);
     execResult = { code, updated: idx >= 0, totalGiftcodes: list.length };
