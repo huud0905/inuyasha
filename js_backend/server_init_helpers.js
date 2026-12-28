@@ -74,7 +74,6 @@ import {
 } from "./entity_stack_helper.js";
 import {
   nextSeqId,
-  nextAccountIdTurso,
   nextNumericSecret,
   nextNumericEntityId,
   isCleanNumericId,
@@ -3094,6 +3093,8 @@ const SHARED_PLACEHOLDER_UDIDS = new Set([
 
 // Lệnh chơi nhanh của game gốc đã đóng: tài khoản phải đăng ký bằng email và mã OTP
 const quickLoginClosed = () => ({ statusCode: 200, data: { State: -1110020, Message: "Bạn cần đăng ký hoặc đăng nhập bằng email để vào game!" } });
+// Lúc máy chủ chưa nạp xong dữ liệu thì chưa kiểm được OTP, nên đăng ký, gửi mã và đặt lại mật khẩu phải chờ
+const serverStarting = () => ({ statusCode: 200, data: { State: -1110021, Message: "Máy chủ đang khởi động, bạn thử lại sau vài giây!" } });
 
 const EMAIL_STRICT_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -3200,49 +3201,9 @@ export function findAccountByIdentifier(conn, rawIdentifier, { allowLegacyKey = 
 }
 
 export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodyStr = "") {
-  const { params, account, pwd, udid } = parseSdkInputs(queryObj, bodyStr);
+  const { account, pwd } = parseSdkInputs(queryObj, bodyStr);
 
-  if (action === "register") {
-    const normAccount = account.toLowerCase();
-    if (!normAccount || !pwd) {
-      return { statusCode: 200, data: { State: -1110007, Message: "Account or password empty" } };
-    }
-    const [existing] = await turso.executeBatch([
-      { sql: "SELECT account_id FROM accounts WHERE account_key = ? COLLATE NOCASE LIMIT 1", params: [normAccount] },
-    ]);
-    if (existing?.rows?.length) {
-      return { statusCode: 200, data: { State: -1110006, Message: "Account already exists" } };
-    }
-    const [salt, pwhash] = await hashPwFastAsync(pwd);
-    const token = nextNumericSecret(20);
-    const now = nowTs();
-    let accId = "";
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      accId = await nextAccountIdTurso(turso, { forceScan: attempt > 0 });
-      try {
-        await turso.executeBatch([
-          {
-            sql: `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            params: [accId, normAccount, salt, pwhash, params.phone || "", token, udid, now, now],
-          },
-        ]);
-        break;
-      } catch (e) {
-        const msg = String(e?.message || e || "");
-        const isIdConflict = /UNIQUE constraint failed: accounts\.account_id/i.test(msg);
-        if (!isIdConflict || attempt === 2) throw e;
-      }
-    }
-    return {
-      statusCode: 200,
-      data: {
-        State: 1,
-        Message: "Thành công",
-        Result: { UserID: accId, Token: token, Session: token, PartnerId: "1" },
-      },
-    };
-  }
+  if (action !== "login" && action !== "exists" && action !== "default") return serverStarting();
 
   if (action === "login") {
     if (!isValidLoginIdentifier(account) && !isInternalSystemAccountKey(account)) {
@@ -3353,9 +3314,7 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
     return { statusCode: 200, data: { State: -1110001, Message: "Account does not exist" } };
   }
 
-  if (action === "default") return quickLoginClosed();
-
-  return { statusCode: 200, data: { State: 1, Message: "Thành công", Result: { UserID: "1" } } };
+  return quickLoginClosed();
 }
 
 const PWD_RESET_OTP_STORE = new Map(); // normEmail -> { hash, salt, expiresAt, lastSentAt, attempts, hourWindowStart, hourCount }
