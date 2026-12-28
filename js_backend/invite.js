@@ -12,6 +12,7 @@ const NEW_HOURS = 24;
 const NEW_MAX_LV = 40;
 const SCOPE = "__invite__";
 const GONE = 10; // nhân vật đã xoá, chỉ còn giữ dấu
+const DAY_START_WAIT = 180; // người vừa thoát còn hiện online khoảng hai phút, nên ba phút đầu ngày chưa ghi
 
 export const REASONS = {
   2: "Không tìm thấy người mời",
@@ -209,19 +210,44 @@ export function savePeers(conn, state) {
   mp.saveSharedState(conn, SCOPE, "invite_peers", state);
 }
 
-// Tính số ngày đăng nhập hợp lệ của khách
-export function guestDays(conn, guestId, bindTime) {
+// Đếm số ngày online khác nhau từ entry.O và login_tracker từ ngày nhập mã
+export function guestDays(conn, guestId, entry) {
+  const minDay = vnDay(entry.T);
+  const set = new Set();
+  if (Array.isArray(entry.O)) {
+    for (const d of entry.O) {
+      const num = Number(d);
+      if (num >= minDay) set.add(num);
+    }
+  }
   try {
     const tracker = load_feature_state(conn, guestId, "login_tracker", () => ({ Days: [] }));
     const daysArr = Array.isArray(tracker.Days) ? tracker.Days : [];
-    const minDay = vnDay(bindTime);
-    let count = 0;
     for (const d of daysArr) {
-      if (Number(d) >= minDay) count++;
+      const num = Number(d);
+      if (num >= minDay) set.add(num);
     }
-    return count;
-  } catch {
-    return 0;
+  } catch {}
+  return set.size;
+}
+
+// Ghi ngày chơi cho người mới đang online, kể cả người ở lại qua 0h không đăng nhập lại
+export function noteOnline(conn, onlineIds, nowSec) {
+  if ((nowSec + 25200) % 86400 < DAY_START_WAIT) return;
+  const bk = book(conn);
+  const today = vnDay(nowSec);
+  let changed = false;
+  for (const [guestId, entry] of Object.entries(bk.B)) {
+    if (entry.X || (entry.R !== 0 && entry.R !== 1)) continue;
+    if (!onlineIds.has(guestId)) continue;
+    const arr = Array.isArray(entry.O) ? entry.O : [];
+    if (!arr.includes(today)) {
+      entry.O = [...arr, today].slice(-62);
+      changed = true;
+    }
+  }
+  if (changed) {
+    saveBook(conn, bk);
   }
 }
 
@@ -387,7 +413,7 @@ export function refreshGuests(conn, nowSec) {
 
     const pName = pRow.player_name ?? pRow[0] ?? "";
     const pLv = Number(pRow.lv ?? pRow[1] ?? 0);
-    const pDays = guestDays(conn, guestId, entry.T);
+    const pDays = guestDays(conn, guestId, entry);
     const tInfo = traces(guestId);
 
     const oldN = entry.N;
@@ -716,7 +742,7 @@ export function inviteRedDot(conn, selfId, playerId) {
     if (myEntry && myEntry.R === 1) {
       const pRow = conn.execute(`SELECT lv FROM players WHERE player_id = ?`, [playerId]).fetchone();
       const curLv = pRow ? Number(pRow.lv ?? pRow[0] ?? 0) : 0;
-      const curDays = guestDays(conn, playerId, myEntry.T);
+      const curDays = guestDays(conn, playerId, myEntry);
       for (const st of stList) {
         if (reached(st, curLv, curDays)) {
           if (!myState.G.includes(st.Id)) return 1;
@@ -816,7 +842,7 @@ export function handle_invite_rpc(conn, player_id, key, args, ctx) {
       if (entry.R !== 2) {
         const pRow = conn.execute(`SELECT lv FROM players WHERE player_id = ?`, [player_id]).fetchone();
         myLv = pRow ? Number(pRow.lv ?? pRow[0] ?? 0) : 0;
-        myDays = guestDays(conn, player_id, entry.T);
+        myDays = guestDays(conn, player_id, entry);
       }
       boundInfo = {
         Name: entry.M || "",
@@ -900,6 +926,7 @@ export function handle_invite_rpc(conn, player_id, key, args, ctx) {
       N: pName,
       L: pLv,
       D: 0,
+      O: [vnDay(now)],
       A: tInfo ? tInfo.a : "",
       U: tInfo ? tInfo.u : "",
       G: tInfo ? tInfo.g.slice(-20) : [],
@@ -960,7 +987,7 @@ export function handle_invite_rpc(conn, player_id, key, args, ctx) {
 
     const pRow = conn.execute(`SELECT lv FROM players WHERE player_id = ?`, [player_id]).fetchone();
     const curLv = pRow ? Number(pRow.lv ?? pRow[0] ?? 0) : 0;
-    const curDays = guestDays(conn, player_id, entry.T);
+    const curDays = guestDays(conn, player_id, entry);
 
     const stList = steps(conn);
     const step = stList.find((s) => s.Id === stepId);

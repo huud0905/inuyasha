@@ -21,15 +21,15 @@ local function has(list, id)
 end
 
 -- Tạo nhãn văn bản có viền
-local function text(parent, str, x, y, size, color, anchorX, font, maxWidth)
+local function text(parent, str, x, y, size, color, anchorX, font, maxWidth, plain)
     local lbl = ui.newLabel({
         text = str or "",
         noAutoFormat = true, -- mã mời là dãy số, không chèn dấu chấm
         size = size or 20,
         font = font or _FONT_DEFAULT,
         color = color or cc.c3b(255, 255, 255),
-        needOutLine = true,
-        outlineColor = cc.c3b(0, 0, 0),
+        needOutLine = not plain,
+        outlineColor = (not plain) and cc.c3b(0, 0, 0) or nil,
         align = cc.TEXT_ALIGNMENT_LEFT
     })
     lbl:setAnchorPoint(cc.p(anchorX or 0, 0.5))
@@ -133,7 +133,7 @@ function InviteFriendLayer:drawTop()
     if state == 1 then
         local nameStr = tostring(bound.Name or "")
         local svrStr = tostring(bound.Server or "")
-        text(topBox, "Bạn được " .. nameStr .. " (S" .. svrStr .. ") mời", rightX, 39, 22, cc.c3b(150, 240, 150), 0, _FONT_DEFAULT, W / 2 - 50)
+        text(topBox, "Bạn được " .. nameStr .. " (S" .. svrStr .. ") mời", rightX, 39, 22, cc.c3b(14, 92, 30), 0, _FONT_DEFAULT, W / 2 - 50, true)
     elseif state == 0 then
         text(topBox, "Đang xác nhận lời mời, khoảng một phút là xong", rightX, 39, 20, cc.c3b(255, 255, 255), 0, _FONT_DEFAULT, W / 2 - 50)
     elseif state and state ~= 0 and canBind ~= 1 then
@@ -174,8 +174,14 @@ function InviteFriendLayer:drawTop()
         confirmBtn:setPosition(cc.p(rightX + 375, y))
         topBox:addChild(confirmBtn)
     else
-        text(topBox, "Bạn bè mới tạo nhân vật thì nhập mã này để cùng nhận quà", rightX, 39, 20, cc.c3b(255, 255, 255), 0, _FONT_DEFAULT, W / 2 - 50)
+        text(topBox, "Bạn bè mới tạo nhân vật thì nhập mã này để cùng nhận quà", rightX, 39, 20, cc.c3b(70, 36, 14), 0, _FONT_DEFAULT, W / 2 - 50, true)
     end
+end
+
+-- Tính bước ngang giữa các món để không tràn ô
+local function rowStep(list, w)
+    local n = list and #list or 0
+    return math.min(72, (w - 36 - 54) / math.max(1, n - 1))
 end
 
 -- Vẽ phần các mốc tiến trình
@@ -183,9 +189,13 @@ function InviteFriendLayer:drawSteps()
     local W, H = self.mSize.width, self.mSize.height
     local d = self.mData or {}
     local steps = d.Steps or {}
+    local bound = d.Bound or {}
+    local state = tonumber(bound.State)
     local w = (W - 40) / 3
-    local h = 220
-    local startY = H - 314
+    -- người được mời có thêm nút nhận ở cuối ô nên ô cao hơn
+    local h = state == 1 and 248 or 210
+    self.mStepH = h
+    local startY = H - 94 - h
 
     for i = 1, 3 do
         local step = steps[i]
@@ -197,14 +207,12 @@ function InviteFriendLayer:drawSteps()
             local days = tonumber(step.Days) or 0
             text(sBox, "Cấp " .. lv .. ", chơi " .. days .. " ngày", w / 2, h - 24, 24, cc.c3b(255, 226, 120), 0.5, _FONT_PANGWA)
 
-            text(sBox, "Người mời nhận", 14, h - 74, 18, cc.c3b(255, 255, 255), 0, _FONT_DEFAULT, 120)
-            gifts(sBox, step.Host, 140, h - 74, 0.6, 72)
+            text(sBox, "Người mời nhận", 18, h - 54, 18, cc.c3b(96, 44, 12), 0, _FONT_DEFAULT, w - 36, true)
+            gifts(sBox, step.Host, 18, h - 92, 0.6, rowStep(step.Host, w))
 
-            text(sBox, "Bạn mới nhận", 14, h - 142, 18, cc.c3b(150, 240, 150), 0, _FONT_DEFAULT, 120)
-            gifts(sBox, step.Guest, 140, h - 142, 0.6, 72)
+            text(sBox, "Bạn mới nhận", 18, h - 130, 18, cc.c3b(14, 92, 30), 0, _FONT_DEFAULT, w - 36, true)
+            gifts(sBox, step.Guest, 18, h - 168, 0.6, rowStep(step.Guest, w))
 
-            local bound = d.Bound or {}
-            local state = tonumber(bound.State)
             local stepId = tonumber(step.Id)
             local guestGot = d.GuestGot or {}
             local myLv = tonumber(d.MyLv) or 0
@@ -253,7 +261,7 @@ end
 -- Vẽ danh sách bạn bè đã mời
 function InviteFriendLayer:drawFriends()
     local W, H = self.mSize.width, self.mSize.height
-    local boxHeight = H - 332
+    local boxHeight = H - 112 - (self.mStepH or 210)
     local fBox = box(self.mMain, 10, 8, W - 20, boxHeight)
 
     local d = self.mData or {}
@@ -263,7 +271,7 @@ function InviteFriendLayer:drawFriends()
     text(fBox, "Bạn đã mời: " .. #friends .. "/" .. maxFriends, 16, boxHeight - 20, 22, cc.c3b(255, 226, 120))
 
     if #friends == 0 then
-        text(fBox, "Chưa có bạn nào. Gửi mã cho bạn bè, nhắc họ nhập trong 24 giờ đầu.", (W - 20) / 2, boxHeight / 2, 20, cc.c3b(255, 255, 255), 0.5)
+        text(fBox, "Chưa có bạn nào. Gửi mã cho bạn bè, nhắc họ nhập trong 24 giờ đầu.", (W - 20) / 2, boxHeight / 2, 20, cc.c3b(70, 36, 14), 0.5, _FONT_DEFAULT, nil, true)
     else
         local listView = ccui.ListView:create()
         listView:setDirection(ccui.ScrollViewDir.vertical)
@@ -285,7 +293,7 @@ function InviteFriendLayer:drawFriends()
             local fSvr = tostring(friend.Server or "")
             local fLv = tonumber(friend.Lv) or 0
             local fDays = tonumber(friend.Days) or 0
-            text(layout, "S" .. fSvr .. "  ·  cấp " .. fLv .. "  ·  " .. fDays .. " ngày", 215, 26, 19, cc.c3b(225, 225, 240))
+            text(layout, "S" .. fSvr .. "  ·  cấp " .. fLv .. "  ·  " .. fDays .. " ngày", 215, 26, 19, cc.c3b(70, 36, 14), 0, _FONT_DEFAULT, nil, true)
 
             local friendGot = friend.Got or {}
             for k, step in ipairs(steps) do

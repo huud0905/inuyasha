@@ -3752,6 +3752,7 @@ async function main() {
       const src = { turso, getConn: () => db.getConnection() };
       for (const p of invite.openGuests(conn)) await invite.loadTrace(src, conn, p, nowSec).catch(() => null);
       if (shuttingDown || leasePaused || resetting) return;
+      invite.noteOnline(conn, buildAdminPresenceSnapshot().onlinePlayerIds, nowSec);
       invite.refreshGuests(conn, nowSec);
       const peers = getPeerClusterServers(conn, null).filter((p) => Number(p.serverId) !== Number(self));
       // hỏi đủ mọi máy chủ: tài khoản và máy này có đúng là người mới không; máy nào chưa trả lời thì lần sau hỏi lại
