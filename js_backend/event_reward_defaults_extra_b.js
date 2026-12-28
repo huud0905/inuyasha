@@ -41,6 +41,11 @@ export const EXTRA_REWARD_TABLES_B = {
     { Id: 2, Lv: 35, Days: 4, Host: "1603,16030006,50||1605,16050001,2000||1606,16060025,50", Guest: "1111,0,2500||1112,0,5000000||1606,16060024,50" },
     { Id: 3, Lv: 40, Days: 7, Host: "1603,16030006,80||1602,16020060,10||1111,0,3000||1606,16060025,100", Guest: "1111,0,10000||1112,0,15000000||1606,16060024,100||1602,16020060,5" },
   ]) },
+  "invite.pay": { group: "Chia sẻ và mời bạn", label: "Mời Bạn Có Quà, khi bạn mới nạp: Vnd là tổng tiền nạp từ lúc nhập mã", build: () => ([
+    { Id: 1, Vnd: 20000, Host: "1603,16030006,20", Guest: "1606,16060024,50" },
+    { Id: 2, Vnd: 100000, Host: "1603,16030006,50", Guest: "1606,16060024,100||1602,16020059,5" },
+    { Id: 3, Vnd: 500000, Host: "1603,16030006,70||1606,16060025,100", Guest: "1606,16060024,450||1111,0,7000" },
+  ]) },
   "login.gifts": { group: "Đăng nhập", label: "Quà truy nã giới hạn và quà chớp nhoáng", build: ({ _reward_entry }) => ({
     bounty: [_reward_entry(1111, 50)],
     spike: [_reward_entry(1111, 50)],

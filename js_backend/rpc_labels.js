@@ -443,6 +443,8 @@ export const RPC_LABELS = {
   'invite.bind': 'Nhập mã mời',
   'invite.draw': 'Nhận quà mời bạn',
   'invite.drawguest': 'Nhận quà người được mời',
+  'invite.drawpay': 'Nhận quà khi bạn được mời nạp',
+  'invite.drawpayguest': 'Nhận quà nạp của người được mời',
   'worldboss.fight': 'Đánh Đại Yêu Giáng Thế',
   'worldboss.cheer': 'Cổ vũ Đại Yêu Giáng Thế',
   'guildbossinfo.getfightinfo': 'Xem thông tin trận Boss bang',

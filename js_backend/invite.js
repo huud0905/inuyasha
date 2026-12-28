@@ -4,6 +4,7 @@ import * as accessLog from "./access_log.js";
 import { ok, err, load_feature_state, save_feature_state, parse_resource_str_to_reward, check_bag_capacity_for_rewards, grant_reward_list, hydrate_reward_groups } from "./rpc_common.js";
 import { rewardTable } from "./event_rewards.js";
 import { vnDay } from "./login_event.js";
+import { paidTotalVndInWindow } from "./first_charge.js";
 
 export const INVITE_MODULE = 2708;
 export const MAX_FRIENDS = 30; // mỗi tài khoản, gộp cả ba máy chủ
@@ -239,7 +240,8 @@ function slotsHere(conn, selfId, jd) {
   const list = candidates(conn, selfId).filter((c) => serverOf(c.h) === selfId);
   for (const h of new Set([...Object.keys(jd.O || {}), ...list.map((c) => c.h)])) {
     const m = new Map();
-    for (const [p, got] of Object.entries(mine(conn, h).H)) {
+    const own = mine(conn, h);
+    for (const [p, got] of [...Object.entries(own.H), ...Object.entries(own.Q)]) {
       if (Array.isArray(got) && got.length > 0) m.set(p, Number(jd.J[p]?.T) || 0);
     }
     out.set(h, m);
@@ -317,6 +319,12 @@ export function noteOnline(conn, onlineIds, nowSec) {
   }
 }
 
+// Tổng tiền bạn mới đã nạp kể từ lúc nhập mã, cộng dồn mọi đơn đã thanh toán
+function guestPaid(conn, guestId, entry) {
+  const st = mp.loadSharedState(conn, guestId, "player_charge_events", () => null);
+  return st ? paidTotalVndInWindow(st, Number(entry.T) || 0, Number.MAX_SAFE_INTEGER) : 0;
+}
+
 // Lấy danh sách ứng viên khách cho server hiện tại
 export function candidates(conn, selfId) {
   const bk = book(conn);
@@ -329,6 +337,7 @@ export function candidates(conn, selfId) {
         n: entry.N,
         l: entry.L,
         d: entry.D,
+        y: entry.Y || 0,
         t: entry.T,
         a: entry.A,
         u: entry.U,
@@ -425,7 +434,8 @@ export function judgeAll(conn, selfId, nowSec) {
         next = 4;
       } else if (cur === 1) {
         next = 1;
-        if (c.t && nowSec - c.t < SETTLE && !mine(conn, c.h).H[c.p]?.length) {
+        const paid = mine(conn, c.h);
+        if (c.t && nowSec - c.t < SETTLE && !paid.H[c.p]?.length && !paid.Q[c.p]?.length) {
           // các máy chủ duyệt cùng lúc nên dư bạn: giữ những người nhập sớm nhất, ai đứng sau thì trả lại chỗ
           const before = [...slotsOfOwner(conn, jd, here, h)].filter(([p, at]) => p !== c.p && (at < c.t || (at === c.t && p < c.p)));
           if (before.length >= MAX_FRIENDS) next = 5;
@@ -508,11 +518,13 @@ export function refreshGuests(conn, nowSec) {
     const pName = pRow.player_name ?? pRow[0] ?? "";
     const pLv = Number(pRow.lv ?? pRow[1] ?? 0);
     const pDays = guestDays(conn, guestId, entry);
+    const pPaid = guestPaid(conn, guestId, entry);
     const tInfo = traces(guestId);
 
     const oldN = entry.N;
     const oldL = entry.L;
     const oldD = entry.D;
+    const oldY = entry.Y || 0;
     const oldA = entry.A;
     const oldU = entry.U;
     const oldG = JSON.stringify(entry.G);
@@ -521,6 +533,7 @@ export function refreshGuests(conn, nowSec) {
     entry.N = pName;
     entry.L = pLv;
     entry.D = pDays;
+    entry.Y = pPaid;
     if (tInfo) {
       entry.A = tInfo.a;
       entry.U = tInfo.u;
@@ -532,6 +545,7 @@ export function refreshGuests(conn, nowSec) {
       oldN !== entry.N ||
       oldL !== entry.L ||
       oldD !== entry.D ||
+      oldY !== entry.Y ||
       oldA !== entry.A ||
       oldU !== entry.U ||
       oldG !== JSON.stringify(entry.G) ||
@@ -675,6 +689,7 @@ export function exportInvites(conn, selfId, forServer, known) {
         n: entry.N,
         l: entry.L,
         d: entry.D,
+        y: entry.Y || 0,
         t: entry.T,
         a: entry.A,
         u: entry.U,
@@ -724,6 +739,7 @@ export function setPeer(conn, serverId, payload) {
         n: String(g.n || "").slice(0, 40),
         l: Math.max(0, Math.trunc(Number(g.l) || 0)),
         d: Math.max(0, Math.trunc(Number(g.d) || 0)),
+        y: Math.max(0, Math.trunc(Number(g.y) || 0)),
         t: Math.max(0, Math.trunc(Number(g.t) || 0)),
         a: String(g.a || ""),
         u: String(g.u || ""),
@@ -799,6 +815,15 @@ function steps(conn) {
   }));
 }
 
+// Các mốc quà khi bạn mới nạp tiền
+function paySteps(conn) {
+  const rows = rewardTable(conn, "invite.pay", {});
+  if (!Array.isArray(rows)) return [];
+  return rows
+    .map((r) => ({ Id: Number(r.Id ?? 0), Vnd: Number(r.Vnd ?? 0), Host: String(r.Host ?? ""), Guest: String(r.Guest ?? "") }))
+    .filter((r) => r.Vnd > 0);
+}
+
 export function toList(text) {
   if (typeof text !== "string" || !text.trim()) return [];
   const list = [];
@@ -823,6 +848,12 @@ function mine(conn, playerId) {
   }
   if (!Array.isArray(st.G)) {
     st.G = [];
+  }
+  if (!st.Q || typeof st.Q !== "object" || Array.isArray(st.Q)) {
+    st.Q = {};
+  }
+  if (!Array.isArray(st.P)) {
+    st.P = [];
   }
   return st;
 }
@@ -861,10 +892,17 @@ export function inviteRedDot(conn, selfId, playerId) {
         }
       }
     }
+    const payList = paySteps(conn);
+    if (myEntry && myEntry.R === 1) {
+      const paid = guestPaid(conn, playerId, myEntry);
+      if (payList.some((st) => paid >= st.Vnd && !myState.P.includes(st.Id))) return 1;
+    }
     // Kiểm tra phía host
     const fList = friendsOf(conn, selfId, playerId);
     for (const f of fList) {
       const claimed = myState.H[f.p] || [];
+      const paidGot = myState.Q[f.p] || [];
+      if (payList.some((st) => f.y >= st.Vnd && !paidGot.includes(st.Id))) return 1;
       for (const st of stList) {
         if (reached(st, f.l, f.d)) {
           if (!claimed.includes(st.Id)) return 1;
@@ -954,6 +992,7 @@ export function handle_invite_rpc(conn, player_id, key, args, ctx) {
     const entry = bk.B[player_id];
     let myLv = 0;
     let myDays = 0;
+    let myPaid = 0;
     let boundInfo = null;
 
     if (entry) {
@@ -961,6 +1000,7 @@ export function handle_invite_rpc(conn, player_id, key, args, ctx) {
         const pRow = conn.execute(`SELECT lv FROM players WHERE player_id = ?`, [player_id]).fetchone();
         myLv = pRow ? Number(pRow.lv ?? pRow[0] ?? 0) : 0;
         myDays = guestDays(conn, player_id, entry);
+        myPaid = guestPaid(conn, player_id, entry);
       }
       boundInfo = {
         Name: entry.M || "",
@@ -979,13 +1019,16 @@ export function handle_invite_rpc(conn, player_id, key, args, ctx) {
       Guest: toList(st.Guest)
     }));
 
+    const payList = paySteps(conn);
     const fList = friendsOf(conn, selfId, player_id).map((f) => ({
       Id: f.p,
       Name: f.n,
       Server: serverOf(f.p),
       Lv: f.l,
       Days: f.d,
-      Got: Array.isArray(mState.H[f.p]) ? mState.H[f.p] : []
+      Got: Array.isArray(mState.H[f.p]) ? mState.H[f.p] : [],
+      Pay: payList.filter((st) => f.y >= st.Vnd).map((st) => st.Id), // chỉ báo mốc đã đạt, không lộ số tiền bạn đã nạp
+      PayGot: Array.isArray(mState.Q[f.p]) ? mState.Q[f.p] : []
     }));
 
     // bạn đã mời bằng nhân vật khác của cùng tài khoản
@@ -1006,6 +1049,9 @@ export function handle_invite_rpc(conn, player_id, key, args, ctx) {
       MyDays: myDays,
       GuestGot: Array.isArray(mState.G) ? mState.G : [],
       Steps: stList,
+      PaySteps: payList.map((st) => ({ Id: st.Id, Vnd: st.Vnd, Host: toList(st.Host), Guest: toList(st.Guest) })),
+      MyPaid: myPaid,
+      PayGot: mState.P,
       Friends: fList
     };
   };
@@ -1097,6 +1143,47 @@ export function handle_invite_rpc(conn, player_id, key, args, ctx) {
 
     const got = give(conn, player_id, step.Host, ctx, () => {
       mState.H[guestId].push(stepId);
+      save_feature_state(conn, player_id, "invite_me", mState);
+    });
+    if (got.error) return err(got.error);
+    return ok({ ...info(), BaseGetGameResourceList: got.list }, { ...got.avatar, RedDotInfo: { ...(got.avatar.RedDotInfo || {}), [INVITE_MODULE]: inviteRedDot(conn, selfId, player_id) } });
+  }
+
+  // người mời nhận quà khi bạn mới nạp đủ mốc
+  if (key === "invite.drawpay") {
+    const guestId = args && args[0] ? String(args[0]) : "";
+    const stepId = Number.isSafeInteger(args?.[1]) ? Number(args[1]) : 0;
+    const friend = friendsOf(conn, selfId, player_id).find((f) => f.p === guestId);
+    if (!friend) return err("Không tìm thấy người bạn này");
+    const step = paySteps(conn).find((s) => s.Id === stepId);
+    if (!step || !(friend.y >= step.Vnd)) return err("Bạn của bạn chưa nạp đủ mốc này");
+
+    const mState = mine(conn, player_id);
+    if (!Array.isArray(mState.Q[guestId])) mState.Q[guestId] = [];
+    if (mState.Q[guestId].includes(stepId)) return err("Bạn đã nhận phần này rồi");
+
+    const got = give(conn, player_id, step.Host, ctx, () => {
+      mState.Q[guestId].push(stepId);
+      save_feature_state(conn, player_id, "invite_me", mState);
+    });
+    if (got.error) return err(got.error);
+    return ok({ ...info(), BaseGetGameResourceList: got.list }, { ...got.avatar, RedDotInfo: { ...(got.avatar.RedDotInfo || {}), [INVITE_MODULE]: inviteRedDot(conn, selfId, player_id) } });
+  }
+
+  // bạn mới nhận quà khi tự mình nạp đủ mốc
+  if (key === "invite.drawpayguest") {
+    const stepId = Number.isSafeInteger(args?.[0]) ? Number(args[0]) : 0;
+    const entry = book(conn).B[player_id];
+    if (!entry) return err("Bạn chưa nhập mã mời");
+    if (entry.R !== 1) return err(REASONS[entry.R] || "Lời mời đang được xác nhận, bạn đợi khoảng một phút");
+    const step = paySteps(conn).find((s) => s.Id === stepId);
+    if (!step || guestPaid(conn, player_id, entry) < step.Vnd) return err("Bạn chưa nạp đủ mốc này");
+
+    const mState = mine(conn, player_id);
+    if (mState.P.includes(stepId)) return err("Bạn đã nhận phần này rồi");
+
+    const got = give(conn, player_id, step.Guest, ctx, () => {
+      mState.P.push(stepId);
       save_feature_state(conn, player_id, "invite_me", mState);
     });
     if (got.error) return err(got.error);

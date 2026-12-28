@@ -109,6 +109,7 @@ function InviteFriendLayer:draw()
     self:addChild(self.mMain)
 
     self:drawTop()
+    self:drawTabs()
     self:drawSteps()
     self:drawFriends()
 end
@@ -116,14 +117,17 @@ end
 -- Vẽ phần đầu (Mã mời và Nhập mã)
 function InviteFriendLayer:drawTop()
     local W, H = self.mSize.width, self.mSize.height
-    local topBox = box(self.mMain, 10, H - 84, W - 20, 78)
-
     local d = self.mData or {}
+    -- chỉ khi phải báo lý do mã trước bị từ chối mới cần ô cao hai dòng
+    local twoLines = tonumber(d.CanBind) == 1 and tonumber((d.Bound or {}).State) ~= nil
+    self.mTopH = twoLines and 78 or 60
+    local cy = self.mTopH / 2
+    local topBox = box(self.mMain, 10, H - 6 - self.mTopH, W - 20, self.mTopH)
     local codeStr = tostring(d.Code or "")
 
-    local lblTitle = text(topBox, "Mã mời của bạn:", 24, 39, 24, cc.c3b(255, 226, 120))
+    local lblTitle = text(topBox, "Mã mời của bạn:", 24, cy, 24, cc.c3b(255, 226, 120))
     local titleW = lblTitle:getContentSize().width * lblTitle:getScaleX()
-    text(topBox, codeStr, 24 + titleW + 14, 39, 36, cc.c3b(255, 255, 255))
+    text(topBox, codeStr, 24 + titleW + 14, cy, 36, cc.c3b(255, 255, 255))
 
     local rightX = W / 2
     local bound = d.Bound or {}
@@ -133,14 +137,14 @@ function InviteFriendLayer:drawTop()
     if state == 1 then
         local nameStr = tostring(bound.Name or "")
         local svrStr = tostring(bound.Server or "")
-        text(topBox, "Bạn được " .. nameStr .. " (S" .. svrStr .. ") mời", rightX, 39, 22, cc.c3b(14, 92, 30), 0, _FONT_DEFAULT, W / 2 - 50, true)
+        text(topBox, "Bạn được " .. nameStr .. " (S" .. svrStr .. ") mời", rightX, cy, 22, cc.c3b(14, 92, 30), 0, _FONT_DEFAULT, W / 2 - 50, true)
     elseif state == 0 then
-        text(topBox, "Đang xác nhận lời mời, khoảng một phút là xong", rightX, 39, 20, cc.c3b(255, 255, 255), 0, _FONT_DEFAULT, W / 2 - 50)
+        text(topBox, "Đang xác nhận lời mời, khoảng một phút là xong", rightX, cy, 20, cc.c3b(255, 255, 255), 0, _FONT_DEFAULT, W / 2 - 50)
     elseif state and state ~= 0 and canBind ~= 1 then
         local reason = tostring(bound.Reason or "")
-        text(topBox, "Lời mời không được duyệt: " .. reason, rightX, 39, 20, cc.c3b(255, 170, 150), 0, _FONT_DEFAULT, W / 2 - 50)
+        text(topBox, "Lời mời không được duyệt: " .. reason, rightX, cy, 20, cc.c3b(255, 170, 150), 0, _FONT_DEFAULT, W / 2 - 50)
     elseif canBind == 1 then
-        local y = 39
+        local y = cy
         if state then
             -- mã trước chưa được tính cho ai nên được nhập mã khác
             y = 50
@@ -174,7 +178,89 @@ function InviteFriendLayer:drawTop()
         confirmBtn:setPosition(cc.p(rightX + 375, y))
         topBox:addChild(confirmBtn)
     else
-        text(topBox, "Bạn bè mới tạo nhân vật thì nhập mã này để cùng nhận quà", rightX, 39, 20, cc.c3b(70, 36, 14), 0, _FONT_DEFAULT, W / 2 - 50, true)
+        text(topBox, "Bạn bè mới tạo nhân vật thì nhập mã này để cùng nhận quà", rightX, cy, 20, cc.c3b(70, 36, 14), 0, _FONT_DEFAULT, W / 2 - 50, true)
+    end
+end
+
+-- Viết số tiền có dấu chấm, ví dụ 500.000đ
+local function money(n)
+    local s = tostring(math.floor(tonumber(n) or 0))
+    local k
+    repeat
+        s, k = string.gsub(s, "^(%d+)(%d%d%d)", "%1.%2")
+    until k == 0
+    return s .. "đ"
+end
+
+-- Mình là bạn mới: đã đạt mốc chưa (pay: mốc nạp tiền)
+function InviteFriendLayer:guestReached(step, pay)
+    local d = self.mData or {}
+    if pay then
+        return (tonumber(d.MyPaid) or 0) >= (tonumber(step.Vnd) or 0)
+    end
+    return (tonumber(d.MyLv) or 0) >= (tonumber(step.Lv) or 0) and (tonumber(d.MyDays) or 0) >= (tonumber(step.Days) or 0)
+end
+
+-- Bạn đã mời có đạt mốc chưa
+function InviteFriendLayer:friendReached(friend, step, pay)
+    if pay then
+        return has(friend.Pay, step.Id)
+    end
+    return (tonumber(friend.Lv) or 0) >= (tonumber(step.Lv) or 0) and (tonumber(friend.Days) or 0) >= (tonumber(step.Days) or 0)
+end
+
+-- Mục này đang có phần nào bấm nhận được không
+function InviteFriendLayer:canGet(pay)
+    local d = self.mData or {}
+    local isGuest = tonumber((d.Bound or {}).State) == 1
+    for _, step in ipairs((pay and d.PaySteps or d.Steps) or {}) do
+        if isGuest and self:guestReached(step, pay) and not has(pay and d.PayGot or d.GuestGot, step.Id) then
+            return true
+        end
+        for _, friend in ipairs(d.Friends or {}) do
+            if self:friendReached(friend, step, pay) and not has(pay and friend.PayGot or friend.Got, step.Id) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+-- Hai mục quà: theo cấp và khi bạn mới nạp
+function InviteFriendLayer:drawTabs()
+    local d = self.mData or {}
+    self.mTabH = 0
+    if #(d.PaySteps or {}) == 0 then
+        self.mPay = false
+        return
+    end
+    self.mTabH = 38
+    local y = self.mSize.height - 6 - self.mTopH - 23
+    for i, name in ipairs({"Quà theo cấp", "Quà khi bạn mới nạp"}) do
+        local pay = i == 2
+        local on = (self.mPay == true) == pay
+        local x = 98 + (i - 1) * 180
+        local btn = ui.newButton({
+            normalImage = on and "c_8.png" or "c_183.png",
+            size = cc.size(264, 54),
+            text = name,
+            fontSize = 26,
+            clickAction = function()
+                if (self.mPay == true) ~= pay then
+                    self.mPay = pay
+                    -- vẽ lại ở khung hình sau, không xoá nút ngay trong lúc nó đang xử lý chạm
+                    self:runAction(cc.CallFunc:create(function() self:draw() end))
+                end
+            end
+        })
+        btn:setScale(0.64)
+        btn:setPosition(cc.p(x, y))
+        self.mMain:addChild(btn)
+        if self:canGet(pay) then
+            local dot = ui.createBubble({position = cc.p(x + 80, y + 12), needFlash = false})
+            dot:setScale(0.6)
+            self.mMain:addChild(dot)
+        end
     end
 end
 
@@ -188,14 +274,14 @@ end
 function InviteFriendLayer:drawSteps()
     local W, H = self.mSize.width, self.mSize.height
     local d = self.mData or {}
-    local steps = d.Steps or {}
+    local steps = (self.mPay and d.PaySteps or d.Steps) or {}
     local bound = d.Bound or {}
     local state = tonumber(bound.State)
     local w = (W - 40) / 3
     -- người được mời có thêm nút nhận ở cuối ô nên ô cao hơn
     local h = state == 1 and 248 or 210
     self.mStepH = h
-    local startY = H - 94 - h
+    local startY = H - 10 - self.mTopH - self.mTabH - h
 
     for i = 1, 3 do
         local step = steps[i]
@@ -205,7 +291,11 @@ function InviteFriendLayer:drawSteps()
 
             local lv = tonumber(step.Lv) or 0
             local days = tonumber(step.Days) or 0
-            text(sBox, "Cấp " .. lv .. ", chơi " .. days .. " ngày", w / 2, h - 24, 24, cc.c3b(255, 226, 120), 0.5, _FONT_PANGWA)
+            local title = "Cấp " .. lv .. ", chơi " .. days .. " ngày"
+            if self.mPay then
+                title = "Nạp đủ " .. money(step.Vnd)
+            end
+            text(sBox, title, w / 2, h - 24, 24, cc.c3b(255, 226, 120), 0.5, _FONT_PANGWA)
 
             text(sBox, "Người mời nhận", 18, h - 54, 18, cc.c3b(96, 44, 12), 0, _FONT_DEFAULT, w - 36, true)
             gifts(sBox, step.Host, 18, h - 92, 0.6, rowStep(step.Host, w))
@@ -214,7 +304,7 @@ function InviteFriendLayer:drawSteps()
             gifts(sBox, step.Guest, 18, h - 168, 0.6, rowStep(step.Guest, w))
 
             local stepId = tonumber(step.Id)
-            local guestGot = d.GuestGot or {}
+            local guestGot = (self.mPay and d.PayGot or d.GuestGot) or {}
             local myLv = tonumber(d.MyLv) or 0
             local myDays = tonumber(d.MyDays) or 0
 
@@ -227,7 +317,7 @@ function InviteFriendLayer:drawSteps()
                 if isGot then
                     btnImg = "c_183.png"
                     btnText = "Đã nhận"
-                elseif myLv >= lv and myDays >= days then
+                elseif self:guestReached(step, self.mPay) then
                     btnImg = "c_8.png"
                     btnText = "Nhận"
                     canClick = true
@@ -244,9 +334,13 @@ function InviteFriendLayer:drawSteps()
                         if isGot then return end
                         if canClick then
                             if not checkBagSpace() then return end
-                            self:request("DrawGuest", {stepId}, true)
+                            self:request(self.mPay and "DrawPayGuest" or "DrawGuest", {stepId}, true)
                         else
-                            ui.showFlashView({text = "Bạn đang cấp " .. myLv .. ", đã chơi " .. myDays .. " ngày"})
+                            local note = "Bạn đang cấp " .. myLv .. ", đã chơi " .. myDays .. " ngày"
+                            if self.mPay then
+                                note = "Bạn đã nạp " .. money(d.MyPaid) .. " kể từ lúc nhập mã"
+                            end
+                            ui.showFlashView({text = note})
                         end
                     end
                 })
@@ -261,7 +355,7 @@ end
 -- Vẽ danh sách bạn bè đã mời
 function InviteFriendLayer:drawFriends()
     local W, H = self.mSize.width, self.mSize.height
-    local boxHeight = H - 112 - (self.mStepH or 210)
+    local boxHeight = H - 28 - self.mTopH - self.mTabH - (self.mStepH or 210)
     local fBox = box(self.mMain, 10, 8, W - 20, boxHeight)
 
     local d = self.mData or {}
@@ -294,7 +388,7 @@ function InviteFriendLayer:drawFriends()
         listView:setItemsMargin(4)
         fBox:addChild(listView)
 
-        local steps = d.Steps or {}
+        local steps = (self.mPay and d.PaySteps or d.Steps) or {}
         for _, friend in ipairs(friends) do
             local layout = ccui.Layout:create()
             layout:setContentSize(cc.size(W - 40, 52))
@@ -307,7 +401,7 @@ function InviteFriendLayer:drawFriends()
             local fDays = tonumber(friend.Days) or 0
             text(layout, "S" .. fSvr .. "  ·  cấp " .. fLv .. "  ·  " .. fDays .. " ngày", 215, 26, 19, cc.c3b(70, 36, 14), 0, _FONT_DEFAULT, nil, true)
 
-            local friendGot = friend.Got or {}
+            local friendGot = (self.mPay and friend.PayGot or friend.Got) or {}
             for k, step in ipairs(steps) do
                 local stepId = tonumber(step.Id)
                 local stepLv = tonumber(step.Lv) or 0
@@ -316,7 +410,7 @@ function InviteFriendLayer:drawFriends()
                 local btnImg = "c_183.png"
                 local btnText = "Mốc " .. k
                 local isTaken = has(friendGot, stepId)
-                local isReached = (fLv >= stepLv and fDays >= stepDays)
+                local isReached = self:friendReached(friend, step, self.mPay)
 
                 if isTaken then
                     btnImg = "c_183.png"
@@ -337,9 +431,13 @@ function InviteFriendLayer:drawFriends()
                         if isTaken then return end
                         if isReached then
                             if not checkBagSpace() then return end
-                            self:request("Draw", {tostring(friend.Id), stepId}, true)
+                            self:request(self.mPay and "DrawPay" or "Draw", {tostring(friend.Id), stepId}, true)
                         else
-                            ui.showFlashView({text = "Cần cấp " .. stepLv .. " và chơi " .. stepDays .. " ngày"})
+                            local note = "Cần cấp " .. stepLv .. " và chơi " .. stepDays .. " ngày"
+                            if self.mPay then
+                                note = "Cần bạn ấy nạp đủ " .. money(step.Vnd) .. " kể từ lúc nhập mã"
+                            end
+                            ui.showFlashView({text = note})
                         end
                     end
                 })

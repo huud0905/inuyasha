@@ -29,6 +29,8 @@ const MODULE_RPC = new Map([
   ["invite.bind", [2708]],
   ["invite.draw", [2708]],
   ["invite.drawguest", [2708]],
+  ["invite.drawpay", [2708]],
+  ["invite.drawpayguest", [2708]],
   ["startworkreward.getstartworkreward", [2718]],
   ["oldplayernewserver.receivedoubledomain", [7702]],
   ["oldplayernewserver.receivelvreward", [7702]],
