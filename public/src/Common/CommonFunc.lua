@@ -2832,8 +2832,8 @@ function ShowSubModule(params, ...)
             return
         end
     elseif subModuleId == ModuleSub.eFirstRecharge then -- = 3100,    -- "首冲豪礼"
-        display.getRunningScene():addChild(require("Home.FirstRechargeLayer").new())
-        return
+        moduleLua = "Store.RechargeScene"
+        moduleParams = {callBack or false, ModuleSub.eFirstRecharge}
     elseif subModuleId == ModuleSub.eBulletin then -- = 3200,    -- "公告"
     elseif subModuleId == ModuleSub.eCharge then -- = 3300,    -- "充值"
         moduleLua = "Store.RechargeScene"

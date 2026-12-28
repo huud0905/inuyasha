@@ -205,9 +205,11 @@ function GGZJLoseHintLayer:getAdvaceBtns()
         table.insert(btnInfo, {
         img     = "c_149.png",
         action  = function()
-        local layer = require("Home.FirstRechargeLayer").new()
-        self:addChild(layer)
-    end,
+            local director = cc.Director:getInstance()
+            director:pushScene(require("Store.RechargeScene").new(function()
+                director:popScene()
+            end, ModuleSub.eFirstRecharge))
+        end,
     })
 end
 

@@ -1090,9 +1090,10 @@ for i = 1, table.maxn(AdvanceList) do
     clickAction = function()
     local type = data.type
     if type == 0 then
-        local layer = require("Home.FirstRechargeLayer").new()
-        self:addChild(layer)
-        --game.replaceScene(require("Home.RechargeScene").new(), "CCtransitionCrossFade", 0.0)
+        local director = cc.Director:getInstance()
+        director:pushScene(require("Store.RechargeScene").new(function()
+            director:popScene()
+        end, ModuleSub.eFirstRecharge))
     elseif type == 1 then
     local isOpen, retInfo = NetworkResData:modulePlayerIsOpen(ModuleSub.eHeroLvUp)
     if not isOpen then

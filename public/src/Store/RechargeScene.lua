@@ -9,12 +9,25 @@ require("Config.VipModel")
 require("Config.GoodsOutputRelation")
 require("Config.VipLvIntroRelation")
 require("Config.VipWelfareModel")
+require("Config.ChargeConfig")
+
+if ChargeConfig and ChargeConfig.items then
+    table.sort(ChargeConfig.items, function(a, b)
+        return a.num < b.num
+    end)
+end
 
 local scheduler = cc.Director:getInstance():getScheduler()
 local CardNode = require("Common.CardNode")
 local calcUpdataVipLvExp
 local calcReachVIPExp
 local PAY_BROWN = cc.c3b(66, 32, 10)
+
+local FIRST_TIERS = {
+    [1] = {name = "Bán Yêu", diamond = 2000, fallbackVnd = 20000},
+    [2] = {name = "Đại Yêu", diamond = 4000, fallbackVnd = 50000},
+    [3] = {name = "Yêu Vương", diamond = 12000, fallbackVnd = 100000},
+}
 
 local function payCard(parent, w, h, x, y, z)
     local sprite = ui.newScale9Sprite("card_info.png")
@@ -69,6 +82,13 @@ function RechargeScene:ctor(callback, defaultModuleSub)
 
     self.mPlayerVipLv = NetworkResData:getPlayerInfo().Vip
     self.mCurSelVipLv = self.mPlayerVipLv + 1
+
+    self.mFirstChargeInfo = nil
+    self.mFirstPaidVnd = 0
+    self.mFirstTierPricesVnd = nil
+    self.mFirstChargeStatus = {}
+    self.mFirstSelectedTier = nil
+    self.mRequestingFirstInfo = false
 
     --- 父背景图
     self.mBkgLayer = require("Common.CommonBgLayer").new({
@@ -151,11 +171,24 @@ function RechargeScene:createLayout()
         end, {EventsName.eVip})
     end
 
+    local isShowFirstCharge = not (self.mPlayerInfo.IfCharge == 1 and self.mPlayerInfo.IsZhiZunFirstCharge == 0)
+    local firstOpen = isShowFirstCharge and NetworkResData:modulePlayerIsOpen(ModuleSub.eFirstRecharge)
+
     local card30Open = NetworkResData:moduleIsOpenInServer(ModuleSub.eMonthCard30)
     local card50Open = NetworkResData:moduleIsOpenInServer(ModuleSub.eMonthCard50)
-    self.mPageTabs = {
-        {key = "pack", name = "Nạp Kim Cương", title = "NẠP KIM CƯƠNG"},
-    }
+    self.mPageTabs = {}
+    if firstOpen then
+        table.insert(self.mPageTabs, {
+            key = "first",
+            name = "Nạp Lần Đầu",
+            title = "QUÀ NẠP LẦN ĐẦU",
+        })
+    end
+    table.insert(self.mPageTabs, {
+        key = "pack",
+        name = "Nạp Kim Cương",
+        title = "NẠP KIM CƯƠNG",
+    })
     if card30Open or card50Open then
         table.insert(self.mPageTabs, {
             key = "card",
@@ -211,6 +244,13 @@ function RechargeScene:createLayout()
                 EventsName.eRedDotPrefix .. tostring(ModuleSub.eMonthCard30),
                 EventsName.eRedDotPrefix .. tostring(ModuleSub.eMonthCard50),
             })
+        elseif tabKey == "first" then
+            local dot = ui.createBubble({needFlash = false})
+            dot:setPosition(cc.p(180, 42))
+            row:addChild(dot)
+            tab.mDot = dot
+            self.mFirstDot = dot
+            self:refreshFirstRechargeDot()
         end
 
         row:addTouchEventListener(function(sender, eventType)
@@ -259,7 +299,9 @@ function RechargeScene:createLayout()
     self.mParentLayer:addChild(self.mPageNode)
 
     local startKey = "pack"
-    if self.mDefaultModuleSub == ModuleSub.eVIP then
+    if self.mDefaultModuleSub == ModuleSub.eFirstRecharge then
+        startKey = "first"
+    elseif self.mDefaultModuleSub == ModuleSub.eVIP then
         startKey = "vip"
     elseif self.mDefaultModuleSub == ModuleSub.eMonthCard
         or self.mDefaultModuleSub == ModuleSub.eMonthCard30
@@ -382,7 +424,9 @@ function RechargeScene:showPage(key)
         self.mTitleHolder:addChild(createFancyText(activeTab.title, "gold", 32))
     end
 
-    if key == "card" then
+    if key == "first" then
+        self:createFirstPage(self.mPageNode)
+    elseif key == "card" then
         self:createCardPage(self.mPageNode)
     elseif key == "vip" then
         self:createVipPage(self.mPageNode)
@@ -395,6 +439,389 @@ function RechargeScene:reloadPage()
     if self.mPageNode and not tolua.isnull(self.mPageNode) and self.mPageKey then
         self:refreshRailHead()
         self:showPage(self.mPageKey)
+    end
+end
+
+function RechargeScene:getFirstTierPrice(key)
+    local fallback = { [6] = 20000, [30] = 50000, [98] = 100000 }
+    local prices = self.mFirstTierPricesVnd
+    return tonumber(prices and (prices[tostring(key)] or prices[key])) or fallback[key] or 0
+end
+
+function RechargeScene:refreshFirstRechargeDot()
+    if not self.mFirstDot or tolua.isnull(self.mFirstDot) then
+        return
+    end
+    local hasClaimable = false
+    if self.mFirstChargeStatus then
+        for _, status in pairs(self.mFirstChargeStatus) do
+            if status == 1 then
+                hasClaimable = true
+                break
+            end
+        end
+    end
+    local player = NetworkResData:getPlayerInfo()
+    if player and player.IsZhiZunFirstCharge == 1 then
+        hasClaimable = true
+    end
+    self.mFirstDot:setVisible(hasClaimable)
+end
+
+function RechargeScene:requestFirstRechargeInfo(callback)
+    if self.mRequestingFirstInfo then
+        return
+    end
+    self.mRequestingFirstInfo = true
+    HttpRequest("PlayerCharge", "ChargeInfo", nil, function(result)
+        self.mRequestingFirstInfo = false
+        if tolua.isnull(self) then
+            return
+        end
+        if result and result.Status == 0 then
+            self.mFirstChargeInfo = result.Value
+            self.mFirstPaidVnd = tonumber(result.Value.PaidVnd) or 0
+            self.mFirstTierPricesVnd = result.Value.TierPricesVnd
+
+            local tempList = {}
+            for _, num in pairs(result.Value.DrawNums or {}) do
+                tempList[tonumber(num)] = 2
+            end
+
+            self.mFirstChargeStatus = {}
+            local viewIndex = nil
+            for i, item in ipairs(ChargeConfig.items or {}) do
+                local key = tonumber(item.num)
+                local needCharge = self:getFirstTierPrice(key)
+                local tempState = tempList[key] or (self.mFirstPaidVnd < needCharge and 0 or 1)
+                self.mFirstChargeStatus[i] = tempState
+                if tempState ~= 2 and not viewIndex then
+                    viewIndex = i
+                end
+            end
+
+            if not self.mFirstSelectedTier or not self.mFirstChargeStatus[self.mFirstSelectedTier] then
+                self.mFirstSelectedTier = viewIndex or 1
+            end
+
+            self:refreshFirstRechargeDot()
+            if callback then
+                callback()
+            end
+            if self.mPageKey == "first" and self.mPageNode and not tolua.isnull(self.mPageNode) then
+                self:showPage("first")
+            end
+        end
+    end)
+end
+
+function RechargeScene:createFirstPage(parent)
+    if not self.mFirstChargeInfo then
+        self:requestFirstRechargeInfo()
+        return
+    end
+
+    local selTier = self.mFirstSelectedTier or 1
+    local model = ChargeConfig.items and ChargeConfig.items[selTier]
+    if not model then
+        return
+    end
+
+    local tierMeta = FIRST_TIERS[selTier] or FIRST_TIERS[1]
+    local chargeKey = tonumber(model.num)
+    local needCharge = self:getFirstTierPrice(chargeKey)
+    local curCharge = self.mFirstPaidVnd or 0
+    local tempCount = needCharge - curCharge
+    local status = self.mFirstChargeStatus and self.mFirstChargeStatus[selTier] or 0
+
+    local tierArt = {
+        [1] = {
+            bg = "shc_7.jpg",
+            title = "shc_9.png",
+            normal = "shc_13.png",
+            selected = "shc_12.png",
+        },
+        [2] = {
+            bg = "shc_6.jpg",
+            title = "shc_8.png",
+            normal = "shc_14.png",
+            selected = "shc_11.png",
+        },
+        [3] = {
+            bg = "shc_3.jpg",
+            title = "shc_1.png",
+            normal = "shc_15.png",
+            selected = "shc_10.png",
+        },
+    }
+    local curArt = tierArt[selTier] or tierArt[1]
+
+    local paperCenterX = 671
+    local paperCenterY = 407
+    local paperWidth = 886
+    local paperHeight = 530
+    local rightCenterX = 842
+
+    -- the scene picture is clipped to the paper so the red frame stays visible
+    local clip = ccui.Layout:create()
+    clip:setContentSize(cc.size(paperWidth, paperHeight))
+    clip:setPosition(cc.p(paperCenterX - paperWidth / 2, paperCenterY - paperHeight / 2))
+    clip:setClippingEnabled(true)
+    parent:addChild(clip, 0)
+    local backdrop = cc.Sprite:create(curArt.bg)
+    if backdrop then
+        local zoom = paperWidth / 1016
+        backdrop:setAnchorPoint(cc.p(0, 0))
+        backdrop:setScale(zoom)
+        backdrop:setPosition(cc.p(-55 * zoom, -132 * zoom))
+        clip:addChild(backdrop)
+    end
+
+    local badgeSprite = cc.Sprite:create("shc_2.png")
+    if badgeSprite then
+        badgeSprite:setPosition(cc.p(394, 178))
+        parent:addChild(badgeSprite, 2)
+        badgeSprite:runAction(cc.RepeatForever:create(cc.Sequence:create(
+            cc.ScaleTo:create(0.9, 1.05),
+            cc.ScaleTo:create(0.9, 0.98)
+        )))
+    end
+
+    local tierX = {702, 842, 982}
+    for i = 1, 3 do
+        local tierItem = ChargeConfig.items and ChargeConfig.items[i]
+        local tierPrice = tierItem and self:getFirstTierPrice(tonumber(tierItem.num)) or (FIRST_TIERS[i] and FIRST_TIERS[i].fallbackVnd or 0)
+        local isSelected = (i == selTier)
+        local art = tierArt[i]
+        local tierBtn = ui.newButton({
+            normalImage = isSelected and art.selected or art.normal,
+            lightedImage = art.selected,
+            position = cc.p(tierX[i], 638),
+            clickAction = function()
+                if self.mFirstSelectedTier ~= i then
+                    self.mFirstSelectedTier = i
+                    self:showPage("first")
+                end
+            end,
+        })
+        tierBtn:setScale(0.78)
+
+        local btnBg = ui.newSprite("shc_16.png")
+        if btnBg then
+            btnBg:setPosition(cc.p(42, 40))
+            tierBtn:addChild(btnBg, -1)
+        end
+        parent:addChild(tierBtn, 2)
+
+        local priceLabel = createFancyText(FormatRechargeVnd(tierPrice), isSelected and "gold" or "white", 15)
+        priceLabel:setPosition(cc.p(tierX[i], 596))
+        parent:addChild(priceLabel, 2)
+    end
+
+    local titleSprite = cc.Sprite:create(curArt.title)
+    if titleSprite then
+        titleSprite:setPosition(cc.p(rightCenterX, 566))
+        titleSprite:setScale(0)
+        parent:addChild(titleSprite, 2)
+        titleSprite:runAction(cc.EaseBackOut:create(cc.ScaleTo:create(0.35, 0.72)))
+    end
+
+    local diamondText = string.formatNumberThousands(tierMeta.diamond) .. " " .. GetResourceName(ResourcetypeSub.eDiamond)
+    local headline = createFancyText("Tối đa có thể nhận " .. diamondText, "gold", 21)
+    headline:setPosition(cc.p(rightCenterX, 534))
+    parent:addChild(headline, 2)
+
+    local progressStr = ""
+    local progressStyle = "white"
+    if status == 2 then
+        progressStr = "Quà đã được gửi vào khu quà"
+        progressStyle = "green"
+    elseif tempCount <= 0 then
+        progressStr = "Đã đạt mốc nạp"
+        progressStyle = "white"
+    else
+        progressStr = string.format("Nạp thêm %s nữa để nhận quà", FormatRechargeVnd(tempCount))
+        progressStyle = "white"
+    end
+
+    local progressLabel = createFancyText(progressStr, progressStyle, 18)
+    progressLabel:setPosition(cc.p(rightCenterX, 508))
+    parent:addChild(progressLabel, 2)
+
+    local cardNodes = {}
+
+    local x2Card = CardNode.new({
+        isBigCard = false,
+        isTouchEnabled = false,
+    })
+    local res = x2Card:setEmpty({CardShowAttr.eName}, "c_5.png", "shc_5.png")
+    if res and res[CardShowAttr.eName] and res[CardShowAttr.eName].label then
+        local nameLabel = res[CardShowAttr.eName].label
+        nameLabel:setString("X2 Kim Cương")
+        nameLabel:setColor(ColorList.ccOranger)
+        if nameLabel.enableOutline then
+            nameLabel:enableOutline(cc.c4b(0, 0, 0, 255), 2)
+        end
+    end
+    ui.newEffect({
+        parent = x2Card,
+        effectName = "effect_ui_dapeikuang_tishi",
+        position = cc.p(45, 45),
+        loop = true,
+        endRelease = true,
+    })
+    table.insert(cardNodes, x2Card)
+
+    local donotShowNum = {
+        [13011320] = 1,
+        [13031320] = 1,
+        [16030006] = 1,
+        [16030008] = 1,
+    }
+
+    local rewards = AnalysisStrResList(model.rewardResouceList or "")
+    for rewardIdx, v in ipairs(rewards) do
+        local attrs = {CardShowAttr.eBorder, CardShowAttr.eName}
+        if not donotShowNum[v.modelId] then
+            table.insert(attrs, CardShowAttr.eNum)
+        end
+        local cNode = createCardNode({
+            resourceTypeSub = v.resourcetypeSub or v.resourceTypeSub,
+            modelId = v.modelId,
+            num = v.count or v.num,
+            cardShowAttrs = attrs,
+            isTouch = true,
+            target = self,
+        })
+        if rewardIdx <= 4 or tonumber(v.modelId) == 13010423 then
+            ui.newEffect({
+                parent = cNode,
+                effectName = "effect_ui_dapeikuang_tishi",
+                position = cc.p(45, 45),
+                loop = true,
+                endRelease = true,
+            })
+        end
+        table.insert(cardNodes, cNode)
+    end
+
+    local totalCards = #cardNodes
+    local cols = 4
+    local cardScale = 0.76
+    local spacingX = 136
+    local rowY = {452, 362, 272}
+    local totalRows = math.max(1, math.ceil(totalCards / cols))
+
+    if cc.LayerColor and cc.LayerColor.create then
+        local panelTop = 492
+        local bottomRowY = rowY[totalRows] or (rowY[#rowY] - (totalRows - #rowY) * 90)
+        local panelBottom = bottomRowY - 48
+        local panelHeight = panelTop - panelBottom
+        local cardBackdrop = cc.LayerColor:create(cc.c4b(14, 8, 6, 130), 516, panelHeight)
+        if cardBackdrop then
+            cardBackdrop:setPosition(cc.p(rightCenterX - 258, panelBottom))
+            parent:addChild(cardBackdrop, 1)
+        end
+    end
+
+    for idx, cNode in ipairs(cardNodes) do
+        local r = math.ceil(idx / cols)
+        local colInRow = (idx - 1) % cols
+        local rowStart = (r - 1) * cols + 1
+        local rowCount = math.min(cols, totalCards - rowStart + 1)
+        local curStartX = rightCenterX - ((rowCount - 1) * spacingX) / 2
+        local cx = curStartX + colInRow * spacingX
+        local cy = rowY[r] or (rowY[#rowY] - (r - #rowY) * 90)
+        cNode:setPosition(cc.p(cx, cy))
+        cNode:setScale(0)
+        parent:addChild(cNode, 2)
+        cNode:runAction(cc.Sequence:create(
+            cc.DelayTime:create(idx * 0.05),
+            cc.EaseBackOut:create(cc.ScaleTo:create(0.3, cardScale))
+        ))
+    end
+
+    local actionBtnImg = "shc_4.png"
+    local actionBtnTitle = "Nạp Ngay"
+    if status == 2 then
+        actionBtnImg = "c_84.png"
+        actionBtnTitle = "Đã gửi quà"
+    elseif status == 1 then
+        actionBtnImg = "shc_4.png"
+        actionBtnTitle = "Nhận Ngay"
+    end
+
+    local mainBtn = ui.newButton({
+        normalImage = actionBtnImg,
+        position = cc.p(rightCenterX, 180),
+        clickAction = function()
+            if status == 2 then
+                ui.showFlashView({parent = self, text = TR("无法重复领取")})
+            elseif status == 0 then
+                self:showPage("pack")
+            elseif status == 1 then
+                if checkBagSpace and checkBagSpace() == false then
+                    return
+                end
+                LoadingWait:begin(self)
+                HttpRequest("PlayerCharge", "DrawChargeBox", {chargeKey}, function(res)
+                    LoadingWait:ends()
+                    if tolua.isnull(self) then
+                        return
+                    end
+                    if res and res.Status == 0 then
+                        local messageBoxLayer = require("Common.MessageBoxLayer").new({
+                            bgImage = "c_43.png",
+                            closeBtnImage = "c_15.png",
+                            title = TR("首充奖励"),
+                            middleBtnTitle = TR("确定"),
+                        })
+                        self:addChild(messageBoxLayer)
+                        messageBoxLayer:showGetGameResoureList(res.Value.BaseGetGameResourceList)
+
+                        if self.mFirstChargeStatus then
+                            self.mFirstChargeStatus[selTier] = 2
+                        end
+                        self:refreshFirstRechargeDot()
+                        self:showPage("first")
+                    end
+                end)
+            end
+        end,
+    })
+    local mSize = mainBtn:getContentSize()
+    local btnLabel = createFancyText(actionBtnTitle, "white", 24)
+    btnLabel:setPosition(cc.p(mSize.width / 2, mSize.height / 2 + 2))
+    mainBtn:addChild(btnLabel)
+    parent:addChild(mainBtn, 2)
+
+    if status ~= 2 then
+        ui.newEffect({
+            parent = mainBtn,
+            effectName = "effect_ui_shouchong",
+            position = cc.p(mSize.width * 0.5, mSize.height * 0.5),
+            loop = true,
+            endRelease = false,
+        })
+        mainBtn:runAction(cc.RepeatForever:create(cc.Sequence:create(
+            cc.ScaleTo:create(0.7, 1.06),
+            cc.ScaleTo:create(0.7, 1.0)
+        )))
+    end
+
+    if cc.ParticleSystemQuad and cc.ParticleSystemQuad.create then
+        local quad = cc.ParticleSystemQuad:create("effect_particle_yinghua1.plist")
+        if quad then
+            quad:setSourcePosition(cc.p(paperCenterX, 672))
+            quad:setPosVar(cc.p(paperWidth / 2, 0))
+            quad:setPosition(cc.p(0, 0))
+            quad:setStartSize(16)
+            quad:setStartSizeVar(5)
+            quad:setEndSize(10)
+            quad:setEndSizeVar(0)
+            quad:resetSystem()
+            parent:addChild(quad, 4)
+        end
     end
 end
 
@@ -2095,6 +2522,7 @@ function RechargeScene:requestGetChargeList(notUseLoadingLayer)
             self.mPlayerVipLv = NetworkResData:getPlayerInfo().Vip
             self.mBkgLayer:refreshPlayerAttrs({ResourcetypeSub.eDiamond})
 
+            self:requestFirstRechargeInfo()
             -- 刷新页面左边部分
             self:reloadPage()
         end

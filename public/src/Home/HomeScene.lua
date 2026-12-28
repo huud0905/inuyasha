@@ -2875,13 +2875,7 @@ function HomeScene:createTopLayer()
                         return
                     end
                     userClickedFirstRecharge = true
-                    self:removeModalLayer()
-                    self.mModalLayer = require("Home.FirstRechargeLayer").new(function()
-                        self:removeModalLayer()
-                        self:createTopLayer()
-                        self:refreshPage()
-                    end)
-                    self:addChild(self.mModalLayer)
+                    game.replaceScene(require("Store.RechargeScene").new(nil, ModuleSub.eFirstRecharge), "CCTransitionShrinkGrow", 0.2)
                 else
                     game.replaceScene(require("Store.RechargeScene").new(), "CCTransitionShrinkGrow", 0.2);
                 end
