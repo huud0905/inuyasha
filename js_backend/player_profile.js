@@ -94,9 +94,83 @@ function loadProfile(conn, playerId) {
   return state;
 }
 
+export const REMOTE_GETPLAYER_ERR = "Người chơi này ở máy chủ khác, chưa xem được hồ sơ";
+export const REMOTE_LIKE_ERR = "Người chơi này ở máy chủ khác, chưa thích được";
+const PRAISE_LOG_KEY = "leaderboard_praise_log";
+
 // Kiểm tra xem đã thích hôm nay chưa
 function likedToday(profile, targetId) {
   return Number(profile.LikeDay) === dayKey() && Array.isArray(profile.LikedIds) && profile.LikedIds.includes(String(targetId));
+}
+
+export function invalidateTitleCache(playerId) {
+  titleCache.delete(playerId);
+}
+
+export function hasLikedToday(conn, playerId, targetId) {
+  if (!playerId) return 0;
+  const ownProfile = loadProfile(conn, playerId);
+  return likedToday(ownProfile, targetId) ? 1 : 0;
+}
+
+export function checkCanLike(conn, playerId, targetId, currentDay = dayKey()) {
+  const target = String(targetId || "").trim();
+  const ownProfile = loadProfile(conn, playerId);
+  if (ownProfile.LikeDay !== currentDay) {
+    ownProfile.LikeDay = currentDay;
+    ownProfile.LikedIds = [];
+  }
+  if (ownProfile.LikedIds.includes(target)) {
+    return { ok: false, error: "Hôm nay bạn đã thích hồ sơ này rồi" };
+  }
+  if (ownProfile.LikedIds.length >= MAX_LIKES_PER_DAY) {
+    return { ok: false, error: "Hôm nay bạn đã dùng hết lượt thích" };
+  }
+  return { ok: true, ownProfile, day: currentDay };
+}
+
+export function recordLike(conn, playerId, targetId, ownProfile = null, currentDay = dayKey()) {
+  const target = String(targetId || "").trim();
+  const state = ownProfile || loadProfile(conn, playerId);
+  if (state.LikeDay !== currentDay) {
+    state.LikeDay = currentDay;
+    state.LikedIds = [];
+  }
+  if (!state.LikedIds.includes(target)) {
+    state.LikedIds.push(target);
+  }
+  save_feature_state(conn, playerId, FEATURE, state);
+  return state;
+}
+
+export function applyRemoteLike(conn, targetId, fromId, day) {
+  const target = String(targetId || "").trim();
+  const from = String(fromId || "").trim();
+  const d = Number(day);
+  const praises = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "leaderboard_praises", () => ({}));
+  if (!target || !from || !Number.isInteger(d) || d <= 0) {
+    return { ok: false, PraiseNum: Number(praises?.[target]) || 0 };
+  }
+  const log = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, PRAISE_LOG_KEY, () => ({}));
+  const dayStr = String(d);
+  const pairKey = `${from}:${target}`;
+  if (log[dayStr] && log[dayStr][pairKey]) {
+    return { ok: true, PraiseNum: Number(praises?.[target]) || 0, duplicate: true };
+  }
+  for (const k of Object.keys(log)) {
+    const kn = Number(k);
+    if (!Number.isInteger(kn) || kn < d - 1 || kn > d + 1) {
+      delete log[k];
+    }
+  }
+  if (!log[dayStr] || typeof log[dayStr] !== "object") log[dayStr] = {};
+  log[dayStr][pairKey] = 1;
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, PRAISE_LOG_KEY, log);
+
+  praises[target] = (Number(praises[target]) || 0) + 1;
+  mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "leaderboard_praises", praises);
+  invalidateTitleCache(target);
+  return { ok: true, PraiseNum: praises[target] };
 }
 
 // Lấy thông tin xếp hạng đấu trường
@@ -390,7 +464,7 @@ export function handle_profile_rpc(conn, playerId, key, args, ctx) {
     const target = String(args?.[0] || "").trim();
     const row = conn.execute("SELECT player_id, player_name, lv, vip, fap, head_image_id, fashion_model_id, server_id FROM players WHERE player_id = ? AND is_new_player = 0", [target]).fetchone();
     if (!row || mp.isQaPlayerId(target)) {
-      return err("Người chơi này ở máy chủ khác, chưa xem được hồ sơ");
+      return err(REMOTE_GETPLAYER_ERR);
     }
 
     const teamRows = conn.execute("SELECT s.slot_id, s.hero_model_id, h.lv FROM player_slots s LEFT JOIN player_heroes h ON h.id = s.hero_id AND h.player_id = s.player_id WHERE s.player_id = ? AND COALESCE(s.hero_model_id, 0) > 0 ORDER BY s.slot_id LIMIT 6", [target]).fetchall();
@@ -402,7 +476,7 @@ export function handle_profile_rpc(conn, playerId, key, args, ctx) {
 
     const targetProfile = loadProfile(conn, target);
     const praises = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "leaderboard_praises", () => ({}));
-    const ownProfile = loadProfile(conn, playerId);
+    const ownProfile = playerId ? loadProfile(conn, playerId) : null;
     const targetPraise = Number(praises?.[target]) || 0;
 
     let targetAch = { list: [], badges: [], points: 0, maxPoints: 0 };
@@ -431,7 +505,7 @@ export function handle_profile_rpc(conn, playerId, key, args, ctx) {
       Titles: getTitles(conn, target, ctx),
       Ranks: getArenaRanks(conn, target, ctx),
       PraiseNum: targetPraise,
-      Liked: likedToday(ownProfile, target) ? 1 : 0,
+      Liked: ownProfile && likedToday(ownProfile, target) ? 1 : 0,
       Achievements: targetAch.list,
       Badges: targetAch.badges,
       AchPoints: targetAch.points,
@@ -447,31 +521,20 @@ export function handle_profile_rpc(conn, playerId, key, args, ctx) {
     }
     const targetRow = conn.execute("SELECT 1 FROM players WHERE player_id = ? AND is_new_player = 0", [target]).fetchone();
     if (!targetRow || mp.isQaPlayerId(target)) {
-      return err("Người chơi này ở máy chủ khác, chưa thích được");
+      return err(REMOTE_LIKE_ERR);
     }
 
-    const ownProfile = loadProfile(conn, playerId);
-    const currentDay = dayKey();
-    if (ownProfile.LikeDay !== currentDay) {
-      ownProfile.LikeDay = currentDay;
-      ownProfile.LikedIds = [];
+    const check = checkCanLike(conn, playerId, target);
+    if (!check.ok) {
+      return err(check.error);
     }
 
-    if (ownProfile.LikedIds.includes(target)) {
-      return err("Hôm nay bạn đã thích hồ sơ này rồi");
-    }
-
-    if (ownProfile.LikedIds.length >= MAX_LIKES_PER_DAY) {
-      return err("Hôm nay bạn đã dùng hết lượt thích");
-    }
-
-    ownProfile.LikedIds.push(target);
-    save_feature_state(conn, playerId, FEATURE, ownProfile);
+    recordLike(conn, playerId, target, check.ownProfile, check.day);
 
     const praises = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "leaderboard_praises", () => ({}));
     praises[target] = (Number(praises[target]) || 0) + 1;
     mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "leaderboard_praises", praises);
-    titleCache.delete(target);
+    invalidateTitleCache(target);
 
     return ok({ PraiseNum: praises[target], Liked: 1 });
   }

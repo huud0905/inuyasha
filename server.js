@@ -163,6 +163,7 @@ import * as playerStatsMod from "./js_backend/player_stats.js";
 import * as worldBoss from "./js_backend/world_boss.js";
 import * as favorites from "./js_backend/favorites.js";
 import * as invite from "./js_backend/invite.js";
+import * as playerProfile from "./js_backend/player_profile.js";
 import * as mailOtp from "./js_backend/mail_otp_engine.js";
 import {
   PlayerSnapshotCoordinator,
@@ -2122,6 +2123,48 @@ async function main() {
       prunePeerCache(peerFormationCache);
       peerFormationCache.set(cacheKey, { data: res, expiresAt: now + PEER_FM_TTL_MS });
       return res;
+    }
+    return null;
+  }
+
+  function getOrderedPeerServers(conn, targetPid) {
+    const self = Number(selfServerId(conn));
+    const peers = getPeerClusterServers(conn, null).filter((p) => Number(p.serverId) !== self);
+    const preferredSid = Number(invite.serverOf(targetPid)) || 0;
+    if (preferredSid > 0) {
+      peers.sort((a, b) => {
+        const aPref = Number(a.serverId) === preferredSid ? 0 : 1;
+        const bPref = Number(b.serverId) === preferredSid ? 0 : 1;
+        return aPref - bPref;
+      });
+    }
+    return peers;
+  }
+
+  async function fetchPeerProfile(conn, playerId) {
+    const peers = getOrderedPeerServers(conn, playerId);
+    const sig = signPeerAccountQuery(`profile:${playerId}`);
+    for (const p of peers) {
+      const url = `${p.apiUrl}/api/internal/profile?playerId=${encodeURIComponent(playerId)}`;
+      const res = await fetchPeerJsonGlobal(url, { "x-inu-peer-sig": sig }, 4500).catch(() => null);
+      if (res && res.ok && res.profile) {
+        if (res.profile.Player) Object.assign(res.profile.Player, { ServerId: Number(p.serverId), ServerName: p.serverName });
+        return res.profile;
+      }
+    }
+    return null;
+  }
+
+  async function fetchPeerProfileLike(conn, playerId, fromId, day) {
+    const peers = getOrderedPeerServers(conn, playerId);
+    const dayStr = String(day);
+    const sig = signPeerAccountQuery(`profile_like:${playerId}:${fromId}:${dayStr}`);
+    for (const p of peers) {
+      const url = `${p.apiUrl}/api/internal/profile/like?playerId=${encodeURIComponent(playerId)}&from=${encodeURIComponent(fromId)}&day=${encodeURIComponent(dayStr)}`;
+      const res = await fetchPeerJsonGlobal(url, { "x-inu-peer-sig": sig }, 4500).catch(() => null);
+      if (res && res.ok && Number.isFinite(Number(res.PraiseNum))) {
+        return res;
+      }
     }
     return null;
   }
@@ -8031,6 +8074,56 @@ async function main() {
               } catch { /* ignore */ }
             }
             if (
+              (peekRpcKey === "profile.getplayer" || peekRpcKey === "profile.like") &&
+              data &&
+              Number(data.Status ?? 0) !== 0
+            ) {
+              const rpcErrMsg = String(data.Message ?? data.Msg ?? "");
+              const targetPid = String(peekRpcArgs?.[0] || "").trim();
+              if (peekRpcKey === "profile.getplayer" && rpcErrMsg === playerProfile.REMOTE_GETPLAYER_ERR && targetPid) {
+                try {
+                  const peerProf = await fetchPeerProfile(reqDb.conn, targetPid);
+                  if (peerProf) {
+                    peerProf.Liked = activePid ? playerProfile.hasLikedToday(reqDb.conn, activePid, targetPid) : 0;
+                    data.Status = 0;
+                    if ("Message" in data) data.Message = "";
+                    if ("Msg" in data) data.Msg = "";
+                    data.Value = peerProf;
+                  }
+                } catch (pfErr) {
+                  console.warn("[Profile] Cross-cluster getplayer warning:", pfErr?.message || pfErr);
+                }
+              } else if (
+                peekRpcKey === "profile.like" &&
+                rpcErrMsg === playerProfile.REMOTE_LIKE_ERR &&
+                targetPid &&
+                activePid &&
+                targetPid !== activePid
+              ) {
+                try {
+                  const check = playerProfile.checkCanLike(reqDb.conn, activePid, targetPid);
+                  if (!check.ok) {
+                    if ("Message" in data) data.Message = check.error;
+                    else if ("Msg" in data) data.Msg = check.error;
+                    else data.Message = check.error;
+                  } else {
+                    const peerLike = await fetchPeerProfileLike(reqDb.conn, targetPid, activePid, check.day);
+                    if (peerLike) {
+                      playerProfile.recordLike(reqDb.conn, activePid, targetPid, check.ownProfile, check.day);
+                      data.Status = 0;
+                      if ("Message" in data) data.Message = "";
+                      if ("Msg" in data) data.Msg = "";
+                      data.Value = { PraiseNum: Number(peerLike.PraiseNum), Liked: 1 };
+                      if (typeof baseConn.commit === "function") baseConn.commit();
+                      await reqDb.flushWritesFast(3000, { playerId: activePid, singlePlayerContext: true });
+                    }
+                  }
+                } catch (plErr) {
+                  console.warn("[Profile] Cross-cluster like warning:", plErr?.message || plErr);
+                }
+              }
+            }
+            if (
               peekRpcKey === "leaderboard.ranklist" ||
               peekRpcKey === "leaderboard.formation" ||
               peekRpcKey === "pvpinter.getpvpinterinfo" ||
@@ -8943,6 +9036,74 @@ async function main() {
             return sendJson(res, { ok: true, formation });
           } finally {
             fmConn.close();
+          }
+        }
+        if (pathLower === "/api/internal/profile") {
+          const targetPid = String(parsedUrl.searchParams.get("playerId") || "").trim();
+          const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
+          if (!targetPid || !hasValidPeerSignature(sig, `profile:${targetPid}`)) {
+            return sendJson(res, { ok: false, error: "Forbidden" }, 403);
+          }
+          if (turso && !tursoHydrated) {
+            return sendJson(res, { ok: false, error: "Service Unavailable" }, 503);
+          }
+          const pConn = db.getConnection();
+          try {
+            if (clusterBalancer && clusterBalancer.isHostedGuest(targetPid)) {
+              return sendJson(res, { ok: false, notFound: true }, 200);
+            }
+            const exists = pConn.execute("SELECT 1 FROM players WHERE player_id = ? AND is_new_player = 0 LIMIT 1", [targetPid]).fetchone();
+            if (!exists || mp.isQaPlayerId(targetPid)) {
+              return sendJson(res, { ok: false, notFound: true }, 200);
+            }
+            const pCtx = { build_slot_info: buildSlotInfo, HERO_MODELS, EQUIP_MODELS };
+            const rpcRes = playerProfile.handle_profile_rpc(pConn, "", "profile.getplayer", [targetPid], pCtx);
+            const [status, profile] = rpcRes || [];
+            if (status !== 0 || !profile) {
+              return sendJson(res, { ok: false, notFound: true }, 200);
+            }
+            return sendJson(res, { ok: true, profile });
+          } finally {
+            pConn.close();
+          }
+        }
+        if (pathLower === "/api/internal/profile/like") {
+          const targetPid = String(parsedUrl.searchParams.get("playerId") || "").trim();
+          const fromPid = String(parsedUrl.searchParams.get("from") || "").trim();
+          const dayRaw = String(parsedUrl.searchParams.get("day") || "").trim();
+          const dayNum = Number(dayRaw);
+          const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
+          if (
+            !targetPid ||
+            !fromPid ||
+            !/^\d+$/.test(dayRaw) ||
+            !Number.isInteger(dayNum) ||
+            dayNum <= 0 ||
+            !hasValidPeerSignature(sig, `profile_like:${targetPid}:${fromPid}:${dayRaw}`)
+          ) {
+            return sendJson(res, { ok: false, error: "Forbidden" }, 403);
+          }
+          if (turso && !tursoHydrated) {
+            return sendJson(res, { ok: false, error: "Service Unavailable" }, 503);
+          }
+          let likeReqDb;
+          try {
+            likeReqDb = makeRequestDb(db.getConnection());
+            const likeConn = likeReqDb.conn;
+            if (clusterBalancer && clusterBalancer.isHostedGuest(targetPid)) {
+              return sendJson(res, { ok: false, notFound: true }, 200);
+            }
+            const exists = likeConn.execute("SELECT 1 FROM players WHERE player_id = ? AND is_new_player = 0 LIMIT 1", [targetPid]).fetchone();
+            if (!exists || mp.isQaPlayerId(targetPid)) {
+              return sendJson(res, { ok: false, notFound: true }, 200);
+            }
+            const likeRes = playerProfile.applyRemoteLike(likeConn, targetPid, fromPid, dayNum);
+            if (!turso || likeReqDb.hasWrites()) {
+              await likeReqDb.flushWritesFast();
+            }
+            return sendJson(res, { ok: true, PraiseNum: likeRes.PraiseNum });
+          } finally {
+            likeReqDb?.cleanup();
           }
         }
 

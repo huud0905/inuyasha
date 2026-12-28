@@ -264,7 +264,7 @@ function RankScene:getShortServerTag(row)
 end
 
 function RankScene:canOpenProfile(row)
-    return row ~= nil and row.IsGuildRow ~= 1 and self.mRankType ~= RankType.eGuildRank and tostring(row.PlayerId or "") ~= "" and self:getServerIdOfRow(row) == tonumber(self.mMyServerId)
+    return row ~= nil and row.IsGuildRow ~= 1 and self.mRankType ~= RankType.eGuildRank and tostring(row.PlayerId or "") ~= ""
 end
 
 function RankScene:openProfile()

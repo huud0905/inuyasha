@@ -227,6 +227,15 @@ function RoleInforLayer:getShownPlayer()
     return NetworkResData:getPlayerInfo() or {}
 end
 
+-- Máy chủ của người đang xem; người máy chủ khác mang theo tên máy chủ của họ.
+function RoleInforLayer:getShownServerInfo()
+    local shown = self.mViewId and self.mProfile and self.mProfile.Player
+    if shown and shown.ServerName then
+        return shown
+    end
+    return NetworkResData:getServerInfo(true)
+end
+
 function RoleInforLayer:createShowcase()
     local bg = cc.Sprite:create("profile_bg.jpg")
     if bg then
@@ -421,7 +430,7 @@ function RoleInforLayer:refreshShowcase()
     end
 
     local serverNameStr = ""
-    local serverInfo = NetworkResData:getServerInfo(true)
+    local serverInfo = self:getShownServerInfo()
     if serverInfo and serverInfo.ServerName then
         serverNameStr = string.match(tostring(serverInfo.ServerName), "^S%d+") or ""
     end
@@ -778,7 +787,7 @@ function RoleInforLayer:buildInfoTab(node)
     local darkCard3 = newCard(node, 896, self.mViewId and 268 or 186, 440, self.mViewId and 84 or 168)
     darkCard3:setOpacity(225)
 
-    local serverName = tostring((NetworkResData:getServerInfo(true) or {}).ServerName or "")
+    local serverName = tostring((self:getShownServerInfo() or {}).ServerName or "")
     newText(node, "{96C8FF}Máy chủ: {F0F0FA}" .. serverName, 702, self.mViewId and 292 or 244, 17, cc.c3b(240, 240, 250), false)
 
     if self.mViewId then
