@@ -23,6 +23,7 @@ import {
     spend_resource_str,
     spend_wallet,
 } from "./rpc_common.js";
+import { mergeAvatars } from "./avatar_merge.js";
 
 export const FIGHT_VERIFY_TOLERANCE = 1.5;
 
@@ -1617,7 +1618,7 @@ function _petoutinfo_petoutbuygoods(conn, player_id, data, ctx) {
             PetShopList: shop,
             WarfarespiritInfo: state.WarfarespiritInfo,
             BaseGetGameResourceList: reward_groups,
-        }, { ...avatar, ...wallet_avatar });
+        }, mergeAvatars(avatar, wallet_avatar));
     });
 }
 

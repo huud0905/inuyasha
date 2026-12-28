@@ -13,6 +13,7 @@ import {
   EXP_TREASURE_BASE_EXP,
   isExpTreasureModelId,
 } from "./entity_stack_helper.js";
+import { mergeAvatarDiff } from "./avatar_merge.js";
 
 export const R25_CONFIG = getR25Config();
 
@@ -510,12 +511,12 @@ export function spend_resource_str(conn, player_id, resStr, ctx = null, mult = 1
   for (const [col, qty] of needCol.entries()) {
     const [okSpend, av] = spend_currency(conn, player_id, col, qty);
     if (!okSpend) return [false, {}, `Không đủ ${RESOURCE_ERR_LABELS[col] || col}`];
-    Object.assign(avatar, av);
+    mergeAvatarDiff(avatar, av);
   }
   for (const [wKey, qty] of needWallet.entries()) {
     const [okSpend, av] = spend_wallet(conn, player_id, wKey, qty);
     if (!okSpend) return [false, {}, `Không đủ ${RESOURCE_ERR_LABELS[wKey] || wKey}`];
-    Object.assign(avatar, av);
+    mergeAvatarDiff(avatar, av);
   }
   for (const [mid, info] of needGoods.entries()) {
     const [okSpend, av] = spend_goods(conn, player_id, mid, info.qty, ctx, info.sub);
@@ -939,7 +940,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
           case "PlayerAttr": {
             const resourceType = entry.ResourceTypeSub;
             if (resourceType === 1101) {
-              Object.assign(avatar, ctx.check_level_up(conn, player_id, num) ?? {});
+              mergeAvatarDiff(avatar, ctx.check_level_up(conn, player_id, num) ?? {});
               break;
             }
 
@@ -973,7 +974,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
                   const keys = ATTR_AVATAR_KEYS.gold;
                   const val = rows[0][0];
                   ledgerRecord(conn, player_id, "gold", goldAdd, val);
-                  Object.assign(avatar, Object.fromEntries(keys.map((k) => [k, val])));
+                  mergeAvatarDiff(avatar, Object.fromEntries(keys.map((k) => [k, val])));
                 }
               } else if (resourceType === 1119) {
                 const gst = getCachedState("gddh", () => ({}));
@@ -1014,7 +1015,7 @@ export function grant_reward_list(conn, player_id, reward_groups, ctx) {
               const keys = ATTR_AVATAR_KEYS[column];
               const val = rows[0][0];
               ledgerRecord(conn, player_id, column, num, val);
-              Object.assign(avatar, Object.fromEntries(keys.map((k) => [k, val])));
+              mergeAvatarDiff(avatar, Object.fromEntries(keys.map((k) => [k, val])));
             }
             break;
           }

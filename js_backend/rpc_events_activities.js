@@ -23,6 +23,7 @@ import {
   spend_resource_str,
   grant_reward_list,
 } from "./rpc_common.js";
+import { mergeAvatarDiff, mergeAvatars } from "./avatar_merge.js";
 
 const _HANDLED = new Set([
   "activegift.activegift",
@@ -1369,7 +1370,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const rewardGroups = _groups(_parse_res_triple_str(rewardForDay(day_id)));
     const rewardAv = grant_reward_list(conn, player_id, rewardGroups, ctx);
     _save(conn, player_id, feature, state);
-    return ok(rewardGroups, { ...spendAv, ...(rewardAv || {}) });
+    return ok(rewardGroups, mergeAvatars(spendAv, rewardAv || {}));
   }
 
   // VIP Daily Welfare (VipWelfareLayer) — VN UTC+7 midnight reset.
@@ -1452,7 +1453,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     state.Opened = true;
     state.Claimed.push(targetLv);
     const [st, val, claimAv, msg] = _claim_res(feature, state, [_reward_entry(1111, amount)]);
-    return [st, val, { ...(spendAv || {}), ...(claimAv || {}) }, msg];
+    return [st, val, mergeAvatars(spendAv || {}, claimAv || {}), msg];
   }
 
   // Giftcode redemption (CDKExchangeLayer -> ActiveGift.ActiveGift) linked with adnim.html.
@@ -1594,7 +1595,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const [st, val, claimAv, msg] = _claim_res(feature, state, outEntries, {
         ReceiveExchangeStr: nextStr,
       });
-      return [st, val, { ...(spendAv || {}), ...(claimAv || {}) }, msg];
+      return [st, val, mergeAvatars(spendAv || {}, claimAv || {}), msg];
     }
     if (key.endsWith(".receivedoubledomain")) {
       if (state.DoubleDomain) {
@@ -2150,7 +2151,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         PersonalNum: state.PurchaseUsed[pair],
         GlobalNum: sharedSp.globalUsed[pair],
       });
-      return [st, val, { ...(spendAv || {}), ...(claimAv || {}) }, msg];
+      return [st, val, mergeAvatars(spendAv || {}, claimAv || {}), msg];
     }
     const target_id = _int(item.TargetId ?? item.Id ?? _arg(args, 0, 1), 1);
     const seq_id = _int(item.Sequence ?? _arg(args, 1, 1), 1);
@@ -2884,11 +2885,11 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       if (need.ResourceTypeSub === 1111) {
         const [okSp, av] = spend_currency(conn, player_id, "diamond", totalNeed);
         if (!okSp) return err("Không đủ Kim Cương để đổi thưởng");
-        Object.assign(spendAv, av);
+        mergeAvatarDiff(spendAv, av);
       } else if (need.ResourceTypeSub === 1112) {
         const [okSp, av] = spend_currency(conn, player_id, "gold", totalNeed);
         if (!okSp) return err("Không đủ Vàng để đổi thưởng");
-        Object.assign(spendAv, av);
+        mergeAvatarDiff(spendAv, av);
       }
     }
     state.personalUsed[String(serial)] = _int(state.personalUsed[String(serial)], 0) + count;
@@ -2902,7 +2903,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       EndTime: exEnd,
       ActivityList: buildActivityList(),
     });
-    return [st, val, { ...spendAv, ...(claimAv || {}) }, msg];
+    return [st, val, mergeAvatars(spendAv, claimAv || {}), msg];
   }
 
   // TimedChargeScore (TimedPointsMallLayer -> GetRewardList / BuyGoods).
@@ -3203,7 +3204,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       TimedLuckdrawInfo: buildInfo(myRank),
       RankList: sharedRankList,
     });
-    return [st, val, { ...(spendAvatar || {}), ...(claimAv || {}) }, msg];
+    return [st, val, mergeAvatars(spendAvatar || {}, claimAv || {}), msg];
   }
 
   // Money tree (Cây Tiền — 4432 / 6305 / 6405 -> TimedMoneyTreeLayer.lua).
@@ -3304,7 +3305,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       const resources = [...merged.values()].map((r) => _reward_entry(r.type, r.count, r.modelId));
       const groups = _groups(resources);
       const rewardAv = groups.length > 0 ? grant_reward_list(conn, player_id, groups, ctx) : {};
-      const finalAv = { ...(spendAv || {}), ...(rewardAv || {}) };
+      const finalAv = mergeAvatars(spendAv || {}, rewardAv || {});
       if (spendAv?.PlayerInfo && rewardAv?.PlayerInfo) {
         finalAv.PlayerInfo = { ...spendAv.PlayerInfo, ...rewardAv.PlayerInfo };
       }
@@ -3356,7 +3357,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         BuyCount: state.BuyCount,
         DrawnNums: state.DrawnNums.join(","),
       });
-      return [st, val, { ...(spendAv || {}), ...(claimAv || {}) }, msg];
+      return [st, val, mergeAvatars(spendAv || {}, claimAv || {}), msg];
     }
 
     return err(_UNAVAILABLE);
@@ -3632,7 +3633,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
           RecruitInfo: build_recruit_info(true),
           BaseGetGameResourceList: hero_dicts.length > 0 ? [{ Hero: hero_dicts }] : [],
         },
-        { ...av_spend, ...(hero_dicts.length > 0 ? { HeroInfo: hero_dicts } : {}) }
+        mergeAvatars(av_spend, hero_dicts.length > 0 ? { HeroInfo: hero_dicts } : {})
       );
     }
 
@@ -3798,7 +3799,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const [st, val, claimAv, msg] = _claim_res(feature, state, rewards, {
       TimedSmashingRecord: state.Records.slice(0, 10),
     });
-    return [st, val, { ...(spendAv || {}), ...(claimAv || {}) }, msg];
+    return [st, val, mergeAvatars(spendAv || {}, claimAv || {}), msg];
   }
 
   // Timed equipment recruitment (Thần Binh Giới Hạn — TimedRecruitEquipLayer).
@@ -3886,7 +3887,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       if (val && typeof val === "object") {
         val.BaseGetGameResourceList = drops.map((d) => ({ Equip: [d] }));
       }
-      return [st, val, { ...spendAv, ...(claimAv || {}) }, msg];
+      return [st, val, mergeAvatars(spendAv, claimAv || {}), msg];
     }
     const rewardId = _int(item.Id ?? item.Credit ?? _arg(args, 0, 1), 1);
     const tier = creditTiers.find((t) => t.Id === rewardId || t.Credit === rewardId || t.NeedIntegral === rewardId);
@@ -3949,7 +3950,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       IsReceive: 2,
       Config: buildSpikeConfig(),
     });
-    return [st, val, { ...(spendAv || {}), ...(claimAv || {}) }, msg];
+    return [st, val, mergeAvatars(spendAv || {}, claimAv || {}), msg];
   }
 
   // Trader shop (LimitStoreScene).
@@ -4075,7 +4076,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     const sellNum = Math.max(1, _int(good.SellNum, 1));
     const groups = _groups([_reward_entry(sellRts, sellNum, sellMid)]);
     const reward_avatar = grant_reward_list(conn, player_id, groups, ctx);
-    Object.assign(avatar, reward_avatar);
+    mergeAvatarDiff(avatar, reward_avatar);
     _save(conn, player_id, feature, state);
     return ok({
       TraderGoodsList: state.Goods.map(withClientFields),
@@ -4265,7 +4266,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     state.LoseEffTime = nextActive > 1 ? now + 300 : 0;
     const rewardEntries = [_reward_entry(1112, amount)];
     const reward_avatar = grant_reward_list(conn, player_id, _groups(rewardEntries), ctx);
-    const finalAv = { ...(spendAv || {}), ...(reward_avatar || {}) };
+    const finalAv = mergeAvatars(spendAv || {}, reward_avatar || {});
     _save(conn, player_id, feature, state);
     return ok({
       GoldInfo: { Gold: amount, Reward: rewardEntries },

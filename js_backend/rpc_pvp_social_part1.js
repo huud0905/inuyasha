@@ -25,6 +25,7 @@ import * as rpc_economy_shops from "./rpc_economy_shops.js";
 import * as mp from "./multiplayer_store.js";
 import * as admin_engine from "./admin_engine.js";
 import * as rules from "./pvp_inter_rules.js";
+import { mergeAvatarDiff, mergeAvatars } from "./avatar_merge.js";
 
 function _isPlainObject(val) {
   return val !== null && typeof val === "object" && !Array.isArray(val);
@@ -760,7 +761,7 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
         : [],
     };
     const avGrant = grant_reward_list(conn, player_id, [reward_group], ctx) || {};
-    const av = { ...(staAv || {}), ...(avGrant || {}) };
+    const av = mergeAvatars(staAv || {}, avGrant || {});
 
     const arena_view = arena_before;
     const playerAfter = _fetch_player(conn, player_id);
@@ -878,7 +879,7 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       Goods: [{ ResourceTypeSub: 1605, ModelId: 16050001, GoodsModelId: 16050001, Num: 5, Count: 5 }],
     };
     const avGrant = grant_reward_list(conn, player_id, [reward_group], ctx) || {};
-    const av = { ...(staAv || {}), ...(avGrant || {}) };
+    const av = mergeAvatars(staAv || {}, avGrant || {});
     const arena_view = _build_arena_view(conn, player_id, state, ctx);
     return ok(
       {
@@ -992,7 +993,7 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
     save_feature_state(conn, player_id, "pvp", state);
 
     const av_grant = grant_reward_list(conn, player_id, [reward_group], ctx) || {};
-    const av = { ...(av_spend || {}), ...(av_grant || {}) };
+    const av = mergeAvatars(av_spend || {}, av_grant || {});
     return ok(
       {
         PVPShopInfo: shop_list,
@@ -2367,7 +2368,7 @@ export function _handle_lightenstar(conn, player_id, key, data, ctx) {
           }
           break;
         }
-        Object.assign(av_total, av_gold || {});
+        mergeAvatarDiff(av_total, av_gold || {});
       }
 
       cur_stars -= need_star;

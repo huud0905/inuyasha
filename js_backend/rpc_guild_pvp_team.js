@@ -19,6 +19,7 @@ import {
     spend_wallet,
 } from "./rpc_common.js";
 import * as pvpTop from "./pvp_top_weekly.js";
+import { mergeAvatars } from "./avatar_merge.js";
 
 const {
     _arg,
@@ -985,7 +986,7 @@ function _handle_teambattle_hold(conn, player_id, method, args, ctx) {
             HoldId: hold_id,
             HoldInfo: holds,
             BaseGetGameResourceList: reward_groups,
-        }, { ...cost_avatar, ...avatar });
+        }, mergeAvatars(cost_avatar, avatar));
     }
     return null;
 }
@@ -1764,7 +1765,7 @@ function _handle_guild_fb_shop_shared(conn, player_id, method, args, ctx) {
         const reward = [parse_resource_str_to_reward(`${outEntry.ResourceTypeSub},${outEntry.ModelId},${outEntry.Count * count}`)];
         const grantAv = _safe_grant(conn, player_id, reward, ctx);
         save_feature_state(conn, player_id, "v600_guildfb_shop", st);
-        return ok({ BaseGetGameResourceList: reward, GuildFbShopInfo: buildList() }, { ...avatarOut, ...grantAv });
+        return ok({ BaseGetGameResourceList: reward, GuildFbShopInfo: buildList() }, mergeAvatars(avatarOut, grantAv));
     }
     return null;
 }
@@ -2562,7 +2563,7 @@ function _handle_teamhunt_shared(conn, player_id, method, args, ctx) {
         state.LastFight = fightPayload;
         mp.saveSharedState(conn, mp.serverScope(sid), "shared_teamhunt", shared);
         save_feature_state(conn, player_id, "v600_teamhunt", state);
-        const av = { ...spendAv, ..._safe_grant(conn, player_id, reward, ctx) };
+        const av = mergeAvatars(spendAv, _safe_grant(conn, player_id, reward, ctx));
         if (method === "fight") {
             return ok(fightPayload, av);
         }

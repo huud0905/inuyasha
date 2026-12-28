@@ -25,6 +25,7 @@ import {
   consumeStackedEntityBatch,
   mergeAvatarEntity,
 } from "./entity_stack_helper.js";
+import { mergeAvatarDiff, mergeAvatars } from "./avatar_merge.js";
 
 export function arg(data, index, defaultValue = null) {
   try {
@@ -433,7 +434,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     const newExpandNum = expandNum + count;
     state.Expands[String(bagId)] = newExpandNum;
     _save(conn, playerId, "bag", state);
-    Object.assign(curAvatar, spendAvatar);
+    mergeAvatarDiff(curAvatar, spendAvatar);
     const newSize = baseSize + newExpandNum * 5;
     return ok({ BagModelId: bagId, Size: newSize, ExpandNum: newExpandNum, Count: count }, curAvatar);
   }
@@ -495,7 +496,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       if (!okSpend) {
         return err("Không đủ Kim Cương để triệu hồi trang bị!");
       }
-      Object.assign(curAvatar, spendAvatar);
+      mergeAvatarDiff(curAvatar, spendAvatar);
     } else {
       curAvatar.Diamond = _int(_player_row(conn, playerId)?.diamond, 0);
     }
@@ -792,7 +793,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       modelId = _int(arg0.EquipModelId, 0);
     }
     const granted = _grant(conn, playerId, context, "Equip", { EquipModelId: modelId, Num: 1 });
-    Object.assign(curAvatar, granted);
+    mergeAvatarDiff(curAvatar, granted);
     return ok({ EquipInfo: curAvatar.EquipInfo || [] }, curAvatar);
   }
 
@@ -870,7 +871,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       }
       const [paid, spendAvatar, spendError] = spend_resource_str(conn, playerId, cost, context);
       if (!paid) return err(spendError);
-      Object.assign(curAvatar, spendAvatar);
+      mergeAvatarDiff(curAvatar, spendAvatar);
       targetObj.Step = nextStep;
       state.FashionStep = nextStep;
     } else {
@@ -1008,7 +1009,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     }
 
     if (isEquippedUpgrade) {
-      const upgradeAvatar = { ...curAvatar, ...(goldAvatar ?? {}) };
+      const upgradeAvatar = mergeAvatars(curAvatar, goldAvatar ?? {});
       gemsState.GemInfo = gemList;
       const cBatch = consumeStackedEntityBatch(conn, playerId, "Gem", consumeQtyById, {
         stateObj: gemsState,
@@ -1077,7 +1078,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
         upgradeAvatar
       );
     } else {
-      if (goldAvatar) Object.assign(curAvatar, goldAvatar);
+      if (goldAvatar) mergeAvatarDiff(curAvatar, goldAvatar);
       gemsState.GemInfo = gemList;
       const cBatch = consumeStackedEntityBatch(conn, playerId, "Gem", requiredQtyById, {
         stateObj: gemsState,
@@ -1209,7 +1210,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       if (!paid) {
         return err("Không đủ Vàng để hợp đá");
       }
-      Object.assign(curAvatar, goldAvatar);
+      mergeAvatarDiff(curAvatar, goldAvatar);
     }
 
     const cBatch = consumeStackedEntityBatch(conn, playerId, "Gem", consumeQtyById, {

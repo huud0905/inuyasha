@@ -68,6 +68,7 @@ import {
   grant_treasure_debris,
   resolve_treasure_debris_shards,
 } from "./bot_players_engine.js";
+import { mergeAvatarDiff } from "./avatar_merge.js";
 export { buildBattlePetsArray };
 
 let _v600PetSet = null;
@@ -264,23 +265,6 @@ function getLuaSingleCfg(filename) {
   const items = getLuaItems(filename);
   if (Array.isArray(items)) return items[0] || {};
   return items["1"] || items[1] || {};
-}
-
-function mergeAvatarDiff(target, src) {
-  if (!src || typeof src !== "object") return target;
-  for (const [k, v] of Object.entries(src)) {
-    if (
-      (k === "GoodsInfo" || k === "RebornGoodsList" || k === "DemonFashionDebris" || k === "GoodsZhenjueDebrisInfo") &&
-      v &&
-      typeof v === "object" &&
-      !Array.isArray(v)
-    ) {
-      target[k] = { ...(target[k] || {}), ...v };
-    } else {
-      target[k] = v;
-    }
-  }
-  return target;
 }
 
 function rewardOrFallback(resStr, fallbackReward, mult = 1) {

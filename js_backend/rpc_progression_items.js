@@ -41,6 +41,7 @@ import {
   serializeTreasureRow,
   mergeAvatarEntity,
 } from "./entity_stack_helper.js";
+import { mergeAvatarDiff, mergeAvatars } from "./avatar_merge.js";
 
 const {
   arg,
@@ -296,7 +297,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       const goldCost = step * 50000;
       const [okGold, goldAv] = spend_currency(conn, player_id, "gold", goldCost);
       if (!okGold) return err("Không đủ Vàng để Luyện Thể");
-      Object.assign(avatar, goldAv);
+      mergeAvatarDiff(avatar, goldAv);
       if (!temp_unlimited_config.is_unlimited()) goldSpent = goldCost;
     }
     const nextLv = Math.min(100, prevLv + step);
@@ -361,7 +362,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     }
     state.Lv = _int(state.Lv) + inc;
     _save(conn, player_id, "newwraith", state);
-    return ok({ WraithInfo: { Lv: state.Lv }, Lv: state.Lv }, { ...spendAv, ...avatar });
+    return ok({ WraithInfo: { Lv: state.Lv }, Lv: state.Lv }, mergeAvatars(spendAv, avatar));
   }
 
   if (module === "pet" && [
@@ -503,7 +504,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         if (!paid) {
           return err(`Không đủ ${renameDiamond()} Kim Cương để đổi tên!`);
         }
-        if (isDict(spendAv)) Object.assign(paymentAvatar, spendAv);
+        if (isDict(spendAv)) mergeAvatarDiff(paymentAvatar, spendAv);
       }
     }
 
@@ -603,11 +604,11 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
           if (rts === 1112) {
             const [okG, avG] = spend_currency(conn, player_id, "gold", cnt);
             if (!okG) return err("Không đủ Vàng để hợp thành!");
-            if (isDict(avG)) Object.assign(avatar, avG);
+            if (isDict(avG)) mergeAvatarDiff(avatar, avG);
           } else if (rts === 1111) {
             const [okD, avD] = spend_currency(conn, player_id, "diamond", cnt);
             if (!okD) return err("Không đủ Kim Cương để hợp thành!");
-            if (isDict(avD)) Object.assign(avatar, avD);
+            if (isDict(avD)) mergeAvatarDiff(avatar, avD);
           } else if (mId > 0) {
             const cat = (rts === 2701 || (mId >= 27010000 && mId < 27020000)) ? "reborn_goods" : "props";
             const rem = _goods_change(conn, player_id, ctx, mId, -cnt, cat);
@@ -667,7 +668,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       ...(isDict(avatar.GoodsInfo) ? avatar.GoodsInfo : {}),
       ...(isDict(grantedAvatar?.GoodsInfo) ? grantedAvatar.GoodsInfo : {}),
     };
-    Object.assign(avatar, grantedAvatar || {});
+    mergeAvatarDiff(avatar, grantedAvatar || {});
     if (Object.keys(mergedRebornGoods).length > 0) avatar.RebornGoodsList = mergedRebornGoods;
     if (Object.keys(mergedGoodsInfo).length > 0) avatar.GoodsInfo = mergedGoodsInfo;
     return ok({
@@ -765,12 +766,12 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
           const refreshRes = String(rebornCfg.refreshUseResource || "1605,16050010,1");
           const [okSpend, spentAv, spendErr] = spend_resource_str(conn, player_id, refreshRes, ctx);
           if (!okSpend) return err(spendErr || "Không đủ Lệnh Làm Mới");
-          Object.assign(avatar, spentAv);
+          mergeAvatarDiff(avatar, spentAv);
         } else {
           const refreshDiamond = Math.max(1, _int(rebornCfg.refreshUseDiamond, 20));
           const [okSpend, spentAv] = spend_currency(conn, player_id, "diamond", refreshDiamond);
           if (!okSpend) return err("Kim Cương không đủ");
-          Object.assign(avatar, spentAv);
+          mergeAvatarDiff(avatar, spentAv);
         }
       }
     }
@@ -799,7 +800,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       const qty = Math.max(1, Math.min(1_000_000, _int(get(item, "Num", 1), 1)));
       const rts = model_id >= 27010000 && model_id < 27020000 ? 2701 : 1605;
       const rw = { Goods: [{ ResourceTypeSub: rts, GoodsModelId: model_id, ModelId: model_id, Num: qty, Count: qty }] };
-      Object.assign(avatar, grant_reward_list(conn, player_id, [rw], ctx) || {});
+      mergeAvatarDiff(avatar, grant_reward_list(conn, player_id, [rw], ctx) || {});
       rewardList = rts === 2701
         ? [{ RebornGoods: [{ ResourceTypeSub: 2701, ModelId: model_id, Num: qty }] }]
         : [rw];
@@ -825,7 +826,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       const rts = _int(row.SellResourceTypeSub, mid >= 27010000 && mid < 27020000 ? 2701 : 1605);
       const qty = Math.max(1, _int(row.SellNum, 1));
       const rw = { Goods: [{ ResourceTypeSub: rts, GoodsModelId: mid, ModelId: mid, Num: qty, Count: qty }] };
-      Object.assign(avatar, grant_reward_list(conn, player_id, [rw], ctx) || {});
+      mergeAvatarDiff(avatar, grant_reward_list(conn, player_id, [rw], ctx) || {});
       rewardList = rts === 2701
         ? [{ RebornGoods: [{ ResourceTypeSub: 2701, ModelId: mid, Num: qty }] }]
         : [rw];
@@ -2186,7 +2187,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
       spirit = null;
       if (sellGold > 0) {
         const goldAv = grant_reward_list(conn, player_id, [{ PlayerAttr: [{ ResourceTypeSub: 1112, Num: sellGold }] }], ctx);
-        Object.assign(avatar, goldAv || {});
+        mergeAvatarDiff(avatar, goldAv || {});
       }
     }
 

@@ -1171,6 +1171,7 @@ export function validateRpcDataShape(value) {
 
 import { setHistoryArgs, setHistoryActor, setHistoryResult } from "./player_history.js";
 import { recordError, recordClientErrors } from "./error_log.js";
+import { mergeAvatarDiff } from "./avatar_merge.js";
 
 // Bọc RPC: gom biến động tài nguyên của cả lượt gọi rồi ghi sổ cái một lần (resource_ledger.js).
 export function handleRpcRequest(conn, rawBodyStr) {
@@ -4469,7 +4470,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
               make_hero_row: makeHeroRowAndDict,
             }
           );
-          if (bonus_avatar) Object.assign(avatar, bonus_avatar);
+          if (bonus_avatar) mergeAvatarDiff(avatar, bonus_avatar);
         }
 
         if (exp_state.RemainNum < max_num) {

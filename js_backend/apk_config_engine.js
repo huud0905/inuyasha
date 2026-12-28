@@ -30,6 +30,7 @@ import {
   normalizeHeroRebornId,
   resolveHeroRebornClassId,
 } from "./runtime_env.js";
+import { mergeAvatarDiff, mergeAvatars } from "./avatar_merge.js";
 
 export { grant_reward_list };
 
@@ -884,11 +885,11 @@ export function perform_hero_recruit(conn, player_id, data, ctx) {
         if (!success) {
           return err("Kim cương không đủ");
         }
-        Object.assign(avatar, spent_avatar);
+        mergeAvatarDiff(avatar, spent_avatar);
       } else {
         const [success, spent_avatar] = spend_currency(conn, player_id, "diamond", welfarePrice(conn, 80));
         if (success) {
-          Object.assign(avatar, spent_avatar);
+          mergeAvatarDiff(avatar, spent_avatar);
         }
       }
       let guaranteed = null;
@@ -953,11 +954,11 @@ export function perform_hero_recruit(conn, player_id, data, ctx) {
         if (!success) {
           return err("Kim cương không đủ");
         }
-        Object.assign(avatar, spent_avatar);
+        mergeAvatarDiff(avatar, spent_avatar);
       } else {
         const [success, spent_avatar] = spend_currency(conn, player_id, "diamond", welfarePrice(conn, amount));
         if (success) {
-          Object.assign(avatar, spent_avatar);
+          mergeAvatarDiff(avatar, spent_avatar);
         }
       }
     }
@@ -1226,7 +1227,7 @@ export function perform_hero_refine(conn, player_id, data, ctx) {
   }
 
   const [merged, grantAvatar] = _grant_merged(conn, player_id, reward, ctx);
-  const finalAvatar = { ...consumeAvatar, ...grantAvatar };
+  const finalAvatar = mergeAvatars(consumeAvatar, grantAvatar);
   if (Array.isArray(consumeAvatar.HeroInfo)) {
     finalAvatar.HeroInfo = [...consumeAvatar.HeroInfo];
     for (const h of Array.isArray(grantAvatar.HeroInfo) ? grantAvatar.HeroInfo : []) {
@@ -1331,7 +1332,7 @@ export function perform_treasure_refine(conn, player_id, data, ctx) {
     merge_reward_dict(reward, parse_resource_str(`1112,0,${consumedTotal * 1000}`));
   }
   const [merged, grantAvatar] = _grant_merged(conn, player_id, reward, ctx);
-  const finalAvatar = { ...consumeAvatar, ...grantAvatar };
+  const finalAvatar = mergeAvatars(consumeAvatar, grantAvatar);
   if (Array.isArray(consumeAvatar.TreasureInfo)) {
     finalAvatar.TreasureInfo = [...consumeAvatar.TreasureInfo];
     for (const t of Array.isArray(grantAvatar.TreasureInfo) ? grantAvatar.TreasureInfo : []) {
@@ -1373,7 +1374,7 @@ export function perform_equip_refine(conn, player_id, data, ctx) {
   }
 
   const [merged, grantAvatar] = _grant_merged(conn, player_id, reward, ctx);
-  const finalAvatar = { ...consumeAvatar, ...grantAvatar };
+  const finalAvatar = mergeAvatars(consumeAvatar, grantAvatar);
   if (Array.isArray(consumeAvatar.EquipInfo)) {
     finalAvatar.EquipInfo = [...consumeAvatar.EquipInfo];
     for (const e of Array.isArray(grantAvatar.EquipInfo) ? grantAvatar.EquipInfo : []) {
@@ -1873,7 +1874,7 @@ export function perform_hero_rebirth(conn, player_id, data, ctx) {
     save_feature_state(conn, player_id, "reborn", rebornState);
   }
   const prevHeroInfo = Array.isArray(avatar.HeroInfo) ? [...avatar.HeroInfo] : [];
-  Object.assign(avatar, grant_avatar);
+  mergeAvatarDiff(avatar, grant_avatar);
   if (prevHeroInfo.length > 0) {
     const combined = [...prevHeroInfo];
     for (const h of Array.isArray(grant_avatar.HeroInfo) ? grant_avatar.HeroInfo : []) {
@@ -2003,7 +2004,7 @@ export function perform_treasure_rebirth(conn, player_id, data, ctx) {
   if (invRec) clearInvestRecord(conn, player_id, "Treasure", item_id);
   const [merged, grant_avatar] = _grant_merged(conn, player_id, reward, ctx);
   const prevTrInfo = Array.isArray(avatar.TreasureInfo) ? [...avatar.TreasureInfo] : [];
-  Object.assign(avatar, grant_avatar);
+  mergeAvatarDiff(avatar, grant_avatar);
   if (prevTrInfo.length > 0) {
     const combined = [...prevTrInfo];
     for (const t of Array.isArray(grant_avatar.TreasureInfo) ? grant_avatar.TreasureInfo : []) {
@@ -2152,7 +2153,7 @@ export function perform_equip_rebirth(conn, player_id, data, ctx) {
 
   const [merged, grant_avatar] = _grant_merged(conn, player_id, reward, ctx);
   const prevEqInfo = Array.isArray(avatar.EquipInfo) ? [...avatar.EquipInfo] : [];
-  Object.assign(avatar, grant_avatar);
+  mergeAvatarDiff(avatar, grant_avatar);
   if (prevEqInfo.length > 0) {
     const combined = [...prevEqInfo];
     for (const e of Array.isArray(grant_avatar.EquipInfo) ? grant_avatar.EquipInfo : []) {
@@ -2291,7 +2292,7 @@ export function perform_pet_rebirth(conn, player_id, data, ctx) {
   save_feature_state(conn, player_id, "pet", state);
 
   const [merged, grantAvatar] = _grant_merged(conn, player_id, reward, ctx);
-  const avatar = { ...splitAvatar, ...grantAvatar };
+  const avatar = mergeAvatars(splitAvatar, grantAvatar);
   mergeAvatarEntity(avatar, "ModPet", pet, "Id");
   recordRefundLedger(conn, player_id, {
     kind: "pet",

@@ -23,6 +23,7 @@ import {
   spend_currency,
   spend_resource_str,
 } from "./rpc_common.js";
+import { mergeAvatarDiff, mergeAvatars } from "./avatar_merge.js";
 
 export { MOCK_GUILD };
 
@@ -397,7 +398,7 @@ export function _handle_auction(conn, player_id, method, args, ctx) {
       if (diamondNum > 0) {
         const [okSpend, spentAv] = spend_currency(conn, player_id, "diamond", diamondNum);
         if (!okSpend) return err("Không đủ Kim Cương để đấu giá");
-        Object.assign(avatarOut, spentAv);
+        mergeAvatarDiff(avatarOut, spentAv);
       }
       if (goodsNum > 0 && typeof ctx?.upsert_player_goods === "function") {
         const gArr = ctx.upsert_player_goods(conn, player_id, "props", 16050078, -goodsNum);
@@ -405,7 +406,7 @@ export function _handle_auction(conn, player_id, method, args, ctx) {
       }
     } else if (diamondNum > 0) {
       const [, spentAv] = spend_currency(conn, player_id, "diamond", diamondNum);
-      Object.assign(avatarOut, spentAv);
+      mergeAvatarDiff(avatarOut, spentAv);
     }
 
     // Refund previous real bidder via RewardCenter when outbid
@@ -1120,7 +1121,7 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
         _safe_grant(conn, player_id, [{ PlayerAttr: [{ ResourceTypeSub: 1111, Num: 3000 }] }], ctx);
         return err("Không đủ 500.000 Vàng để thành lập Công Hội");
       }
-      createSpendAv = { ...avDia, ...avGold };
+      createSpendAv = mergeAvatars(avDia, avGold);
     }
     const newId = nextNumericEntityId("89");
     const now = _now();
@@ -1235,7 +1236,7 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
           BuildReward: [],
         },
       },
-      { ...createSpendAv, ...(foundingGoods ? { GoodsInfo: { ...(createSpendAv?.GoodsInfo ?? {}), ...foundingGoods } } : {}), GuildId: newId, GuildName: name, IsEnterGuild: 1 },
+      mergeAvatars(createSpendAv, foundingGoods ? { GoodsInfo: { ...(createSpendAv?.GoodsInfo ?? {}), ...foundingGoods } } : {}, { GuildId: newId, GuildName: name, IsEnterGuild: 1 }),
     );
   }
 
@@ -1338,7 +1339,7 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
       } else {
         const [okSp, spAv] = spend_currency(conn, player_id, "diamond", 500);
         if (!okSp) return err("Cần Thẻ Đổi Tên Bang hoặc 500 Kim Cương");
-        Object.assign(avatarOut, spAv);
+        mergeAvatarDiff(avatarOut, spAv);
       }
     }
     guild.Name = newName;
@@ -2736,7 +2737,7 @@ function _reconcile_pvp_inter_reward_str(conn, player_id, fromStr, toStr, ctx) {
   if (addParts.length > 0) {
     const rewardObj = parse_resource_str_to_reward(addParts.join("|"));
     const avGrant = _safe_grant(conn, player_id, [rewardObj], ctx) || {};
-    Object.assign(avatar, avGrant);
+    mergeAvatarDiff(avatar, avGrant);
   }
   for (const part of subParts) {
     const [spOk, spAv] = spend_resource_str(conn, player_id, part, ctx);
@@ -3099,7 +3100,7 @@ export function _handle_pvp_inter(conn, player_id, method, args, ctx) {
 
     const matchReward = parse_resource_str_to_reward(rewardStr);
     const avGrant = _safe_grant(conn, player_id, [matchReward], ctx) || {};
-    const avatar = { ...(staAv || {}), ...(avGrant || {}) };
+    const avatar = mergeAvatars(staAv || {}, avGrant || {});
     return ok({
       IsWin: winInt,
       IsWinFight: winInt,
@@ -3505,7 +3506,7 @@ export function _handle_pvp_inter_shop(conn, player_id, method, args, ctx) {
     save_feature_state(conn, player_id, "pvp_inter_shop", state);
 
     const grantAv = _safe_grant(conn, player_id, [outReward], ctx) || {};
-    const avatar = { ...(spendAv || {}), ...(grantAv || {}) };
+    const avatar = mergeAvatars(spendAv || {}, grantAv || {});
     return ok({ BuyShopInfo: items, BaseGetGameResourceList: [outReward] }, avatar);
   }
 

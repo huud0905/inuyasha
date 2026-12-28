@@ -36,6 +36,7 @@ import {
   consumeStackedEntityBatch,
   normStackNum,
 } from "./entity_stack_helper.js";
+import { mergeAvatarDiff, mergeAvatars } from "./avatar_merge.js";
 
 /**
  * Safe integer conversion.
@@ -877,7 +878,7 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
       if (!unlimited && totalSpentGold > 0) {
         const [goldOk, goldAv] = spend_currency(conn, player_id, "gold", totalSpentGold);
         if (!goldOk) throw new Error("Không đủ vàng");
-        Object.assign(av, goldAv);
+        mergeAvatarDiff(av, goldAv);
       }
       if (!unlimited) {
         for (const [mid, amt] of spentProps.entries()) {
@@ -913,8 +914,8 @@ export function _handle_reborninfo(conn, player_id, key, data, ctx) {
     }
 
     const slotAv = _reborn_recalc_avatar(conn, player_id, ctx);
-    if (activateOnly || singleStep) return ok(JSON.parse(JSON.stringify(hero_reborn)), { ...av, ...slotAv });
-    Object.assign(av, slotAv);
+    if (activateOnly || singleStep) return ok(JSON.parse(JSON.stringify(hero_reborn)), mergeAvatars(av, slotAv));
+    mergeAvatarDiff(av, slotAv);
 
     return ok(
       {

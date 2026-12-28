@@ -30,6 +30,7 @@ import { trustClaimedWin } from "./pve_win_check.js";
 import { kc2027On } from "./kc_2027.js";
 import { charge_sweep } from "./sweep_cost.js";
 import { FIGHT_HP, tuneBoss } from "./yeu_vuong.js";
+import { mergeAvatarDiff, mergeAvatars } from "./avatar_merge.js";
 
 const emptyObject = () => ({});
 const ascending = (a, b) => a - b;
@@ -116,7 +117,7 @@ export function _round32g_claim(conn, player_id, ctx, feature, state, value, rew
     const received = rewards.length > 0 ? grant_reward_list(conn, player_id, rewards, ctx) : {};
     const goods = { ...avatar?.GoodsInfo, ...received?.GoodsInfo };
     const rebornGoods = { ...avatar?.RebornGoodsList, ...received?.RebornGoodsList };
-    const resultAvatar = { ...avatar, ...received };
+    const resultAvatar = mergeAvatars(avatar, received);
     if (Object.keys(goods).length > 0) resultAvatar.GoodsInfo = goods;
     if (Object.keys(rebornGoods).length > 0) resultAvatar.RebornGoodsList = rebornGoods;
     save_feature_state(conn, player_id, feature, state);
@@ -1466,12 +1467,12 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
             if (Object.keys(chargeAvatar).length > 0) {
                 const { GoodsInfo: chargeGoods, ...chargeRest } = chargeAvatar;
                 const existingGoods = avatar.GoodsInfo;
-                Object.assign(avatar, chargeRest);
+                mergeAvatarDiff(avatar, chargeRest);
                 if (chargeGoods && Object.keys(chargeGoods).length > 0) {
                     avatar.GoodsInfo = { ...chargeGoods, ...(existingGoods || {}) };
                 }
             }
-            if (Object.keys(vitAvatar).length > 0) Object.assign(avatar, vitAvatar);
+            if (Object.keys(vitAvatar).length > 0) mergeAvatarDiff(avatar, vitAvatar);
         }
         return resp;
     }
@@ -2302,7 +2303,7 @@ function handleMysteryShop(conn, player_id, key, data, ctx) {
             };
         }
         const grantAvatar = grant_reward_list(conn, player_id, [reward], ctx) ?? {};
-        const avatar = { ...(spentAvatar ?? {}), ...grantAvatar };
+        const avatar = mergeAvatars(spentAvatar ?? {}, grantAvatar);
         if (sellRts === 1501 && grantAvatar.GoodsInfo?.[String(modelId)]) {
             avatar.GoodsHeroDebrisInfo = {
                 ...(avatar.GoodsHeroDebrisInfo ?? {}),
