@@ -129,7 +129,8 @@ local HelpText = {
         "4. Mỗi người mời được tối đa 10 bạn.",
         "5. Mỗi tài khoản và mỗi máy chỉ được tính là người mới một lần trên cả ba máy chủ. Người đã chơi ở máy chủ khác từ trước không tính.",
         "6. Không tính bạn dùng chung máy hoặc chung tài khoản với bạn.",
-        "7. Thời gian ghi ngay trên màn này. Hết giờ thì không nhận quà được nữa, bạn nhớ nhận trước khi kết thúc.",
+        "7. Hai người không nhập mã của nhau được. Ai nhập trước thì tính người đó, người kia nhập mã của bạn khác.",
+        "8. Thời gian ghi ngay trên màn này. Hết giờ thì không nhận quà được nữa, bạn nhớ nhận trước khi kết thúc.",
     },
     TimedAccumulatedLoginLayer = {
         "1. Mỗi ngày vào game được tính một ngày. Các ngày không cần liền nhau.",

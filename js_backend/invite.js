@@ -12,6 +12,7 @@ const NEW_HOURS = 24;
 const NEW_MAX_LV = 40;
 const SCOPE = "__invite__";
 const GONE = 10; // nhân vật đã xoá, chỉ còn giữ dấu
+const CROSS = 11; // người mời đã nhập mã của mình trước, hai người không nhập mã của nhau được
 const DAY_START_WAIT = 180; // người vừa thoát còn hiện online khoảng hai phút, nên ba phút đầu ngày chưa ghi
 
 // Đợt Mời Bạn: 0h 29/12/2026 đến hết 31/1/2027 giờ Việt Nam
@@ -36,7 +37,8 @@ export const REASONS = {
   6: "Quá nhiều bạn chung một mạng",
   7: "Máy này đã có người chơi khác",
   8: "Tài khoản này đã chơi từ trước, không phải người mới",
-  9: "Tài khoản này đã nhập mã ở nhân vật khác"
+  9: "Tài khoản này đã nhập mã ở nhân vật khác",
+  11: "Người này đã nhập mã của bạn rồi"
 };
 
 // Trả về mã mời từ playerId
@@ -216,6 +218,9 @@ function saveJudged(conn, state) {
   mp.saveSharedState(conn, SCOPE, "invite_judged", state);
 }
 
+// Kết quả đã xét của một lời mời; CROSS chỉ tính cho đúng lần nhập đó
+const resultOf = (j, h, t) => (j && j.H === h && (j.R !== CROSS || j.T === t) ? j.R : 0);
+
 export function peers(conn) {
   return mp.loadSharedState(conn, SCOPE, "invite_peers", () => ({}));
 }
@@ -277,6 +282,7 @@ export function candidates(conn, selfId) {
         n: entry.N,
         l: entry.L,
         d: entry.D,
+        t: entry.T,
         a: entry.A,
         u: entry.U,
         g: entry.G,
@@ -301,7 +307,7 @@ export function candidates(conn, selfId) {
 // Người mời của các lời mời chưa xét xong
 export function pendingHosts(conn, selfId) {
   const J = judged(conn).J;
-  const open = candidates(conn, selfId).filter((c) => serverOf(c.h) === selfId && (J[c.p]?.H !== c.h || J[c.p].R === 0 || J[c.p].R === 2));
+  const open = candidates(conn, selfId).filter((c) => serverOf(c.h) === selfId && (resultOf(J[c.p], c.h, c.t) === 0 || resultOf(J[c.p], c.h, c.t) === 2));
   return [...new Set(open.map((c) => c.h))];
 }
 
@@ -312,11 +318,17 @@ export function hostsHere(conn, selfId) {
   const setH = new Set();
   for (const c of allC) {
     if (serverOf(c.h) === selfId) {
-      const r = (jd.J[c.p]?.H === c.h ? jd.J[c.p].R : 0);
+      const r = resultOf(jd.J[c.p], c.h, c.t);
       if (r < 3) setH.add(c.h);
     }
   }
   return [...setH];
+}
+
+// Lời mời của chính người mời đang trỏ ngược về người này (đang chờ, đã tính hoặc đang tìm lại người mời)
+function crossOf(bk, c) {
+  const own = bk.B[c.h];
+  return own && own.H === c.p && !own.X && (own.R === 0 || own.R === 1 || own.R === 2) ? own : null;
 }
 
 // Đánh giá tất cả các lời mời
@@ -325,7 +337,7 @@ export function judgeAll(conn, selfId, nowSec) {
   const jd = judged(conn);
   let changed = false;
 
-  const verdictOf = (c) => (jd.J[c.p]?.H === c.h ? jd.J[c.p].R : 0);
+  const verdictOf = (c) => resultOf(jd.J[c.p], c.h, c.t);
   const hostTrace = (id) => traces(id);
   const share = (a, b) => Array.isArray(a) && Array.isArray(b) && a.some((v) => b.includes(v));
 
@@ -336,12 +348,16 @@ export function judgeAll(conn, selfId, nowSec) {
     const cur = verdictOf(c);
     if (cur >= 3) continue;
 
+    const own = cur === 1 ? null : crossOf(bk, c);
+    if (own && !c.t) continue; // chưa biết giờ nhập của bên kia thì để lượt sau
     const hostRow = conn.execute(`SELECT player_id FROM players WHERE player_id = ?`, [c.h]).fetchone();
     let next = 1;
     if (c.x) {
       next = c.x;
     } else if (!hostRow) {
       next = cur === 1 ? 1 : 2;
+    } else if (own && (own.R === 1 || own.T < c.t || (own.T === c.t && c.h < c.p))) {
+      next = CROSS; // người mời đã nhập mã của người này trước
     } else {
       const h = hostTrace(c.h);
       if (!h || (!c.z && cur !== 1)) {
@@ -379,7 +395,7 @@ export function judgeAll(conn, selfId, nowSec) {
 
     const hasJudgedEntry = jd.J[c.p] && jd.J[c.p].H === c.h;
     if (next !== cur || !hasJudgedEntry) {
-      jd.J[c.p] = { H: c.h, R: next };
+      jd.J[c.p] = { H: c.h, R: next, T: c.t || 0 };
       changed = true;
     }
     if (next === 1 && cur !== 1) accepted.push(c);
@@ -395,7 +411,7 @@ export function judgeAll(conn, selfId, nowSec) {
     if (entry.S === selfId) {
       if (entry.X) continue;
       const jInfo = jd.J[guestId];
-      const targetR = jInfo && jInfo.H === entry.H ? jInfo.R : 0;
+      const targetR = resultOf(jInfo, entry.H, entry.T);
       let hostName = entry.M;
       if (entry.H) {
         const hRow = conn.execute(`SELECT player_name FROM players WHERE player_id = ?`, [entry.H]).fetchone();
@@ -574,7 +590,7 @@ export function applyChecks(conn, results) {
 export function exportInvites(conn, selfId, forServer, known) {
   const bk = book(conn);
   const jd = judged(conn);
-  const v = `${bk.V}.${jd.V}`;
+  const v = `${bk.V}.${jd.V}.t`; // đuôi .t để máy kia nhận lại bản có giờ nhập
   if (known === v) {
     return { ok: true, serverId: selfId, v, same: true };
   }
@@ -588,6 +604,7 @@ export function exportInvites(conn, selfId, forServer, known) {
         n: entry.N,
         l: entry.L,
         d: entry.D,
+        t: entry.T,
         a: entry.A,
         u: entry.U,
         g: entry.G,
@@ -606,7 +623,7 @@ export function exportInvites(conn, selfId, forServer, known) {
         const hRow = conn.execute(`SELECT player_name FROM players WHERE player_id = ?`, [jInfo.H]).fetchone();
         if (hRow) hName = hRow.player_name ?? hRow[0] ?? "";
       }
-      verdicts[guestId] = [jInfo.R, hName, jInfo.H];
+      verdicts[guestId] = [jInfo.R, hName, jInfo.H, jInfo.T || 0];
     }
   }
 
@@ -636,6 +653,7 @@ export function setPeer(conn, serverId, payload) {
         n: String(g.n || "").slice(0, 40),
         l: Math.max(0, Math.trunc(Number(g.l) || 0)),
         d: Math.max(0, Math.trunc(Number(g.d) || 0)),
+        t: Math.max(0, Math.trunc(Number(g.t) || 0)),
         a: String(g.a || ""),
         u: String(g.u || ""),
         g: Array.isArray(g.g) ? g.g.slice(0, 20).map(String) : [],
@@ -657,7 +675,7 @@ export function setPeer(conn, serverId, payload) {
       // kết quả của mã nhập lần trước thì bỏ qua
       if (entry && !entry.X && entry.S === sid && Array.isArray(vArr) && vArr[2] === entry.H) {
         const rawR = Number(vArr[0] || 0);
-        const newR = rawR >= 0 && rawR <= 9 ? rawR : 0;
+        const newR = rawR === CROSS ? (Number(vArr[3]) === entry.T ? CROSS : 0) : rawR >= 0 && rawR <= 9 ? rawR : 0;
         const newM = String(vArr[1] || "");
         if (entry.R !== newR || entry.M !== newM) {
           entry.R = newR;
@@ -798,8 +816,8 @@ export function dropPlayerInvite(conn, playerId) {
   }
 }
 
-// Không tìm thấy người mời, người mời đủ bạn, quá nhiều bạn chung mạng: chưa được tính cho ai nên trong 24 giờ đầu được nhập mã khác
-const RETRY = new Set([2, 5, 6]);
+// Không tìm thấy người mời, người mời đủ bạn, quá nhiều bạn chung mạng, nhập mã của nhau: chưa được tính cho ai nên trong 24 giờ đầu được nhập mã khác
+const RETRY = new Set([2, 5, 6, CROSS]);
 
 // Mã của máy chủ không có thật thì báo sai ngay, nếu không lời mời chờ mãi
 function serverKnown(conn, id, selfId) {
@@ -924,6 +942,10 @@ export function handle_invite_rpc(conn, player_id, key, args, ctx) {
 
     const hostServer = parsed.server;
     const hostId = parsed.playerId;
+    // người kia đã nhập mã của mình thì không nhập ngược lại
+    const J = judged(conn).J;
+    const crossed = candidates(conn, selfId).some((c) => c.p === hostId && c.h === player_id && !c.x && resultOf(J[c.p], c.h, c.t) < 3);
+    if (crossed) return err("Người này đã nhập mã của bạn rồi, bạn nhập mã của người khác nhé");
     const hostRow = conn.execute(`SELECT player_id, player_name FROM players WHERE player_id = ?`, [hostId]).fetchone();
     if (hostServer === selfId && !hostRow) {
       return err("Mã mời không đúng");
