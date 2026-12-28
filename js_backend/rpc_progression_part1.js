@@ -982,8 +982,33 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     }
     const nextMid = curMid + 1;
 
+    let goldCost = 0;
+    const targetRow = apk_config_engine._model_row("GemModel.json", nextMid);
+    const syntheticUse = String(targetRow?.syntheticUse ?? "").trim();
+    if (syntheticUse) {
+      for (const part of syntheticUse.split("||")) {
+        const segs = part.trim().split(",");
+        if (segs.length >= 3 && Number(segs[0].trim()) === 1112) {
+          const amt = Math.trunc(Number(segs[2].trim()));
+          if (Number.isSafeInteger(amt) && amt > 0) {
+            goldCost = amt;
+            break;
+          }
+        }
+      }
+    }
+
+    let goldAvatar = null;
+    if (goldCost > 0) {
+      const [paid, gAvatar] = spend_currency(conn, playerId, "gold", goldCost);
+      if (!paid) {
+        return err("Không đủ Vàng để hợp đá");
+      }
+      goldAvatar = gAvatar;
+    }
+
     if (isEquippedUpgrade) {
-      const upgradeAvatar = { ...curAvatar };
+      const upgradeAvatar = { ...curAvatar, ...(goldAvatar ?? {}) };
       gemsState.GemInfo = gemList;
       const cBatch = consumeStackedEntityBatch(conn, playerId, "Gem", consumeQtyById, {
         stateObj: gemsState,
@@ -1052,6 +1077,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
         upgradeAvatar
       );
     } else {
+      if (goldAvatar) Object.assign(curAvatar, goldAvatar);
       gemsState.GemInfo = gemList;
       const cBatch = consumeStackedEntityBatch(conn, playerId, "Gem", requiredQtyById, {
         stateObj: gemsState,
@@ -1101,15 +1127,64 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       }
     }
 
+    const getGemComposeGoldCost = (targetMid) => {
+      const row = apk_config_engine._model_row("GemModel.json", targetMid);
+      const s = String(row?.syntheticUse ?? "").trim();
+      if (!s) return 0;
+      for (const part of s.split("||")) {
+        const segs = part.trim().split(",");
+        if (segs.length >= 3 && Number(segs[0].trim()) === 1112) {
+          const amt = Math.trunc(Number(segs[2].trim()));
+          if (Number.isSafeInteger(amt) && amt > 0) return amt;
+        }
+      }
+      return 0;
+    };
+
+    const isUnlimited = temp_unlimited_config.is_unlimited();
+    let remainingGold = 0;
+    if (!isUnlimited) {
+      const goldRow = conn.execute("SELECT gold FROM players WHERE player_id = ?", [playerId]).fetchone();
+      const rawGold = Math.floor(Number(goldRow?.[0] ?? 0));
+      remainingGold = Number.isFinite(rawGold) && rawGold > 0
+        ? Math.min(rawGold, Number.MAX_SAFE_INTEGER)
+        : 0;
+    }
+
     const consumeQtyById = new Map();
     const outCountByMid = new Map();
     let totalCombined = 0;
+    let totalGoldCost = 0;
+    let blockedByGold = false;
 
     for (const mid of [...byModel.keys()].sort((a, b) => a - b)) {
       const bucket = byModel.get(mid);
       const totalUnits = bucket.reduce((s, b) => s + b.rem, 0);
-      const combines = Math.floor(totalUnits / 4);
-      if (combines <= 0) continue;
+      const maxByStones = Math.floor(totalUnits / 4);
+      if (maxByStones <= 0) continue;
+      const nextM = mid + 1;
+      const unitPrice = getGemComposeGoldCost(nextM);
+      let combines = maxByStones;
+      if (!isUnlimited && unitPrice > 0) {
+        const maxByGold = Math.floor(remainingGold / unitPrice);
+        combines = Math.min(maxByStones, maxByGold);
+        if (combines <= 0) {
+          blockedByGold = true;
+          continue;
+        }
+      }
+      if (unitPrice > 0) {
+        const maxSafe = Math.floor((Number.MAX_SAFE_INTEGER - totalGoldCost) / unitPrice);
+        if (combines > maxSafe) {
+          combines = maxSafe;
+        }
+        if (combines <= 0) continue;
+        const cost = combines * unitPrice;
+        totalGoldCost += cost;
+        if (!isUnlimited) {
+          remainingGold -= cost;
+        }
+      }
       let need = combines * 4;
       for (const b of bucket) {
         if (need <= 0) break;
@@ -1118,13 +1193,23 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
         need -= take;
         consumeQtyById.set(b.id, (consumeQtyById.get(b.id) || 0) + take);
       }
-      const nextM = mid + 1;
       outCountByMid.set(nextM, (outCountByMid.get(nextM) || 0) + combines);
       totalCombined += combines;
     }
 
     if (totalCombined === 0) {
+      if (blockedByGold) {
+        return err("Không đủ Vàng để hợp đá");
+      }
       return err("Không đủ 4 đá cùng loại cùng cấp để hợp nhanh");
+    }
+
+    if (totalGoldCost > 0) {
+      const [paid, goldAvatar] = spend_currency(conn, playerId, "gold", totalGoldCost);
+      if (!paid) {
+        return err("Không đủ Vàng để hợp đá");
+      }
+      Object.assign(curAvatar, goldAvatar);
     }
 
     const cBatch = consumeStackedEntityBatch(conn, playerId, "Gem", consumeQtyById, {
