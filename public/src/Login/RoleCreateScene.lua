@@ -388,6 +388,7 @@ function RoleCreateScene:createOperateLayer(parentLayer)
         position = cc.p(568, 40),
         textColor = ColorList.ccWhite,
         clickAction = function()
+            if self.mEnteringGame then return end
             local rawName = tostring(self.mRoleNameEditBox:getText() or "")
             local nameStr = string.trim and string.trim(rawName) or rawName:match("^%s*(.-)%s*$")
             local nameLen = (string.utf8len and string.utf8len(nameStr)) or #nameStr
@@ -471,6 +472,7 @@ function RoleCreateScene:responseGameInitData(response)
     launchStepInfo(8, 3, "responseGameInitData")
     LoadingWait:ends()
     if response and response.Status == 0 then
+        self.mEnteringGame = true -- chặn bấm lặp nút Bắt Đầu khi chờ chuyển cảnh
         NetworkResData:updateInitData(response.Value)
 
         -- 登陆聊天服务器
@@ -494,16 +496,45 @@ function RoleCreateScene:responseGameInitData(response)
         IPlatform:getInstance():cpInfo(json.encode(enterTable))
         dump(enterTable, "Call IPlatform cpInfo EnterGame:")
         launchStepInfo(8, 4, "role end")
+        -- Chuyển cảnh tối đa một lần
+        local wentNext = false
+        local function goNext()
+            if wentNext then return end
+            wentNext = true
+            -- 播放 片头动画，然后再进入主界面
+            if NetworkResData:moduleIsOpenInServer(ModuleSub.eCartoonSwitch) then
+                game.replaceScene(require("Login.CgScene").new({playPart = "1"}), "CCtransitionCrossFade", 0)
+            else
+                GuideMng:enterGamePage()
+            end
+        end
         -- Gửi request mã mời nếu có
         if type(self.mInviteCode) == "string" and self.mInviteCode ~= "" then
-            HttpRequest("Invite", "Bind", {self.mInviteCode}, function() end)
+            local code = self.mInviteCode
             self.mInviteCode = nil
-        end
-        -- 播放 片头动画，然后再进入主界面
-        if NetworkResData:moduleIsOpenInServer(ModuleSub.eCartoonSwitch) then
-            game.replaceScene(require("Login.CgScene").new({playPart = "1"}), "CCtransitionCrossFade", 0)
+            HttpRequest("Invite", "Bind", {code}, function(inviteResp)
+                local ok = pcall(function()
+                    if wentNext then return end
+                    if inviteResp and inviteResp.Status == 0 then
+                        ui.showFlashView({text = "Đã nhập mã mời"})
+                        self:runAction(cc.Sequence:create(cc.DelayTime:create(1.5), cc.CallFunc:create(goNext)))
+                    else
+                        -- Lý do lỗi đã có flash chung của HttpClient ở giữa màn
+                        ui.showFlashView({
+                            text = "Bạn nhập lại mã được ở màn Mời Bạn trong 24 giờ đầu",
+                            beginPos = cc.p(display.cx, display.cy - 90),
+                        })
+                        self:runAction(cc.Sequence:create(cc.DelayTime:create(3), cc.CallFunc:create(goNext)))
+                    end
+                end)
+                if not ok then
+                    goNext()
+                end
+            end)
+            -- Hẹn giờ an toàn phòng request không gọi callback
+            self:runAction(cc.Sequence:create(cc.DelayTime:create(12), cc.CallFunc:create(goNext)))
         else
-            GuideMng:enterGamePage()
+            goNext()
         end
 
     end

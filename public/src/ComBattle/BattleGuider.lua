@@ -1549,30 +1549,42 @@ function BattleGuider:actionSkill(params)
     BattleData.battle.layer.uiLayer:addChild(motionstreak)
     motionstreak:setLocalZOrder(1)
 
+    -- Tránh xử lý chạm lại sau khi đã hoàn thành hướng dẫn
+    local finished = false
+
     --注册触摸事件
     ui.registerSwallowTouch({
         node = touchLayer ,
         allowTouch = true,
         beganEvent = function(touch, event)
+            if finished then return true end
             local pos = touch:getLocation()
 
-            motionstreak:reset()
-            motionstreak:setVisible(true)
+            if motionstreak and not tolua.isnull(motionstreak) then
+                motionstreak:reset()
+                motionstreak:setVisible(true)
+            end
 
             testTouchNode(pos)
             return true
         end,
         movedEvent = function(touch, event)
+            if finished then return end
             local pos = touch:getLocation()
 
             if pos.y < 140 * bd.MinScale then
-                motionstreak:setPosition(pos)
+                if motionstreak and not tolua.isnull(motionstreak) then
+                    motionstreak:setPosition(pos)
+                end
             end
 
             testTouchNode(pos)
         end,
         endedEvent = function(touch, event)
-            motionstreak:setVisible(false)
+            if finished then return end
+            if motionstreak and not tolua.isnull(motionstreak) then
+                motionstreak:setVisible(false)
+            end
 
             local finish = true
             for i , v in pairs(params.data.pos) do
@@ -1589,16 +1601,20 @@ function BattleGuider:actionSkill(params)
                 end
             end
             if finish then
+                finished = true
                 if params.data.skillguide == 1 then
                     --GuideMgr:saveGuideStep(GuideMgr.RecordID, 9, nil, true)
                 elseif params.data.skillguide == 2 then
                     --GuideMgr:saveGuideStep(GuideMgr.RecordID, 11, nil, true)
                 end
 
-                vtable:removeFromParent()
+                if vtable and not tolua.isnull(vtable) then
+                    vtable:removeFromParent()
+                end
                 if motionstreak and not tolua.isnull(motionstreak) then
                     motionstreak:removeFromParent()
                 end
+                motionstreak = nil
                 touchList = {}
                 if BattleData.battle.layer.uiLayer.spriteFigure then
                     BattleData.battle.layer.uiLayer.spriteFigure:removeFromParent()

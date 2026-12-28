@@ -497,12 +497,12 @@ export function openGuests(conn) {
 
 const signOf = (t) => t.a + ":" + [...t.g].sort().join(",");
 
-// Người mới chưa được đủ máy chủ xác nhận, hoặc vừa đổi máy
+// Chỉ kiểm tra người đang chờ duyệt; bạn đã nhận thì đổi máy không xét lại, chỉ loại khi dính tới người mời
 export function needCheck(conn, nowSec) {
   const bk = book(conn);
   const res = [];
   for (const [p, entry] of Object.entries(bk.B)) {
-    if (entry.X || (entry.R !== 0 && entry.R !== 1)) continue;
+    if (entry.X || entry.R !== 0) continue;
     const t = traces(p);
     if (t && t.q && t.q.length > 0) {
       const s = signOf(t);
@@ -819,12 +819,12 @@ export function dropPlayerInvite(conn, playerId) {
 // Không tìm thấy người mời, người mời đủ bạn, quá nhiều bạn chung mạng, nhập mã của nhau: chưa được tính cho ai nên trong 24 giờ đầu được nhập mã khác
 const RETRY = new Set([2, 5, 6, CROSS]);
 
-// Mã của máy chủ không có thật thì báo sai ngay, nếu không lời mời chờ mãi
+// Từ chối mã của máy chủ không có thật hoặc thiếu apiUrl; S1 luôn tồn tại vì server.js có địa chỉ dự phòng
 function serverKnown(conn, id, selfId) {
-  if (id === selfId) return true;
+  if (id === selfId || id === 1) return true;
   const state = mp.loadSharedState(conn, "__global__", "admin_servers", () => ({}));
-  const list = Array.isArray(state.list) ? state.list : [];
-  return list.some((s) => Number(s?.id) === id && s?.apiUrl);
+  const list = Array.isArray(state) ? state : Array.isArray(state?.list) ? state.list : [];
+  return list.some((s) => Number(s?.id || s?.ServerID) === id && String(s?.apiUrl || "").trim());
 }
 
 // Xử lý các yêu cầu RPC invite
