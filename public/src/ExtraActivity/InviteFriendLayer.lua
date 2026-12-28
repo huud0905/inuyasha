@@ -140,14 +140,20 @@ function InviteFriendLayer:drawTop()
         local reason = tostring(bound.Reason or "")
         text(topBox, "Lời mời không được duyệt: " .. reason, rightX, 39, 20, cc.c3b(255, 170, 150), 0, _FONT_DEFAULT, W / 2 - 50)
     elseif canBind == 1 then
-        text(topBox, "Nhập mã mời:", rightX - 60, 39, 24, cc.c3b(255, 226, 120))
+        local y = 39
+        if state then
+            -- mã trước chưa được tính cho ai nên được nhập mã khác
+            y = 50
+            text(topBox, "Mã trước chưa được tính: " .. tostring(bound.Reason or "") .. ". Bạn nhập mã khác nhé.", rightX - 60, 16, 18, cc.c3b(255, 255, 255), 0, _FONT_DEFAULT, W / 2 + 40)
+        end
+        text(topBox, "Nhập mã mời:", rightX - 60, y, 24, cc.c3b(255, 226, 120))
         local editBox = ui.newEditBox({
             image = "hy_1.png",
             size = cc.size(210, 42),
             fontSize = 24,
             fontColor = ColorList.ccWhite
         })
-        editBox:setPosition(cc.p(rightX + 205, 39))
+        editBox:setPosition(cc.p(rightX + 205, y))
         topBox:addChild(editBox)
 
         local confirmBtn = ui.newButton({
@@ -165,7 +171,7 @@ function InviteFriendLayer:drawTop()
             end
         })
         confirmBtn:setScale(0.8)
-        confirmBtn:setPosition(cc.p(rightX + 375, 39))
+        confirmBtn:setPosition(cc.p(rightX + 375, y))
         topBox:addChild(confirmBtn)
     else
         text(topBox, "Bạn bè mới tạo nhân vật thì nhập mã này để cùng nhận quà", rightX, 39, 20, cc.c3b(255, 255, 255), 0, _FONT_DEFAULT, W / 2 - 50)

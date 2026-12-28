@@ -39,6 +39,7 @@ export function codeOf(playerId) {
 
 // Phân tích mã mời
 export function parseCode(text) {
+  if (typeof text !== "string" && typeof text !== "number") return null;
   const textStr = String(text ?? "");
   if (textStr.startsWith("0")) return null;
   const digits = textStr.replace(/\D/g, "");
@@ -70,6 +71,58 @@ function hash(kind, value) {
   if (!value) return "";
   const h = crypto.createHash("sha256").update(`inu-invite:${kind}:${value}`).digest("hex");
   return h.slice(0, 16);
+}
+
+// Một hộp thư viết được nhiều kiểu: phần sau dấu + bị bỏ qua, Gmail bỏ qua cả dấu chấm. Quy về một kiểu để không lập nhiều tài khoản từ một hộp thư
+function mailbox(key) {
+  const s = String(key || "").trim().toLowerCase();
+  const at = s.lastIndexOf("@");
+  if (at <= 0) return s;
+  let name = s.slice(0, at);
+  const host = s.slice(at + 1);
+  const plus = name.indexOf("+");
+  if (plus >= 0) name = name.slice(0, plus);
+  const realHost = host === "googlemail.com" ? "gmail.com" : host;
+  if (realHost === "gmail.com") name = name.replace(/\./g, "");
+  if (!name) return s;
+  return `${name}@${realHost}`;
+}
+
+// Hai dấu vết có phải cùng một tài khoản không (u dùng khi máy chủ kia chỉ ghi số tài khoản, chưa ghi email)
+const sameOwner = (x, y) => Boolean(x.a && y.a) && (x.a === y.a || x.a === y.u || x.u === y.a);
+
+// Lấy các tài khoản trên máy chủ này thuộc về cùng một người
+async function accountsLike(src, key, uid, chars) {
+  const box = mailbox(key);
+  const ids = [];
+  const keys = [key, key.toLowerCase()];
+  if (uid) keys.push("sso_" + uid);
+  if (/^sso_\d+$/.test(key)) ids.push(key.slice(4));
+  let where = `a.account_key IN (?, ?)`;
+  const params = [keys[0], keys[1]];
+  if (uid) {
+    where += ` OR a.account_key = ?`;
+    params.push("sso_" + uid);
+  }
+  if (ids.length > 0) {
+    where += ` OR a.account_id = ?`;
+    params.push(ids[0]);
+  }
+  if (box.includes("@")) {
+    const host = box.slice(box.lastIndexOf("@") + 1);
+    where += ` OR a.account_key LIKE ?`;
+    params.push(box[0] + "%@" + (host === "gmail.com" ? "g%mail.com" : host));
+  }
+  const sql = `SELECT a.account_id, a.account_key, a.created_at, EXISTS (SELECT 1 FROM ${chars} s WHERE s.account_id = a.account_id AND s.is_new_player = 0) AS played FROM accounts a WHERE ${where}`;
+  const rows = await accessLog.readRows(src, sql, params);
+  return rows
+    .map((r) => ({
+      id: String(r.account_id ?? r[0] ?? ""),
+      key: String(r.account_key ?? r[1] ?? "").trim(),
+      t: Number(r.created_at ?? r[2] ?? 0) || 0,
+      played: Number(r.played ?? r[3] ?? 0) === 1
+    }))
+    .filter((r) => keys.includes(r.key) || ids.includes(r.id) || (r.key && mailbox(r.key) === box));
 }
 
 // Dấu vết từng người: tài khoản, máy, mạng. Nhật ký truy cập chỉ có đủ ở Turso nên phải đọc trước rồi giữ lại.
@@ -119,7 +172,7 @@ export async function loadTrace(src, conn, playerId, nowSec) {
   }
   if (!acc) return cached || null;
   const k = String(acc.account_key ?? acc[0] ?? "").trim();
-  const t = { k, a: hash("acc", (k || accId).toLowerCase()), q: [], g: [], i: [], at: nowSec };
+  const t = { id: accId, k, a: hash("acc", mailbox(k || accId)), u: hash("acc", "sso_" + accId), q: [], g: [], i: [], at: nowSec };
   const found = await accessLog.playerTraces(src, playerId, nowSec - 60 * 86400);
   keep(t, found);
   if (cached) {
@@ -185,6 +238,7 @@ export function candidates(conn, selfId) {
         l: entry.L,
         d: entry.D,
         a: entry.A,
+        u: entry.U,
         g: entry.G,
         i: entry.I,
         z: entry.Z ? 1 : 0,
@@ -252,18 +306,24 @@ export function judgeAll(conn, selfId, nowSec) {
       const h = hostTrace(c.h);
       if (!h || (!c.z && cur !== 1)) {
         continue;
-      } else if (c.a && c.a === h.a) {
+      } else if (sameOwner(c, h)) {
         next = 3;
       } else if (share(c.g, h.g)) {
         next = 4;
       } else if (cur === 1) {
         next = 1;
       } else if (
-        accepted.some((o) => o.p !== c.p && ((c.a && o.a === c.a) || share(o.g, c.g)))
+        accepted.some((o) => o.p !== c.p && (sameOwner(c, o) || share(o.g, c.g)))
       ) {
         next = 7;
       } else {
-        const sameHostAccepted = accepted.filter((o) => o.h === c.h).length;
+        // Bạn đã cho quà rồi thì vẫn chiếm một chỗ, kể cả khi họ xoá nhân vật; nếu không sẽ mời quá 10 người
+        const sameHostAccepted = new Set([
+          ...accepted.filter((o) => o.h === c.h && o.p !== c.p).map((o) => o.p),
+          ...Object.entries(mine(conn, c.h).H || {})
+            .filter(([id, steps]) => id !== String(c.p) && Array.isArray(steps) && steps.length > 0)
+            .map(([id]) => id)
+        ]).size;
         if (sameHostAccepted >= MAX_FRIENDS) {
           next = 5;
         } else if (
@@ -334,6 +394,7 @@ export function refreshGuests(conn, nowSec) {
     const oldL = entry.L;
     const oldD = entry.D;
     const oldA = entry.A;
+    const oldU = entry.U;
     const oldG = JSON.stringify(entry.G);
     const oldI = JSON.stringify(entry.I);
 
@@ -342,6 +403,7 @@ export function refreshGuests(conn, nowSec) {
     entry.D = pDays;
     if (tInfo) {
       entry.A = tInfo.a;
+      entry.U = tInfo.u;
       entry.G = tInfo.g.slice(-20);
       entry.I = tInfo.i.slice(-20);
     }
@@ -351,6 +413,7 @@ export function refreshGuests(conn, nowSec) {
       oldL !== entry.L ||
       oldD !== entry.D ||
       oldA !== entry.A ||
+      oldU !== entry.U ||
       oldG !== JSON.stringify(entry.G) ||
       oldI !== JSON.stringify(entry.I)
     ) {
@@ -388,7 +451,7 @@ export function needCheck(conn, nowSec) {
     if (t && t.q && t.q.length > 0) {
       const s = signOf(t);
       if (s !== entry.Z) {
-        res.push({ p, k: t.k, a: t.a, g: t.g, d: t.q, t: entry.T, s });
+        res.push({ p, k: t.k, u: t.id, a: t.a, g: t.g, d: t.q, t: entry.T, s });
       }
     }
   }
@@ -400,16 +463,22 @@ export async function checkHere(src, conn, ask, home) {
   const p = String(ask.p || "");
   const k = String(ask.k || "");
   const a = String(ask.a || "");
+  const u = String(ask.u || "");
   const g = Array.isArray(ask.g) ? ask.g.map(String).filter(Boolean).slice(0, 40) : [];
   const d = Array.isArray(ask.d) ? ask.d.map(String).filter(Boolean).slice(0, 40) : [];
   const t = Math.trunc(Number(ask.t) || 0);
   if (!p || t <= 0) throw new Error("bad ask");
 
+  // Chỉ tính là "đã chơi" khi có nhân vật tạo xong; người mới đăng ký mà chưa tạo nhân vật vẫn là người mới
+  const chars = src.turso ? "player_snapshots" : "players";
+  const own = k ? await accountsLike(src, k, u, chars) : [];
+  // tài khoản của người này trên máy chủ này, kể cả khi đã đổi email
+  const ids = new Set(own.map((r) => hash("acc", "sso_" + r.id)));
   const bk = book(conn);
   for (const [id, e] of Object.entries(bk.B)) {
     if (id === p || e.X || (e.R !== 0 && e.R !== 1 && e.R !== GONE)) continue;
     const before = e.T < t || (e.T === t && id < p);
-    if (a && e.A === a && (before || e.R === 1)) return 9;
+    if (((a && e.A === a) || ids.has(e.U)) && (before || e.R === 1)) return 9;
     if (!before) continue;
     if ((!e.A || !e.G?.length) && Date.now() / 1000 - e.T < 600) {
       // người nhập trước chưa có dấu vết thì để bên hỏi chờ lượt sau, tránh nhập ba mã cùng lúc
@@ -418,21 +487,9 @@ export async function checkHere(src, conn, ask, home) {
     if (Array.isArray(e.G) && e.G.some((v) => g.includes(v))) return 7;
   }
 
-  // Chỉ tính là "đã chơi" khi có nhân vật tạo xong; người mới đăng ký mà chưa tạo nhân vật vẫn là người mới
-  const chars = src.turso ? "player_snapshots" : "players";
-  if (!home) {
-    if (k) {
-      let rows = [];
-      if (/^sso_\d+$/.test(k)) {
-        rows = await accessLog.readRows(src, `SELECT a.created_at FROM accounts a WHERE a.account_id = ? AND EXISTS (SELECT 1 FROM ${chars} s WHERE s.account_id = a.account_id AND s.is_new_player = 0)`, [k.slice(4)]);
-      } else {
-        rows = await accessLog.readRows(src, `SELECT a.created_at FROM accounts a WHERE a.account_key IN (?, ?) AND EXISTS (SELECT 1 FROM ${chars} s WHERE s.account_id = a.account_id AND s.is_new_player = 0)`, [k, k.toLowerCase()]);
-      }
-      for (const r of rows) {
-        const cat = Number(r.created_at ?? r[0] ?? 0);
-        if (cat <= t - NEW_HOURS * 3600) return 8;
-      }
-    }
+  for (const r of own) {
+    if (home && r.id === u) continue;
+    if (r.played && r.t <= t - NEW_HOURS * 3600) return 8;
   }
 
   if (d.length > 0) {
@@ -492,6 +549,7 @@ export function exportInvites(conn, selfId, forServer, known) {
         l: entry.L,
         d: entry.D,
         a: entry.A,
+        u: entry.U,
         g: entry.G,
         i: entry.I,
         z: entry.Z ? 1 : 0,
@@ -508,7 +566,7 @@ export function exportInvites(conn, selfId, forServer, known) {
         const hRow = conn.execute(`SELECT player_name FROM players WHERE player_id = ?`, [jInfo.H]).fetchone();
         if (hRow) hName = hRow.player_name ?? hRow[0] ?? "";
       }
-      verdicts[guestId] = [jInfo.R, hName];
+      verdicts[guestId] = [jInfo.R, hName, jInfo.H];
     }
   }
 
@@ -539,6 +597,7 @@ export function setPeer(conn, serverId, payload) {
         l: Math.max(0, Math.trunc(Number(g.l) || 0)),
         d: Math.max(0, Math.trunc(Number(g.d) || 0)),
         a: String(g.a || ""),
+        u: String(g.u || ""),
         g: Array.isArray(g.g) ? g.g.slice(0, 20).map(String) : [],
         i: Array.isArray(g.i) ? g.i.slice(0, 20).map(String) : [],
         z: g.z ? 1 : 0,
@@ -555,7 +614,8 @@ export function setPeer(conn, serverId, payload) {
     let bkChanged = false;
     for (const [guestId, vArr] of Object.entries(payload.verdicts)) {
       const entry = bk.B[guestId];
-      if (entry && !entry.X && entry.S === sid && Array.isArray(vArr)) {
+      // kết quả của mã nhập lần trước thì bỏ qua
+      if (entry && !entry.X && entry.S === sid && Array.isArray(vArr) && vArr[2] === entry.H) {
         const rawR = Number(vArr[0] || 0);
         const newR = rawR >= 0 && rawR <= 9 ? rawR : 0;
         const newM = String(vArr[1] || "");
@@ -687,7 +747,7 @@ export function dropPlayerInvite(conn, playerId) {
     const old = bk.B[playerId];
     if (old) {
       // giữ dấu tài khoản và máy để xoá nhân vật rồi tạo lại không được tính thêm lần nữa
-      if (!old.X && (old.R === 0 || old.R === 1)) bk.B[playerId] = { H: "", S: 0, T: old.T, N: "", L: 0, D: 0, A: old.A, G: old.G, I: [], R: GONE, M: "", Z: "", X: 0 };
+      if (!old.X && (old.R === 0 || old.R === 1)) bk.B[playerId] = { H: "", S: 0, T: old.T, N: "", L: 0, D: 0, A: old.A, U: old.U, G: old.G, I: [], R: GONE, M: "", Z: "", X: 0 };
       else delete bk.B[playerId];
       bk.V += 1;
       saveBook(conn, bk);
@@ -695,6 +755,17 @@ export function dropPlayerInvite(conn, playerId) {
   } catch (e) {
     console.warn(e);
   }
+}
+
+// Không tìm thấy người mời, người mời đủ bạn, quá nhiều bạn chung mạng: chưa được tính cho ai nên trong 24 giờ đầu được nhập mã khác
+const RETRY = new Set([2, 5, 6]);
+
+// Mã của máy chủ không có thật thì báo sai ngay, nếu không lời mời chờ mãi
+function serverKnown(conn, id, selfId) {
+  if (id === selfId) return true;
+  const state = mp.loadSharedState(conn, "__global__", "admin_servers", () => ({}));
+  const list = Array.isArray(state.list) ? state.list : [];
+  return list.some((s) => Number(s?.id) === id && s?.apiUrl);
 }
 
 // Xử lý các yêu cầu RPC invite
@@ -717,7 +788,7 @@ export function handle_invite_rpc(conn, player_id, key, args, ctx) {
   const now = Math.floor(Date.now() / 1000);
 
   const canBind = (entry) => {
-    if (entry && entry.R !== 2) return false;
+    if (entry && !RETRY.has(entry.R)) return false;
     try {
       const pRow = conn.execute(
         `SELECT p.lv AS lv, a.created_at AS t FROM players p JOIN accounts a ON a.account_id = p.account_id WHERE p.player_id = ?`,
@@ -791,20 +862,23 @@ export function handle_invite_rpc(conn, player_id, key, args, ctx) {
   }
 
   if (key === "invite.bind") {
-    const codeArg = String(args?.[0] ?? "");
-    const parsed = parseCode(codeArg);
-    if (!parsed || parsed.server < 1 || parsed.server > 9) return err("Mã mời không đúng");
+    const parsed = parseCode(args?.[0]);
+    if (!parsed || !serverKnown(conn, parsed.server, selfId)) return err("Mã mời không đúng");
     if (parsed.playerId === player_id) return err("Không nhập được mã của chính mình");
 
     const bk = book(conn);
     const existingEntry = bk.B[player_id];
-    if (existingEntry && existingEntry.R !== 2) {
+    if (existingEntry && !RETRY.has(existingEntry.R)) {
       return err("Bạn đã nhập mã mời rồi");
     }
 
     if (!canBind(existingEntry)) {
       return err("Chỉ nhập được mã trong 24 giờ đầu sau khi tạo nhân vật và khi chưa quá cấp 40");
     }
+
+    const accRow = conn.execute(`SELECT a.account_key AS k FROM players p JOIN accounts a ON a.account_id = p.account_id WHERE p.player_id = ?`, [player_id]).fetchone();
+    const accKey = accRow ? String(accRow.k ?? accRow[0] ?? "") : "";
+    if (accKey.startsWith("guest_")) return err("Bạn đăng ký tài khoản bằng email rồi mới nhập mã được"); // tài khoản khách không cần email, lập bao nhiêu cũng được
 
     const hostServer = parsed.server;
     const hostId = parsed.playerId;
@@ -827,6 +901,7 @@ export function handle_invite_rpc(conn, player_id, key, args, ctx) {
       L: pLv,
       D: 0,
       A: tInfo ? tInfo.a : "",
+      U: tInfo ? tInfo.u : "",
       G: tInfo ? tInfo.g.slice(-20) : [],
       I: tInfo ? tInfo.i.slice(-20) : [],
       R: 0,

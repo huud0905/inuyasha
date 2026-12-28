@@ -3770,7 +3770,7 @@ async function main() {
         let code = await invite.checkHere(src, conn, ask, true).catch(() => -1);
         for (const p of peers) {
           if (code !== 0) break;
-          const bodyText = JSON.stringify({ p: ask.p, k: ask.k, a: ask.a, g: ask.g, d: ask.d, t: ask.t });
+          const bodyText = JSON.stringify({ p: ask.p, k: ask.k, u: ask.u, a: ask.a, g: ask.g, d: ask.d, t: ask.t });
           const sig = signPeerAccountQuery(`invite_check:${crypto.createHash("sha256").update(bodyText).digest("hex")}`);
           const r = await postPeerJsonGlobal(`${p.apiUrl}/api/internal/invite-check`, bodyText, { "x-inu-peer-sig": sig }, 5000);
           code = r?.ok === true && Number.isInteger(r.code) ? r.code : -1;
