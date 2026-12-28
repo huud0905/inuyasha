@@ -261,6 +261,18 @@ function normalize(value, template, key, path, budget, runtime = template, field
 
   if (plainObject(template)) {
     if (!plainObject(value)) throw badShape();
+    // Kiểm tra cấu trúc bảng charge.accumdays linh hoạt từ 1 đến 31 ngày liên tiếp
+    if (path === key && key === "charge.accumdays") {
+      const days = Object.keys(value).map(Number).sort((a, b) => a - b);
+      if (days.length === 0 || days.length > 31 || days.some((d, i) => d !== i + 1)) {
+        throw new RangeError(`${path}: các ngày phải liền nhau từ ngày 1, tối đa 31 ngày`);
+      }
+      if (days.some((d) => !Array.isArray(value[String(d)]) || value[String(d)].length === 0)) {
+        throw new RangeError(`${path}: mỗi ngày phải có ít nhất một món`);
+      }
+      const sample = Object.values(template)[0];
+      template = Object.fromEntries(days.map((d) => [String(d), template[d] ?? sample]));
+    }
     const fields = Object.keys(template).filter((name) => !entryWithNum(template) || !MIRRORS.has(name));
     if (path === key) {
       budget.rows += fields.length;

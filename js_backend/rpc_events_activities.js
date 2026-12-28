@@ -4,6 +4,7 @@ import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import { success_target_progress, oldSuccessRedDotCache } from "./success_targets.js";
 import { clearAchievementRedDot } from "./player_profile.js";
+import { LOGIN_EVENT_MODS, loginDaysInRun, loginRun, pushLoginDay } from "./login_event.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as admin_engine from "./admin_engine.js";
@@ -123,6 +124,7 @@ export function record_daily_login_progress(conn, player_id, now = nowTs()) {
 
   if (isNewDay) {
     tracker.LastDay = vnDay;
+    pushLoginDay(tracker, vnDay); // các ngày đã vào game, dùng cho sự kiện đếm theo đợt
     tracker.TotalDays = Math.max(1, _int(tracker.TotalDays, 0) + 1);
 
     // 1. Unlock next GiftLogin tier (1..7)
@@ -2635,10 +2637,10 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     if (key.endsWith(".getacumulatedaysrewardinfo")) {
       const enumId = _int(_arg(args, 0, 1), 1);
       const tracker = record_daily_login_progress(conn, player_id, now);
-      const accumEnd = admin_engine.getActiveEventEndTime(conn, { activityId: enumId, moduleSubs: [4427, 6308, 6408] }, end_time);
-      if (!Array.isArray(state.AccumClaimed)) state.AccumClaimed = [];
-      const loginDays = Math.max(1, _int(state.AccumDays, 0), _int(tracker?.TotalDays, 1));
-      state.AccumDays = loginDays;
+      const win = admin_engine.getActiveEventWindow(conn, { activityId: enumId, moduleSubs: LOGIN_EVENT_MODS }, end_time);
+      const accumEnd = win.end;
+      const run = loginRun(state.AccumRun, win.start, win.end);
+      const loginDays = loginDaysInRun(tracker, run, now);
       const tiers = Object.entries(rewardTable(conn, "charge.accumdays", { _reward_entry })).map(([day, entries]) => ({
         Day: Number(day),
         res: entries.map(({ ResourceTypeSub, ModelId, Num }) => ({ ResourceTypeSub, ModelId, Count: Num })),
@@ -2649,26 +2651,26 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         Days: loginDays,
         DrawInfo: tiers.map((t) => ({
           Day: t.Day,
-          Status: state.AccumClaimed.includes(t.Day) ? 2 : (loginDays >= t.Day ? 1 : 0),
+          Status: run.C.includes(t.Day) ? 2 : (loginDays >= t.Day ? 1 : 0),
           ResourceList: t.res,
         })),
       }]);
     }
     if (key.endsWith(".drawacumulatedaysreward")) {
-      const accumEnd = admin_engine.getActiveEventEndTime(conn, { activityId: _int(_arg(args, 1, 1), 1), moduleSubs: [4427, 6308, 6408] }, end_time);
-      if (_eventClosed(accumEnd, now)) return err("Sự kiện đã kết thúc");
+      const win = admin_engine.getActiveEventWindow(conn, { activityId: _int(_arg(args, 1, 1), 1), moduleSubs: LOGIN_EVENT_MODS }, end_time);
+      if (!win.start || _eventClosed(win.end, now)) return err("Sự kiện đã kết thúc");
       const day = _int(_arg(args, 0, 1), 1);
       const rewardMap = rewardTable(conn, "charge.accumdays", { _reward_entry });
       if (!Object.prototype.hasOwnProperty.call(rewardMap, day)) {
         return err("Mốc đăng nhập tích lũy không hợp lệ");
       }
       const tracker = record_daily_login_progress(conn, player_id, now);
-      if (!Array.isArray(state.AccumClaimed)) state.AccumClaimed = [];
-      const loginDays = Math.max(1, _int(state.AccumDays, 0), _int(tracker?.TotalDays, 1));
-      if (state.AccumClaimed.includes(day) || loginDays < day) {
+      const run = loginRun(state.AccumRun, win.start, win.end);
+      if (run.C.includes(day) || loginDaysInRun(tracker, run, now) < day) {
         return err(_UNAVAILABLE);
       }
-      state.AccumClaimed.push(day);
+      run.C.push(day);
+      state.AccumRun = run;
       return _claim_res(feature, state, rewardMap[day]);
     }
     if (key === "timedinfo.getdoublediamondinfo" || key === "timedinfo.drawdoublediamondreward") {

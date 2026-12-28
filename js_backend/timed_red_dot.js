@@ -8,6 +8,7 @@ import {
   paidTotalVndInWindow,
 } from "./first_charge.js";
 import * as admin_engine from "./admin_engine.js";
+import { LOGIN_EVENT_MODS as LOGIN_MODS, loginDaysInRun, loginRun } from "./login_event.js";
 
 const _STRICT_CHARGE_CUTOFF = 1797094800;
 
@@ -15,7 +16,6 @@ const SINGLE_MODS = [4401, 6302, 6402];
 const TOTAL_MODS = [4402, 6301, 6401];
 const USE_MODS = [4403, 6309, 6409];
 const DAYS_MODS = [4405, 6305, 6405];
-const LOGIN_MODS = [4427, 6308, 6408];
 const GIFT_MODS = [4429, 6314, 6414];
 
 const TCG_TIER_OPT_IDS = {
@@ -48,7 +48,7 @@ function isEpochReset(ep, group, start) {
   return prev !== undefined && prev !== start && Boolean(prevEnd) && start >= prevEnd;
 }
 
-export function timedActivityRedDots(conn, { activeOpen, getFeatState, loginTotalDays, nowSec }) {
+export function timedActivityRedDots(conn, { activeOpen, getFeatState, nowSec }) {
   const out = {};
   if (!activeOpen || typeof activeOpen !== "object") return out;
 
@@ -157,20 +157,17 @@ export function timedActivityRedDots(conn, { activeOpen, getFeatState, loginTota
   const openLogin = LOGIN_MODS.filter((m) => isOpen(activeOpen, m));
   if (openLogin.length > 0) {
     const tc = getTc();
-    const loginDays = Math.max(
-      1,
-      Math.trunc(Number(tc.AccumDays) || 0),
-      Math.trunc(Number(loginTotalDays) || 0),
-    );
-    const claimed = new Set(Array.isArray(tc.AccumClaimed) ? tc.AccumClaimed.map(Number) : []);
     const accumTbl = rewardTable(conn, "charge.accumdays", { _reward_entry: () => ({}) });
     const tierDays = accumTbl && typeof accumTbl === "object"
       ? Object.keys(accumTbl).map(Number)
       : [];
-    const canClaim = tierDays.some((d) => Number.isFinite(d) && d <= loginDays && !claimed.has(d));
+    const loginTracker = getFeatState("login_tracker");
 
     for (const mod of openLogin) {
-      const { end } = moduleWindow(activeOpen, mod);
+      const { start, end } = moduleWindow(activeOpen, mod);
+      const run = loginRun(tc.AccumRun, start, end);
+      const days = loginDaysInRun(loginTracker, run, nowSec);
+      const canClaim = tierDays.some((d) => Number.isFinite(d) && d <= days && !run.C.includes(d));
       out[String(mod)] = (end > 0 && nowSec >= end) ? 0 : (canClaim ? 1 : 0);
     }
   }

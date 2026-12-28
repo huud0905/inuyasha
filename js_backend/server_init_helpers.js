@@ -1552,7 +1552,6 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
       const pages = timedActivityRedDots(conn, {
         activeOpen,
         getFeatState,
-        loginTotalDays: loginTr?.TotalDays,
         nowSec,
       });
       Object.assign(red, pages);

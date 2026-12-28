@@ -1123,6 +1123,15 @@
           if (map && diamondMap(tableKey) && !object(row)) {
             h3.append(` → ${format(row)} kim cương`);
           }
+          if (map && tableKey === "charge.accumdays" && key === keys[keys.length - 1]) {
+            const actions = element(header, "div", null, "er-game-actions");
+            if (Number(key) < 31) {
+              button(actions, "Thêm ngày", () => { rows[String(Number(key) + 1)] = structuredClone(row); render(); }, "er-game-button");
+            }
+            if (keys.length > 1) {
+              button(actions, "Bỏ ngày này", () => { delete rows[key]; render(); }, "er-danger");
+            }
+          }
           if (!map) {
             const actions = element(header, "div", null, "er-game-actions");
             button(actions, "Thêm mốc", () => {

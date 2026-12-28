@@ -96,7 +96,7 @@ function TimedAccumulatedLoginLayer:initUI()
 
     -- 天数
     local topupValue = ui.newLabel{
-        text        = self.model.value .. TR("天"),
+        text        = self.model.value .. " " .. TR("天"),
         font        = _FONT_PANGWA,
         size        = fontSize,
         color       = timeTextColor,
@@ -105,7 +105,7 @@ function TimedAccumulatedLoginLayer:initUI()
     topupValue:align(display.LEFT_CENTER, 10, topupSprite:getContentSize().height / 2)
     topupSprite:addChild(topupValue)
     self.handler.value = function(to, from)
-        topupValue:setString(to .. TR("天"))
+        topupValue:setString(to .. " " .. TR("天"))
     end
 
     -- 充值按钮
