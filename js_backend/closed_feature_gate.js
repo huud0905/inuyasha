@@ -26,9 +26,9 @@ const EVENT_RPC = new Map([
 const MODULE_RPC = new Map([
   ["shareinvite.getsharereward", [2705]],
   ["shareinvite.facebookreceivereward", [2717]],
-  ["shareinvite.addinvite", [2708]],
-  ["shareinvite.receiveevery", [2708]],
-  ["shareinvite.receivereward", [2708]],
+  ["invite.bind", [2708]],
+  ["invite.draw", [2708]],
+  ["invite.drawguest", [2708]],
   ["startworkreward.getstartworkreward", [2718]],
   ["oldplayernewserver.receivedoubledomain", [7702]],
   ["oldplayernewserver.receivelvreward", [7702]],

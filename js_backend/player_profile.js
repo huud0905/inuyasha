@@ -345,7 +345,7 @@ export function handle_profile_rpc(conn, playerId, key, args, ctx) {
       if (!s) {
         return err("Trận này không còn lưu để xem lại");
       }
-      return ok({ FightInfo: { FightObjs: s.Objs, IsWinFight: s.Win }, Mode: s.Mode, Foe: s.Foe, Win: s.Win });
+      return ok({ FightInfo: { FightObjs: s.Objs, IsWinFight: s.Win }, Mode: s.Mode, Foe: s.Foe, Win: s.Win, Ally: s.Ally || "" });
     }
     const profile = loadProfile(conn, playerId);
     const kNum = Number(args?.[0]);
@@ -372,16 +372,16 @@ export function handle_profile_rpc(conn, playerId, key, args, ctx) {
     if (!objs) {
       return err("Trận này không còn lưu để xem lại");
     }
+    const name = conn.execute("SELECT player_name FROM players WHERE player_id = ?", [playerId]).fetchone()?.player_name;
+    const plain = (v) => String(v ?? "").replace(/[{}#]/g, "").trim();
     let n;
     if (entry.Sh && sharedReplay(conn, entry.Sh)) {
       n = entry.Sh;
     } else {
-      n = shareReplay(conn, objs, { Mode: entry.Mode, Foe: entry.Foe, Win: entry.Win });
+      n = shareReplay(conn, objs, { Mode: entry.Mode, Foe: entry.Foe, Win: entry.Win, Ally: plain(name) });
       entry.Sh = n;
       save_feature_state(conn, playerId, FEATURE, profile);
     }
-    const name = conn.execute("SELECT player_name FROM players WHERE player_id = ?", [playerId]).fetchone()?.player_name;
-    const plain = (v) => String(v ?? "").replace(/[{}#]/g, "").trim();
     const Text = `${plain(name)} ${entry.Win === 1 ? "thắng" : "thua"} ${plain(entry.Foe)}, ${entry.Mode}${entry.R ? `, ${entry.R} hiệp` : ""} #TR${n.toString(36)}`;
     return ok({ Text });
   }

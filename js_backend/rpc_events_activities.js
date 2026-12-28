@@ -1098,6 +1098,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   }
 
   // Share & Invite (DailyShareLayer & InviteFriendLayer).
+  // Cách cũ ai cũng nhập mã được để lấy quà, đã thay bằng invite.js
+  if (["shareinvite.addinvite", "shareinvite.receiveevery", "shareinvite.receivereward"].includes(key)) return err("Mời bạn đã đổi cách chơi, hãy cập nhật game rồi mở lại");
   if (key.startsWith("shareinvite.")) {
     const today = _vnDayIndex(now);
     const sid = mp.getPlayerServerId(conn, player_id);

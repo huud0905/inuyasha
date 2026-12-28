@@ -970,7 +970,7 @@ function BattleStatsLayer:initHeader()
     local headerY = h - 88
 
     local statusText = ""
-    local statusColor = ColorList.ccGold
+    local statusColor = cc.c3b(120, 72, 20) -- nền kem nên dùng nâu, vàng khó đọc
     if self.mIsWin == true then
         statusText = "CHIẾN THẮNG"
         statusColor = cc.c3b(28, 145, 58)

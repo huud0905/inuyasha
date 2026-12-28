@@ -42,6 +42,7 @@ import { handle_comeback_rpc, noteReturn } from "./comeback.js";
 import { handle_guild_week_rpc, onGuildWeekRpc, guildWeekRedDot } from "./guild_week.js";
 import { handle_world_boss_rpc, worldBossNotice } from "./world_boss.js";
 import { handle_favorite_rpc } from "./favorites.js";
+import { handle_invite_rpc } from "./invite.js";
 import { handle_gifts_rpc, record_daily_task_progress } from "./rpc_gifts_tasks.js";
 import { record_profile_fight } from "./player_profile.js";
 import { handle_social_rpc } from "./rpc_pvp_social.js";
@@ -4575,6 +4576,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         handle_guild_week_rpc,
         handle_world_boss_rpc,
         handle_favorite_rpc,
+        handle_invite_rpc,
         handle_guild_pvp_team_rpc,
         handle_v600_features_rpc,
         handle_economy_rpc,

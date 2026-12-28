@@ -36,6 +36,11 @@ export const EXTRA_REWARD_TABLES_B = {
     eachInvite: [_reward_entry(1111, 50), _reward_entry(1112, 20000)],
     milestone: [_reward_entry(1605, 5, 16050002)],
   }) },
+  "invite.gifts": { group: "Chia sẻ và mời bạn", label: "Mời Bạn Có Quà: Host là quà người mời, Guest là quà người mới", build: () => ([
+    { Id: 1, Lv: 20, Days: 2, Host: "1603,16030006,5||1605,16050001,100", Guest: "1602,16020013,1||1605,16050001,100" },
+    { Id: 2, Lv: 35, Days: 4, Host: "1605,16050065,100||1606,16060035,10", Guest: "1602,16020062,2||1605,16050065,100" },
+    { Id: 3, Lv: 50, Days: 7, Host: "1111,0,500||1606,16060035,30", Guest: "1111,0,500||1606,16060035,30" },
+  ]) },
   "login.gifts": { group: "Đăng nhập", label: "Quà truy nã giới hạn và quà chớp nhoáng", build: ({ _reward_entry }) => ({
     bounty: [_reward_entry(1111, 50)],
     spike: [_reward_entry(1111, 50)],

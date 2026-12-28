@@ -172,6 +172,7 @@ import * as playerProgress from "./js_backend/player_progress.js";
 import * as playerStatsMod from "./js_backend/player_stats.js";
 import * as worldBoss from "./js_backend/world_boss.js";
 import * as favorites from "./js_backend/favorites.js";
+import * as invite from "./js_backend/invite.js";
 import * as mailOtp from "./js_backend/mail_otp_engine.js";
 import {
   PlayerSnapshotCoordinator,
@@ -3723,6 +3724,55 @@ async function main() {
   const _favoriteTimer = setInterval(runFavoriteTick, Number(process.env.INU_FAVORITE_TICK_MS) || 30_000);
   if (typeof _favoriteTimer.unref === "function") _favoriteTimer.unref();
   setTimeout(runFavoriteTick, 8_000).unref?.();
+
+  let _inviteInFlight = false;
+  // Đồng bộ mời bạn liên máy chủ
+  async function runInviteTick() {
+    if (_inviteInFlight || shuttingDown || leasePaused || resetting) return;
+    if (turso && !tursoHydrated) return;
+    _inviteInFlight = true;
+    let reqDb;
+    try {
+      reqDb = makeRequestDb(db.getConnection());
+      const conn = reqDb.conn;
+      const self = selfServerId(conn);
+      const nowSec = Math.floor(Date.now() / 1000);
+      invite.refreshGuests(conn, nowSec);
+      const peers = getPeerClusterServers(conn, null).filter((p) => Number(p.serverId) !== Number(self));
+      const payloads = await Promise.all(
+        peers.map((p) =>
+          fetchPeerJsonGlobal(
+            `${p.apiUrl}/api/internal/invites?s=${self}&v=${encodeURIComponent(invite.peerVersion(conn, p.serverId))}`,
+            { "x-inu-peer-sig": signPeerAccountQuery(`invites:${self}`) },
+            5000
+          ).catch(() => null)
+        )
+      );
+      if (shuttingDown || leasePaused || resetting) return;
+      for (let i = 0; i < peers.length; i++) {
+        const payload = payloads[i];
+        if (payload) {
+          invite.setPeer(conn, peers[i].serverId, payload);
+        }
+      }
+      if (snapshotStore && snapshotStore.isEnabled()) {
+        // người mời đang nghỉ thì nạp lại trước khi xét
+        for (const h of invite.pendingHosts(conn, Number(self))) {
+          await snapshotStore.ensurePlayerLoaded(h).catch(() => null);
+        }
+      }
+      invite.judgeAll(conn, Number(self), nowSec);
+      if (!turso || reqDb.hasWrites()) await reqDb.flushWritesFast();
+    } catch (err) {
+      console.warn("[Mời Bạn] Đồng bộ lỗi:", err?.message || err);
+    } finally {
+      _inviteInFlight = false;
+      reqDb?.cleanup();
+    }
+  }
+  const _inviteTimer = setInterval(runInviteTick, Number(process.env.INU_INVITE_TICK_MS) || 30_000);
+  if (typeof _inviteTimer.unref === "function") _inviteTimer.unref();
+  setTimeout(runInviteTick, 12_000).unref?.();
 
   const _worldBossTimer = setInterval(runWorldBossTick, 4_000);
   if (typeof _worldBossTimer.unref === "function") _worldBossTimer.unref();
@@ -7781,6 +7831,11 @@ async function main() {
                   const viewPid = String((Array.isArray(peek?.Data) ? peek.Data[0] : "") || "").trim();
                   if (/^\d{6,20}$/.test(viewPid)) await snapshotStore.ensurePlayerLoaded(viewPid);
                 }
+                // Nhập mã mời: nạp người mời trước khi kiểm mã.
+                if (/^invite$/i.test(String(peek?.ModuleName || "")) && /^bind$/i.test(String(peek?.MethodName || "")) && snapshotStore && snapshotStore.isEnabled()) {
+                  const host = invite.parseCode(Array.isArray(peek?.Data) ? peek.Data[0] : "");
+                  if (host) await snapshotStore.ensurePlayerLoaded(host.playerId).catch(() => null);
+                }
                 if (peekPlayerId && turso && tursoHydrated) {
                   await refreshPlayerFromTursoOnceOnBoot(peekPlayerId);
                 }
@@ -8888,6 +8943,22 @@ async function main() {
           const conn = db.getConnection();
           try {
             return sendJson(res, favorites.exportCounts(conn, selfServerId(conn), Number(parsedUrl.searchParams.get("v")) || 0));
+          } finally {
+            conn.close();
+          }
+        }
+        if (pathLower === "/api/internal/invites") {
+          const forServer = Number(parsedUrl.searchParams.get("s")) || 0;
+          const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
+          if (!hasValidPeerSignature(sig, `invites:${forServer}`)) {
+            return sendJson(res, { ok: false, error: "Forbidden" }, 403);
+          }
+          if (turso && !tursoHydrated) {
+            return sendJson(res, { ok: false, hydrating: true }, 503);
+          }
+          const conn = db.getConnection();
+          try {
+            return sendJson(res, invite.exportInvites(conn, Number(selfServerId(conn)), forServer, parsedUrl.searchParams.get("v") || ""));
           } finally {
             conn.close();
           }

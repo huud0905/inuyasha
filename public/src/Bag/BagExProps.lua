@@ -37,8 +37,13 @@ local function createPropsInfoNodes(self, data)
 
     -----------------------------------------------------------
     -- 基本信息  CardNode、名字、基本属性
+    local isWarfareArms = goodModel.typeID == ResourcetypeSub.eWarfareArms
+    local introText = goodModel.intro
+    if isWarfareArms then
+        introText = introText .. "\nDùng ở màn nâng Tướng, mục Kết Giới, mở từ cấp 55."
+    end
     local introLabel = ui.newLabel{
-        text    = goodModel.intro,
+        text    = introText,
         size    = 25,
         color   = ColorList.ccBlack,
         x       = 120,
@@ -47,7 +52,7 @@ local function createPropsInfoNodes(self, data)
     }
     introLabel:setAnchorPoint(cc.p(0, 1))
 
-    local itemHeight = introLabel:getContentSize().height + 50
+    local itemHeight = introLabel:getContentSize().height + (isWarfareArms and 65 or 50)
     if itemHeight < 120 then
         itemHeight = 120
     end
@@ -163,7 +168,7 @@ local function createPropsInfoNodes(self, data)
 
     -----------------------------------------------------------
     -- 数量和出售价格
-    if goodModel.sellTypeID > 0 and goodModel.sellNum > 0 then
+    if not isWarfareArms and goodModel.sellTypeID > 0 and goodModel.sellNum > 0 then
         local priceItem = self:createPriceItem(goodModel.sellTypeID, goodModel.sellNum, data.Num)
         table.insert(itemTable, priceItem)
     end
@@ -199,7 +204,7 @@ local function getOptButtons(self, data, OptionBtnTag)
         table.insert(enableBtns, OptionBtnTag.eUse)
     end
 
-    if model and model.sellTypeID > 0 and model.sellNum > 0 then
+    if model and model.typeID ~= ResourcetypeSub.eWarfareArms and model.sellTypeID > 0 and model.sellNum > 0 then
         -- 出售
         table.insert(enableBtns, OptionBtnTag.eSell)
     end

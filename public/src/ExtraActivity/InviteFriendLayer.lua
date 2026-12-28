@@ -1,455 +1,330 @@
 --[[
--- 文件名：InviteFriendLayer.lua
--- 描述：好友邀请模块
--- 创建人：zhangwei
--- 创建时间：2014.07.31
+    文件名：InviteFriendLayer.lua
+    描述：Mời Bạn Có Quà: mã mời, quà từng mốc, danh sách bạn đã mời
 --]]
 
-local Ctrl = require("Common.Ctrl")
-
-
 local InviteFriendLayer = class("InviteFriendLayer", function(params)
-return ui.newSprite(params.background)
+    local node = cc.Node:create()
+    node:setContentSize(ui.getImageSize(params.background))
+    return node
 end)
 
+-- Hàm kiểm tra phần tử có trong danh sách hay không
+local function has(list, id)
+    if not list then return false end
+    for _, v in ipairs(list) do
+        if tonumber(v) == tonumber(id) then
+            return true
+        end
+    end
+    return false
+end
+
+-- Tạo nhãn văn bản có viền
+local function text(parent, str, x, y, size, color, anchorX, font, maxWidth)
+    local lbl = ui.newLabel({
+        text = str or "",
+        noAutoFormat = true, -- mã mời là dãy số, không chèn dấu chấm
+        size = size or 20,
+        font = font or _FONT_DEFAULT,
+        color = color or cc.c3b(255, 255, 255),
+        needOutLine = true,
+        outlineColor = cc.c3b(0, 0, 0),
+        align = cc.TEXT_ALIGNMENT_LEFT
+    })
+    lbl:setAnchorPoint(cc.p(anchorX or 0, 0.5))
+    lbl:setPosition(cc.p(x, y))
+    parent:addChild(lbl)
+
+    if maxWidth then
+        local w = lbl:getContentSize().width
+        if w > maxWidth then
+            lbl:setScale(maxWidth / w)
+        end
+    end
+    return lbl
+end
+
+-- Tạo khung Scale9Sprite
+local function box(parent, x, y, w, h)
+    local sp = ui.newScale9Sprite("xshd_3.png")
+    sp:setContentSize(cc.size(w, h))
+    sp:setAnchorPoint(cc.p(0, 0))
+    sp:setPosition(cc.p(x, y))
+    parent:addChild(sp)
+    return sp
+end
+
+-- Hiển thị danh sách vật phẩm phần thưởng
+local function gifts(parent, list, x, y, scale, step)
+    if not list then return end
+    for i, v in ipairs(list) do
+        local card = createCardNode({
+            resourceTypeSub = v.ResourceTypeSub or v.resourceTypeSub,
+            modelId = v.ModelId or v.modelId,
+            num = v.Count or v.count,
+            cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eNum},
+            isTouch = true
+        })
+        card:setScale(scale or 0.6)
+        card:setAnchorPoint(cc.p(0, 0.5))
+        card:setPosition(cc.p(x + (i - 1) * (step or 72), y))
+        parent:addChild(card)
+    end
+end
 
 function InviteFriendLayer:ctor(params)
     self.params = params
-
-    -- update handler
-    self.handler = {}
-    self.nodes = {}
-    self.model = {
-    diamond= InviteConfig.items[1]["codeRewardDiamond"],
-    gold= InviteConfig.items[1]["codeRewardGold"],
-    code= "",
-    other = nil,
-    list= nil,
-    }
-    self:initUI()
-    self:requestSync()
+    self.mSize = self:getContentSize()
+    self:request("GetInfo", {})
 end
 
-
-function InviteFriendLayer:initUI()
-    local parent = self
-    local parentSize = parent:getContentSize()
-
-    -- 奖励说明
-    local rewardSprite = ui.newSprite("jchd_10.png")
-    rewardSprite:setAnchorPoint(cc.p(0,1))
-    rewardSprite:setPosition(cc.p(20, parentSize.height-10))
-    parent:addChild(rewardSprite)
-
-    local rewardSpot = ui.newSprite("jchd_4.png")
-    local rewardLabel = ui.newLabel({
-    text= TR("输入好友邀请码可获得："),
-    font= _FONT_PANGWA,
-    color= cc.c3b(250, 230, 70),
-    needOutLine= true,
-    --needShadow= true,
-    --outlineColor= ColorList.ccOutline,
-    size= 24,
-    })
-    local rewardValue1 = Ctrl.newCountNode({
-    type= ResourcetypeSub.eDiamond,
-    value= self.model.diamond,
-    font= _FONT_PANGWA,
-    color= cc.c3b(250, 230, 70),
-    outline= true,
-    })
-    local rewardValue2 = Ctrl.newCountNode({
-    type= ResourcetypeSub.eGold,
-    value= self.model.gold,
-    font= _FONT_PANGWA,
-    color= cc.c3b(250, 230, 70),
-    outline= true,
-    })
-
-    local rewardNode = Ctrl.linearLayout({
-    nodes= {rewardSpot, rewardLabel, rewardValue1, rewardValue2},
-    margin= 5, direction= "horizontal",
-    })
-    rewardNode:align(display.LEFT_BOTTOM, 10, -5)
-    rewardSprite:addChild(rewardNode)
-
-
-    -- 输入框
-    local editbox = ui.newEditBox({
-    image= "null.png",
-    size = cc.size(350, 35),
-    fontSize = 24,
-    fontColor= ColorList.ccBlack,
-    listener = function(event, sender)
-    if self.model.other then
-        sender:setText(self.model.other)
-    end
-end,
-})
-editbox:setAnchorPoint(cc.p(0,0.5))
-editbox:setPosition(cc.p(50, parentSize.height-90))
-parent:addChild(editbox)
-
-local obtainButton = ui.newButton({
-normalImage= self.model.other and "c_134.png" or "c_76.png",
-text= TR("领取"),
-clickAction= function()
-if not self.model.other then
-    local code = string.trim(editbox:getText())
-    if #code > 0 then
-        if string.match(code, "^%d+$") then
-            self:requestObtain(tonumber(code))
-        else
-        ui.showFlashView(TR("邀请码无效"))
-    end
-else
-ui.showFlashView(TR("请输入邀请码"))
-end
-end
-end
-})
-obtainButton:setPosition(500, parentSize.height-85)
-parent:addChild(obtainButton)
-
-self.handler.other = function(other)
-if other then
-    editbox:setText(other)
-    obtainButton:loadTextureNormal("c_134.png")
-else
-obtainButton:loadTextureNormal("c_76.png")
-end
-end
-
--- 我的邀请码
-local codeSpot = ui.newSprite("jchd_4.png")
-local codeLabel = ui.newLabel({
-text= TR("我的邀请码："),
-font= _FONT_PANGWA,
-color= cc.c3b(250, 230, 70),
-needOutLine= true,
---needShadow= true,
---outlineColor= ColorList.ccOutline,
-size= 24,
-})
-
-local codeSprite = ui.newSprite("jchd_5.png")
-local codeValue = ui.newEditBox({
-image= "null.png",
-size = cc.size(200, 35),
-fontSize = 28,
---fontColor= ColorList.ccBlack,
-listener = function(event, sender)
-sender:setText(self.model.code)
-end,
-})
---[[local codeValue = ui.newLabel({
-text= self.model.code,
-font= _FONT_PANGWA,
-size= 28,
-})--]]
-codeValue:setAnchorPoint(cc.p(0,0))
-codeValue:setPosition(cc.p(5,0))
-codeSprite:addChild(codeValue)
-self.handler.code = function(code)
-codeValue:setText(code)
-end
-
-local codeNode = Ctrl.linearLayout({
-nodes= {codeSpot, codeLabel, codeSprite},
-margin= 5, direction= "horizontal",
-})
-codeNode:align(display.LEFT_CENTER, 40, parentSize.height - 230)
-parent:addChild(codeNode)
-
-if self.params.parent.vipOpen then
-    -- 分享到
-    local shareSpot = ui.newSprite("jchd_4.png")
-    local shareLabel = ui.newLabel({
-    text= TR("分享到："),
-    font= _FONT_PANGWA,
-    color= cc.c3b(250, 230, 70),
-    needOutLine= true,
-    size= 24,
-    })
-    local nodeList = {shareSpot, shareLabel}
-
-    -- 创建分享的渠道 (CN-only WeChat/Weibo hidden on Web)
-    local config = {
-    [ModuleSub.eDailyShareFaceBook] = {
-    id = "Facebook", image = "jchd_59.png",
-    },
-    }
-    -- 检查开放哪些分享功能
-    local platform = IPlatform:getInstance()
-    local moduleInfo = NetworkResData:getModulesInfo()
-    for key, item  in pairs(config) do
-        if moduleInfo[key] and moduleInfo[key].IfOpen == 1 and platform:getConfigItem(item.id) == "true" then
-            local tempBtn = ui.newButton({
-            normalImage= item.image,
-            clickAction= function()
-            local content = {
-            Platform= item.id,
-            Title= TR("邀请好友"),
-            Url= "https://www.facebook.com/inuyasha.mobile",
-            Text= string.format(TR("我正在和犬夜叉、戈薇一起挑战黑暗大妖王奈落！赶紧来一起加入吧，现在来就送铁碎牙！我的邀请码：%s！"), self.model.code),
-            }
-            Ctrl.shareContent(content)
-        end
-        })
-        tempBtn:setScale(0.4)
-        table.insert(nodeList, tempBtn)
-    end
-end
-
-local shareNode = Ctrl.linearLayout({
-nodes= nodeList,
-margin= 5, direction= "horizontal",
-})
-shareNode:align(display.LEFT_CENTER, 500, parentSize.height - 230)
-parent:addChild(shareNode)
-end
-
-local listview = self:newGiftView()
-listview:align(display.LEFT_BOTTOM, 35, 10)
-parent:addChild(listview)
-self.handler.list = function(list)
-listview:reloadData(list)
-end
-end
-
-
-function InviteFriendLayer:newGiftView()
-    local nodeSize = cc.size(910, 295)
-    local cellSize = cc.size(910, 150)
-
-    local function cellHandler(parent, index, model)
-    local parentSize = parent:getContentSize()
-
-    -- 分割线
-    local lineSprite = ui.newScale9Sprite("c_19.png")
-    lineSprite:setContentSize(cc.size(parentSize.width-30, 8))
-    lineSprite:align(display.CENTER_BOTTOM, parentSize.width/2, 0)
-    parent:addChild(lineSprite)
-
-    -- 标题
-    local title1Label = ui.newLabel({
-    text= model.RemainCount and TR("邀请一个好友获得") or TR("邀请好友中"),
-    font= _FONT_PANGWA, size= 24, color= cc.c3b(255, 212, 95),
-    needOutLine= true,
-    })
-    local title2Label = ui.newLabel({
-    text= model.RemainCount and string.format(TR("最多邀请%d次"), 15) or string.format(TR("%d位达到%d级"), model.needNum, model.needLV),
-    font= _FONT_PANGWA, size= 24,
-    needOutLine= true,
-    })
-    local titleNode = Ctrl.linearLayout({
-    nodes= {title1Label, title2Label},
-    direction= "vertical", margin= 5,
-    })
-    titleNode:align(display.LEFT_CENTER, 40, parentSize.height/2)
-    parent:addChild(titleNode)
-
-    -- 奖品
-    local nodes = {}
-    local rewards = AnalysisStrResList(model["resourceList"])
-    for i, v in ipairs(rewards) do
-        local itemNode = createCardNode({
-        resourceTypeSub = v.resourcetypeSub, modelId = v.modelId, num = v.count,
-        cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum},
-        isTouch = true
-        })
-        table.insert(nodes, itemNode)
-    end
-
-    local itemList = Ctrl.newWidget()
-    Ctrl.linearLayout({
-    parent= itemList, nodes= nodes, direction= "horizontal", margin= 30,
-    })
-    itemList:align(display.LEFT_CENTER, model.RemainCount and 360 or 240, parentSize.height/2+15)
-    parent:addChild(itemList)
-
-    -- 领取
-    local obtainButton = ui.newButton({
-    normalImage = (model.RemainCount and model.CanReceiveCount > 0 or model.state == 2) and "c_76.png" or "c_134.png",
-    text = (model.state == 3) and TR("已领取") or TR("领取"),
-    clickAction= function(sender, event)
-    if model.RemainCount then
-        if model.CanReceiveCount > 0 then
-            self:requestReceiveEvery()
-        else
-        ui.showFlashView(TR("邀请好友后即可领取"))
-    end
-else
-self:requestReceive(model["ID"])
-sender.model = model
-self.nodes.obtain = sender
-end
-end,
-})
-obtainButton:setPosition(parentSize.width-100, parentSize.height/2)
-parent:addChild(obtainButton)
-
-if model.RemainCount then
-    obtainButton:setPosition(parentSize.width - 120, parentSize.height * 0.65)
-    local tempLabel = ui.newLabel({
-    text= string.format(TR("剩余领取次数：%d"), model.RemainCount),
-    font= _FONT_DEFAULT,
-    size= 24,
-    needOutLine = true,
-    --                needShadow= true,
-    })
-    tempLabel:setPosition(parentSize.width - 120, parentSize.height * 0.3)
-    parent:addChild(tempLabel)
-end
-end
-
-local listview = ui.newListView({
-direction= "vertical",
-viewSize= nodeSize,
-itemSize= cellSize,
-cellHandler= cellHandler,
-})
-
-listview:reloadData()
-return listview
-end
-
-
-function InviteFriendLayer:requestSync()
-    self.params.parent:newRequest({
-    module= "ShareInvite",
-    method= "GetInviteInfo",
-    callback= self.handleSync,
-    context= self,
-    })
-end
-
-
-function InviteFriendLayer:handleSync(ok, content)
-    if not ok then return end
-        content = content["InviteInfo"]
-
-        local model = self.model
-        local handler = self.handler
-
-        model.code = content["InviteId"]
-        handler.code(model.code)
-
-        local dataset = clone(InviteConditionRewardModel.items)
-        local receivedList = content["ReceivedList"]
-        local notReceiveList = content["NotReceiveList"]
-
-        for _, v in ipairs(dataset) do
-            for _, w in ipairs(receivedList) do
-                if v.ID == w then
-                    -- 已领取
-                    v.state = 3
-                end
+-- Gửi yêu cầu lên server
+function InviteFriendLayer:request(method, data, isGift)
+    LoadingWait:begin(self.params.parent)
+    HttpRequest("Invite", method, data, function(ret)
+        LoadingWait:ends()
+        if tolua.isnull(self) then return end
+        if ret and ret.Status == 0 and type(ret.Value) == "table" then
+            self.mData = ret.Value
+            self:draw()
+            if isGift and ret.Value.BaseGetGameResourceList then
+                ShowRewardGoods(ret.Value.BaseGetGameResourceList)
             end
-
-            if not v.state then
-                for _, w in ipairs(notReceiveList) do
-                    if v.ID == w then
-                        -- 可领取
-                        v.state = 2
-                    end
-                end
-
-                if not v.state then
-                    -- 不能领取
-                    v.state = 1
-                end
-            end
-        end
-
-        if content.RemainCount and content.RemainCount > 0 then -- 如果邀请好友次数大于0 则在开始位置还需要显示一条特殊记录
-            table.insert(dataset, 1, {
-            RemainCount = content.RemainCount,         -- 剩余次数（总次数 － 已领取的次数）
-            CanReceiveCount = content.CanReceiveCount, -- 可领取的次数
-            resourceList = InviteConfig.items[1].everyReward
-            })
-        end
-
-        model.list = dataset
-        handler.list(model.list)
-
-        self.mRewardList = dataset
-    end
-
-    function InviteFriendLayer:requestReceive(id)
-        self.params.parent:newRequest({
-        module= "ShareInvite",
-        method= "ReceiveReward",
-        data = {id},
-        callback= self.handleReceive,
-        context= self,
-        })
-    end
-
-    function InviteFriendLayer:handleReceive(ok, content)
-        if not ok then return end
-
-            local button = self.nodes.obtain
-
-            button:setTitleText(TR("已领取"))
-            button:loadTextureNormal("c_134.png")
-            button.model.state = 3
-
-            self.params.updateHandler()
-            self.params.bubbleHandler()
-            Ctrl.showRewardList(content)
-        end
-
-        function InviteFriendLayer:requestReceiveEvery()
-            self.params.parent:newRequest({
-            module= "ShareInvite",
-            method= "ReceiveEvery",
-            data = {},
-            callback= self.handleReceiveEvery,
-            context= self,
-            })
-        end
-
-        function InviteFriendLayer:handleReceiveEvery(ok, content)
-            if not ok then return end
-
-                for index, item in pairs(self.mRewardList) do
-                    if item.RemainCount then
-                        item.RemainCount = item.RemainCount - 1
-                        item.CanReceiveCount = item.CanReceiveCount - 1
-                        if item.RemainCount <= 0 then
-                            table.remove(self.mRewardList, index)
-                        end
-
-                        break
-                    end
-                end
-                self.handler.list(self.mRewardList)
-
-                self.params.updateHandler()
+            if self.params.bubbleHandler then
                 self.params.bubbleHandler()
-                Ctrl.showRewardList(content)
             end
+        end
+    end)
+end
 
-            function InviteFriendLayer:requestObtain(code)
-                self.params.parent:newRequest({
-                module= "ShareInvite",
-                method= "AddInvite",
-                data = {code},
-                callback= self.handleObtain,
-                context= self,
-                })
+-- Vẽ giao diện chính
+function InviteFriendLayer:draw()
+    if self.mMain then
+        self.mMain:removeFromParent()
+        self.mMain = nil
+    end
+
+    self.mMain = cc.Node:create()
+    self:addChild(self.mMain)
+
+    self:drawTop()
+    self:drawSteps()
+    self:drawFriends()
+end
+
+-- Vẽ phần đầu (Mã mời và Nhập mã)
+function InviteFriendLayer:drawTop()
+    local W, H = self.mSize.width, self.mSize.height
+    local topBox = box(self.mMain, 10, H - 84, W - 20, 78)
+
+    local d = self.mData or {}
+    local codeStr = tostring(d.Code or "")
+
+    local lblTitle = text(topBox, "Mã mời của bạn:", 24, 39, 24, cc.c3b(255, 226, 120))
+    local titleW = lblTitle:getContentSize().width * lblTitle:getScaleX()
+    text(topBox, codeStr, 24 + titleW + 14, 39, 36, cc.c3b(255, 255, 255))
+
+    local rightX = W / 2
+    local bound = d.Bound or {}
+    local state = tonumber(bound.State)
+    local canBind = tonumber(d.CanBind)
+
+    if state == 1 then
+        local nameStr = tostring(bound.Name or "")
+        local svrStr = tostring(bound.Server or "")
+        text(topBox, "Bạn được " .. nameStr .. " (S" .. svrStr .. ") mời", rightX, 39, 22, cc.c3b(150, 240, 150), 0, _FONT_DEFAULT, W / 2 - 50)
+    elseif state == 0 then
+        text(topBox, "Đang xác nhận lời mời, khoảng một phút là xong", rightX, 39, 20, cc.c3b(255, 255, 255), 0, _FONT_DEFAULT, W / 2 - 50)
+    elseif state and state ~= 0 and canBind ~= 1 then
+        local reason = tostring(bound.Reason or "")
+        text(topBox, "Lời mời không được duyệt: " .. reason, rightX, 39, 20, cc.c3b(255, 170, 150), 0, _FONT_DEFAULT, W / 2 - 50)
+    elseif canBind == 1 then
+        local editBox = ui.newEditBox({
+            image = "hy_1.png",
+            size = cc.size(249, 42),
+            fontSize = 24,
+            fontColor = ColorList.ccWhite
+        })
+        editBox:setPlaceHolder("Nhập mã của bạn bè")
+        editBox:setPosition(cc.p(rightX + 125, 39))
+        topBox:addChild(editBox)
+
+        local confirmBtn = ui.newButton({
+            normalImage = "c_8.png",
+            text = "Xác nhận",
+            fontSize = 22,
+            clickAction = function()
+                local rawText = editBox:getText() or ""
+                local cleanCode = string.gsub(rawText, "%D", "")
+                if cleanCode == "" then
+                    ui.showFlashView({text = "Bạn chưa nhập mã"})
+                else
+                    self:request("Bind", {cleanCode})
+                end
             end
+        })
+        confirmBtn:setScale(0.8)
+        confirmBtn:setPosition(cc.p(rightX + 340, 39))
+        topBox:addChild(confirmBtn)
+    else
+        text(topBox, "Bạn bè mới tạo nhân vật thì nhập mã này để cùng nhận quà", rightX, 39, 20, cc.c3b(255, 255, 255), 0, _FONT_DEFAULT, W / 2 - 50)
+    end
+end
 
+-- Vẽ phần các mốc tiến trình
+function InviteFriendLayer:drawSteps()
+    local W, H = self.mSize.width, self.mSize.height
+    local d = self.mData or {}
+    local steps = d.Steps or {}
+    local w = (W - 40) / 3
+    local h = 220
+    local startY = H - 314
 
-            function InviteFriendLayer:handleObtain(ok, content)
-                if not ok then return end
-                    dump(content, "obtain")
+    for i = 1, 3 do
+        local step = steps[i]
+        if step then
+            local x = 10 + (i - 1) * (w + 10)
+            local sBox = box(self.mMain, x, startY, w, h)
 
-                    self.params.updateHandler()
-                    self.params.bubbleHandler()
-                    Ctrl.showRewardList(content)
+            local lv = tonumber(step.Lv) or 0
+            local days = tonumber(step.Days) or 0
+            text(sBox, "Cấp " .. lv .. ", chơi " .. days .. " ngày", w / 2, h - 24, 24, cc.c3b(255, 226, 120), 0.5, _FONT_PANGWA)
+
+            text(sBox, "Người mời nhận", 14, h - 74, 18, cc.c3b(255, 255, 255), 0, _FONT_DEFAULT, 120)
+            gifts(sBox, step.Host, 140, h - 74, 0.6, 72)
+
+            text(sBox, "Bạn mới nhận", 14, h - 142, 18, cc.c3b(150, 240, 150), 0, _FONT_DEFAULT, 120)
+            gifts(sBox, step.Guest, 140, h - 142, 0.6, 72)
+
+            local bound = d.Bound or {}
+            local state = tonumber(bound.State)
+            local stepId = tonumber(step.Id)
+            local guestGot = d.GuestGot or {}
+            local myLv = tonumber(d.MyLv) or 0
+            local myDays = tonumber(d.MyDays) or 0
+
+            if state == 1 then
+                local btnImg = "c_183.png"
+                local btnText = "Chưa đạt"
+                local canClick = false
+                local isGot = has(guestGot, stepId)
+
+                if isGot then
+                    btnImg = "c_183.png"
+                    btnText = "Đã nhận"
+                elseif myLv >= lv and myDays >= days then
+                    btnImg = "c_8.png"
+                    btnText = "Nhận"
+                    canClick = true
+                else
+                    btnImg = "c_183.png"
+                    btnText = "Chưa đạt"
                 end
 
+                local actionBtn = ui.newButton({
+                    normalImage = btnImg,
+                    text = btnText,
+                    fontSize = 22,
+                    clickAction = function()
+                        if isGot then return end
+                        if canClick then
+                            if not checkBagSpace() then return end
+                            self:request("DrawGuest", {stepId}, true)
+                        else
+                            ui.showFlashView({text = "Bạn đang cấp " .. myLv .. ", đã chơi " .. myDays .. " ngày"})
+                        end
+                    end
+                })
+                actionBtn:setScale(0.72)
+                actionBtn:setPosition(cc.p(w / 2, 24))
+                sBox:addChild(actionBtn)
+            end
+        end
+    end
+end
 
-                return InviteFriendLayer
+-- Vẽ danh sách bạn bè đã mời
+function InviteFriendLayer:drawFriends()
+    local W, H = self.mSize.width, self.mSize.height
+    local boxHeight = H - 332
+    local fBox = box(self.mMain, 10, 8, W - 20, boxHeight)
+
+    local d = self.mData or {}
+    local friends = d.Friends or {}
+    local maxFriends = tonumber(d.Max) or 0
+
+    text(fBox, "Bạn đã mời: " .. #friends .. "/" .. maxFriends, 16, boxHeight - 20, 22, cc.c3b(255, 226, 120))
+
+    if #friends == 0 then
+        text(fBox, "Chưa có bạn nào. Gửi mã cho bạn bè, nhắc họ nhập trong 7 ngày đầu.", (W - 20) / 2, boxHeight / 2, 20, cc.c3b(255, 255, 255), 0.5)
+    else
+        local listView = ccui.ListView:create()
+        listView:setDirection(ccui.ScrollViewDir.vertical)
+        listView:setBounceEnabled(true)
+        listView:setContentSize(cc.size(W - 40, boxHeight - 44))
+        listView:setAnchorPoint(cc.p(0, 0))
+        listView:setPosition(cc.p(10, 6))
+        listView:setItemsMargin(4)
+        fBox:addChild(listView)
+
+        local steps = d.Steps or {}
+        for _, friend in ipairs(friends) do
+            local layout = ccui.Layout:create()
+            layout:setContentSize(cc.size(W - 40, 52))
+
+            local fName = tostring(friend.Name or "")
+            text(layout, fName, 14, 26, 22, cc.c3b(255, 255, 255), 0, _FONT_DEFAULT, 190)
+
+            local fSvr = tostring(friend.Server or "")
+            local fLv = tonumber(friend.Lv) or 0
+            local fDays = tonumber(friend.Days) or 0
+            text(layout, "S" .. fSvr .. "  ·  cấp " .. fLv .. "  ·  " .. fDays .. " ngày", 215, 26, 19, cc.c3b(225, 225, 240))
+
+            local friendGot = friend.Got or {}
+            for k, step in ipairs(steps) do
+                local stepId = tonumber(step.Id)
+                local stepLv = tonumber(step.Lv) or 0
+                local stepDays = tonumber(step.Days) or 0
+
+                local btnImg = "c_183.png"
+                local btnText = "Mốc " .. k
+                local isTaken = has(friendGot, stepId)
+                local isReached = (fLv >= stepLv and fDays >= stepDays)
+
+                if isTaken then
+                    btnImg = "c_183.png"
+                    btnText = "Đã nhận"
+                elseif isReached then
+                    btnImg = "c_8.png"
+                    btnText = "Nhận mốc " .. k
+                else
+                    btnImg = "c_183.png"
+                    btnText = "Mốc " .. k
+                end
+
+                local btn = ui.newButton({
+                    normalImage = btnImg,
+                    text = btnText,
+                    fontSize = 20,
+                    clickAction = function()
+                        if isTaken then return end
+                        if isReached then
+                            if not checkBagSpace() then return end
+                            self:request("Draw", {tostring(friend.Id), stepId}, true)
+                        else
+                            ui.showFlashView({text = "Cần cấp " .. stepLv .. " và chơi " .. stepDays .. " ngày"})
+                        end
+                    end
+                })
+                btn:setScale(0.62)
+                btn:setPosition(cc.p(W - 40 - 330 + (k - 1) * 122, 26))
+                layout:addChild(btn)
+            end
+
+            listView:pushBackCustomItem(layout)
+        end
+    end
+end
+
+return InviteFriendLayer

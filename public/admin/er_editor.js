@@ -4,6 +4,7 @@
   window.ErScenes = window.ErScenes || [];
 
   const labels = {
+    Host: "Người mời nhận", Guest: "Bạn mới nhận", Lv: "Cấp",
     Online: "Thời gian online", Days: "Ngày", day: "Ngày", Num: "Mốc",
     Count: "Số lượng", count: "Số lượng", NeedNum: "Mức yêu cầu",
     ChargeMoney: "Số tiền nạp", NeedCharge: "Mức nạp",

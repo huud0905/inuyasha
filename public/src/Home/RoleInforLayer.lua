@@ -1223,6 +1223,15 @@ end
 function RoleInforLayer.showFightDetail(f, stats, parent)
     local layer
     local buttons = {}
+    if f.again then
+        buttons[1] = {
+            text = "Xem Lại Trận",
+            action = function()
+                layer:removeFromParent()
+                f.again()
+            end
+        }
+    end
     if tonumber(f.Rp) == 1 then
         buttons[1] = { text = "Xem Lại Trận", action = function()
             layer:removeFromParent()
@@ -1232,14 +1241,24 @@ function RoleInforLayer.showFightDetail(f, stats, parent)
             RoleInforLayer.shareFight(f)
         end }
     end
-    local text = os.date("!%d/%m/%Y %H:%M", (tonumber(f.Ts) or 0) + 7 * 3600) .. "  ·  " .. tostring(f.Mode or "")
+    local text = tostring(f.Mode or "")
+    if tonumber(f.Ts) then
+        text = os.date("!%d/%m/%Y %H:%M", tonumber(f.Ts) + 7 * 3600) .. "  ·  " .. text
+    end
+    if f.watched then
+        text = text .. "  ·  " .. (tonumber(f.Win) == 1 and f.Ally .. " thắng " .. tostring(f.Foe) or tostring(f.Foe) .. " thắng " .. f.Ally)
+    end
     local fap = tonumber(f.FoeFap) or 0
     if fap > 0 then
         text = text .. "  ·  LC đối thủ " .. NumberToBigUnit(fap)
     end
+    -- Thiết lập trạng thái thắng thua tuỳ theo trận đấu thông thường hay trận xem từ chat
+    local isWin = nil
+    if not f.watched then isWin = tonumber(f.Win) == 1 end
     layer = require("ComBattle.BattleStatsLayer").new({
         stats = stats,
-        isWin = tonumber(f.Win) == 1,
+        isWin = isWin,
+        allyName = f.Ally,
         enemyName = f.Foe,
         footer = { text = text, buttons = buttons },
     })
@@ -1267,7 +1286,7 @@ function RoleInforLayer.playReplay(id, fight)
             skill = display0.skill,
             mapId = ConfigFunc:getBattleNodeBgList(),
             callback = function()
-                local stats = fight and BattleData:getLastBattleStats()
+                local stats = BattleData:getLastBattleStats()
                 -- Bản exe/apk huỷ màn cũ khi vào trận nên ở đây phải dựng màn mới
                 local scene = require("Home.HomeScene").new()
                 game.replaceScene(scene, "CCtransitionCrossFade", 0.1)
@@ -1291,6 +1310,9 @@ function RoleInforLayer.playReplay(id, fight)
                     if stats then
                         RoleInforLayer.showFightDetail(fight, stats, scene)
                     end
+                elseif stats then
+                    -- Trận xem từ chat: xong thì hiện số liệu từng tướng
+                    RoleInforLayer.showFightDetail({ watched = true, Mode = ret.Value.Mode, Ally = (ret.Value.Ally or "") ~= "" and ret.Value.Ally or "Người gửi", Foe = ret.Value.Foe, Win = ret.Value.Win, again = function() RoleInforLayer.playReplay(id) end }, stats, scene)
                 end
             end
         })

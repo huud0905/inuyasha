@@ -122,6 +122,13 @@ local HelpText = {
         "3. Rung đủ số lần thì nhận thêm quà mốc. Nhận hết một trang mốc thì mở trang mốc tiếp theo.",
         "4. " .. CLOSE_LINE,
     },
+    InviteFriendLayer = {
+        "1. Gửi mã mời của bạn cho bạn bè. Bạn ấy tạo nhân vật ở máy chủ nào cũng nhập được mã.",
+        "2. Chỉ người mới nhập được mã: nhân vật tạo trong 7 ngày và chưa quá cấp 40. Mỗi người nhập một lần.",
+        "3. Khi bạn ấy đủ cấp và đủ số ngày vào game, cả hai cùng nhận quà của mốc đó.",
+        "4. Mỗi người mời được tối đa 10 bạn.",
+        "5. Không tính bạn dùng chung máy, chung tài khoản với bạn, hoặc máy đã có người chơi khác từ trước.",
+    },
     TimedAccumulatedLoginLayer = {
         "1. Mỗi ngày vào game được tính một ngày. Các ngày không cần liền nhau.",
         "2. Đủ số ngày của mốc nào thì nhận quà mốc đó, mỗi mốc một lần.",

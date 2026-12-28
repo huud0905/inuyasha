@@ -9,6 +9,7 @@ window.ErLabels = {
     "charge.total": { title: "Tích Nạp", help: "Phần thưởng khi tổng nạp đạt mốc." },
     "charge.use": { title: "Tích Tiêu", help: "Phần thưởng khi tổng tiêu phí đạt mốc." },
     "charge.days": { title: "Nạp liên tục", help: "Quà hàng ngày khi nạp liên tiếp số ngày yêu cầu." },
+    "invite.gifts": { title: "Mời Bạn Có Quà", help: "Bạn mới đủ cấp và đủ số ngày vào game thì cả hai nhận quà của mốc." },
     "charge.accumdays": { title: "Quà đăng nhập theo ngày", help: "Quà theo số ngày vào game trong đợt. Mỗi đợt đếm lại từ đầu." },
     "wheel.normal": { title: "Vòng quay thường", help: "Danh sách phần thưởng vòng quay thường." },
     "wheel.senior": { title: "Vòng quay cao cấp", help: "Danh sách phần thưởng vòng quay cao cấp." },

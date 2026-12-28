@@ -1755,9 +1755,34 @@ function CSBSecondScene:startBattle( data,playerData,battleMeta )
             local hasRealResult = (type(result) == "table" and result.result ~= nil)
             local leftWin = hasRealResult and (result.result == true or result.result == 1)
             local function returnToBracket()
+                local stats = BattleData:getLastBattleStats()
                 local nextScene = require("Challenge.CrossServerPVP.CSBSecondScene").new(isLookBack, curData)
                 game.replaceRootScene(nextScene)
-                if hasRealResult and ui and ui.showFlashView then
+                if hasRealResult and stats then
+                    -- Xem xong thì hiện số liệu từng tướng
+                    local winnerText = string.format("%s thắng %s", leftWin and leftName or rightName, leftWin and rightName or leftName)
+                    local layer
+                    local buttons = {}
+                    if type(battleMeta) == "table" and battleMeta.guid then
+                        table.insert(buttons, {
+                            text = "Xem Lại Trận",
+                            action = function()
+                                layer:removeFromParent()
+                                nextScene:requestCheckBattleRecord(battleMeta.groupId, battleMeta.stage, battleMeta.guid, playerData)
+                            end
+                        })
+                    end
+                    layer = require("ComBattle.BattleStatsLayer").new({
+                        stats = stats,
+                        allyName = leftName,
+                        enemyName = rightName,
+                        footer = {
+                            text = "Top 32  ·  " .. winnerText,
+                            buttons = buttons,
+                        }
+                    })
+                    nextScene:addChild(layer, 1000)
+                elseif hasRealResult and ui and ui.showFlashView then
                     local winnerName = leftWin and leftName or rightName
                     ui.showFlashView({
                         text = string.format("Kết quả trận đấu: %s giành chiến thắng!", tostring(winnerName)),

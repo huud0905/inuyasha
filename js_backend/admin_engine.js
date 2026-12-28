@@ -9,6 +9,7 @@ import { HERO_MODELS, getEnvVar, hashPwFastAsync, loadCfg, loadItems, nowTs, par
 import * as mp from "./multiplayer_store.js";
 import { dropFromGddhBoard } from "./gddh_board.js";
 import { dropPlayerFavorites } from "./favorites.js";
+import { dropPlayerInvite } from "./invite.js";
 import * as vietqr from "./vietqr_engine.js";
 import { revokeBattlePassPremium } from "./battle_pass.js";
 import { defaultRewardCenter, markDoubleUsed, paidTotalVnd, restoreFirstDoubleUsed, syncFirstChargeGifts, trimFirstChargeOrderHistory, usedDoubleProducts, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
@@ -80,6 +81,7 @@ export const DEFAULT_MODULES = [
   { SubModuleId: 2704, OrderNum: 14, IfOpen: 1, Name: "HĐ Đặc Sắc - Phúc Lợi VIP" },
   { SubModuleId: 2703, OrderNum: 15, IfOpen: 1, Name: "HĐ Đặc Sắc - Quỹ Trưởng Thành" },
   { SubModuleId: 2716, OrderNum: 16, IfOpen: 1, Name: "HĐ Đặc Sắc - Giftcode" },
+  { SubModuleId: 2708, OrderNum: 17, IfOpen: 0, Name: "HĐ Đặc Sắc - Mời Bạn Có Quà" },
   { SubModuleId: 3000, OrderNum: 17, IfOpen: 1, Name: "Nhiệm Vụ Ngày (DailyTask)" },
   { SubModuleId: 4900, OrderNum: 18, IfOpen: 1, Name: "Thành Tích (SuccessReward)" },
   { SubModuleId: 8200, OrderNum: 19, IfOpen: 1, Name: "Vạn Kim Cương (ShiWanYuanBao)" },
@@ -2432,6 +2434,7 @@ export function setPlayerBan(conn, payload = {}) {
 function _removeSinglePlayerRows(conn, pid, pRow) {
   dropFromGddhBoard(conn, pid);
   dropPlayerFavorites(conn, pid);
+  dropPlayerInvite(conn, pid);
   const tables = [
     "player_heroes",
     "player_slots",

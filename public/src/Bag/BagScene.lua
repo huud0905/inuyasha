@@ -520,6 +520,12 @@ function BagScene:loadPropsData()
         end
     end)
 
+    -- Thêm nguyên liệu Kết Giới vào cuối tab đạo cụ
+    self.mPropsTotalCount = #goodsData -- Đồ Kết Giới không tính vào sức chứa
+    for _, v in ipairs(self:loadWarfareArms()) do
+        table.insert(goodsData, v)
+    end
+
     return goodsData
 end
 
@@ -1053,6 +1059,7 @@ function BagScene:createTabView(viewSize)
                 or (toIdx == BagSceneTab.eGem and self.mGemTotalCount)
                 or (toIdx == BagSceneTab.eZhenJue and self.mZhenJueTotalCount)
                 or (toIdx == BagSceneTab.eZhenJueDebris and self.mZhenJueDebrisTotalCount)
+                or (toIdx == BagSceneTab.eProps and self.mPropsTotalCount)
                 or #(self.mGoodsData[toIdx] or {})
             self:setBagCapacity(usedCount, self.mBagData[bagModelID].Size)
         else
@@ -1712,6 +1719,7 @@ function BagScene:refreshView()
             or (self.mCurTab == BagSceneTab.eGem and self.mGemTotalCount)
             or (self.mCurTab == BagSceneTab.eZhenJue and self.mZhenJueTotalCount)
             or (self.mCurTab == BagSceneTab.eZhenJueDebris and self.mZhenJueDebrisTotalCount)
+            or (self.mCurTab == BagSceneTab.eProps and self.mPropsTotalCount)
             or #(self.mGoodsData[self.mCurTab] or {})
         self:setBagCapacity(usedCount, self.mBagData[curBagId].Size)
     end
