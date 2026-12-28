@@ -189,7 +189,7 @@
               <ul>
                 ${item.data.map((g) => `
                   <li>
-                    <strong>${escHtml(g.code)}</strong> · ${escHtml(g.name)}
+                    <strong>${escHtml(g.code)}</strong> · ${escHtml(g.name)}${g.minVip > 0 ? ` · VIP ${escHtml(g.minVip)} trở lên` : ""}
                     <button type="button" class="fb-post-btn" data-copy-gc="${escHtml(g.code)}">Sao chép</button>
                     <div>Hạn dùng: ${escHtml(g.endDate)} (UTC+7)${g.remaining >= 0 ? ` · Còn ${fmtNum(g.remaining)} lượt` : ""}</div>
                     <div>${g.rewards.map((r) => `${escHtml(r.name || (r.ResourceTypeSub + ":" + r.ModelId))} ×${fmtNum(r.Num)}`).join(", ")}</div>

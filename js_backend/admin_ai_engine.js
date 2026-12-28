@@ -1020,6 +1020,7 @@ const TOOL_SPECS = [
         code: { type: "string", description: "Mã giftcode viết hoa không dấu (VD: 'QUATET2026')." },
         title: { type: "string", description: "Tên mô tả giftcode." },
         maxUses: { type: "integer", description: "Tổng lượt dùng tối đa (0 = không giới hạn)." },
+        minVip: { type: "integer", description: "VIP tối thiểu để sử dụng (0 = tất cả, tối đa 30)." },
         endDate: { type: "string", description: "Thời hạn kết thúc dạng 'YYYY-MM-DD HH:mm:ss' (mặc định '2099-12-31 23:59:59')." },
         enabled: { type: "boolean", description: "true = bật, false = tắt." },
         resources: {
@@ -1452,11 +1453,16 @@ async function stageWriteProposal(conn, toolName, args = {}, runtimeCtx = {}, de
     normalizedArgs.code = code;
     normalizedArgs.resources = resources;
     const existing = admin_engine.getGiftCodes(conn).find((g) => g.code === code);
+    const minVip = normalizedArgs.minVip !== undefined
+      ? Math.min(30, Math.max(0, mp.safeInt(normalizedArgs.minVip, 0)))
+      : Math.min(30, Math.max(0, mp.safeInt(existing?.minVip, 0)));
+    normalizedArgs.minVip = minVip;
     title = existing ? `Cập nhật Giftcode: ${code}` : `Tạo Giftcode mới: ${code}`;
     summary = `${normalizedArgs.title || code} · ${resources.length} phần thưởng`;
     details = [
       { label: "Mã Code", value: code },
       { label: "Tiêu đề", value: String(normalizedArgs.title || `Quà Giftcode ${code}`) },
+      ...(minVip > 0 ? [{ label: "VIP tối thiểu", value: `VIP ${minVip} trở lên` }] : []),
       { label: "Lượt tối đa", value: Number(normalizedArgs.maxUses) > 0 ? `${normalizedArgs.maxUses} lượt` : "Không giới hạn" },
       { label: "Hết hạn", value: String(normalizedArgs.endDate || "2099-12-31 23:59:59") },
       {
@@ -1697,6 +1703,9 @@ export async function confirmPendingAction(conn, actionId, runtimeCtx = {}) {
       code,
       title: String(args.title || `Quà Giftcode ${code}`),
       maxUses: Math.max(0, mp.safeInt(args.maxUses, 0)),
+      minVip: args.minVip !== undefined
+        ? Math.min(30, Math.max(0, mp.safeInt(args.minVip, 0)))
+        : (idx >= 0 ? Math.min(30, Math.max(0, mp.safeInt(list[idx].minVip, 0))) : 0),
       endDate: String(args.endDate || "2099-12-31 23:59:59"),
       enabled: args.enabled !== false,
       resources: args.resources,

@@ -6632,6 +6632,10 @@ input[type="date"], input[type="datetime-local"] {
                     <input type="number" id="gc-maxuses" value="0" min="0">
                   </div>
                   <div class="field">
+                    <label>VIP tối thiểu (0 = ai cũng nhận được)</label>
+                    <input type="number" id="gc-minvip" value="0" min="0" max="30">
+                  </div>
+                  <div class="field">
                     <label>Dùng được đến (giờ Việt Nam)</label>
                     <input type="text" id="gc-end" value="2099-12-31 23:59:59">
                     <div class="ux-note">Để nguyên là không bao giờ hết hạn.</div>
@@ -19224,7 +19228,7 @@ input[type="date"], input[type="datetime-local"] {
             return `<tr>
               <td><label class="switch"><input type="checkbox" class="gc-en" data-i="${i}" ${g.enabled ? "checked" : ""}><span class="slider"></span></label></td>
               <td><strong style="color:var(--gold);letter-spacing:0.6px;">${esc(g.code)}</strong></td>
-              <td>${esc(g.name)}</td>
+              <td>${esc(g.name)}${g.minVip > 0 ? `<div style="font-size:11px;color:var(--gold);">VIP ${g.minVip}+</div>` : ""}</td>
               <td style="font-size:12px;">${rwHtml}</td>
               <td>${g.usedCount || 0} / ${g.maxUses > 0 ? g.maxUses : "∞"}</td>
               <td style="font-size:12px;">${esc(g.endDate)}</td>
@@ -19248,6 +19252,11 @@ input[type="date"], input[type="datetime-local"] {
             if (!target) return;
             const newName = prompt(`Mô tả của mã "${target.code}":`, target.name || "");
             if (newName === null) return;
+            const newMinVipStr = prompt("VIP tối thiểu (0 - 30):", target.minVip || 0);
+            if (newMinVipStr === null) return;
+            const trimmedVip = newMinVipStr.trim();
+            const newMinVip = Number(trimmedVip);
+            if (!trimmedVip || !Number.isInteger(newMinVip) || newMinVip < 0 || newMinVip > 30) return toast("VIP tối thiểu phải là số nguyên từ 0 đến 30!", "err");
             const newEnd = prompt("Hạn dùng (định dạng YYYY-MM-DD hoặc YYYY-MM-DD HH:mm:ss):", target.endDate || "2099-12-31 23:59:59");
             if (newEnd === null) return;
             let endVal = String(newEnd).trim() || "2099-12-31 23:59:59";
@@ -19255,7 +19264,7 @@ input[type="date"], input[type="datetime-local"] {
             if (/^\d{4}-\d{2}-\d{2}$/.test(endVal)) endVal += " 23:59:59";
             else if (/ \d{2}:\d{2}$/.test(endVal)) endVal += ":00";
             withBusyButton(el, "Đang lưu...", async () => {
-              const nextList = DASH.giftcodes.map((g, i) => i === idx ? { ...g, name: newName.trim() || g.name, endDate: endVal } : g);
+              const nextList = DASH.giftcodes.map((g, i) => i === idx ? { ...g, name: newName.trim() || g.name, minVip: newMinVip, endDate: endVal } : g);
               await saveGiftcodesToServer(nextList);
             }, { errPrefix: "Lỗi sửa Giftcode: " });
           });
@@ -19326,6 +19335,7 @@ input[type="date"], input[type="datetime-local"] {
           name: $("gc-name").value.trim() || `Giftcode ${code}`,
           rewards: gcDraftRewards.map((r) => ({ ...r })),
           maxUses: Math.max(0, Number($("gc-maxuses").value) || 0),
+          minVip: Math.min(30, Math.max(0, Number($("gc-minvip")?.value) || 0)),
           usedCount: 0,
           usedBy: [],
           endDate: $("gc-end").value.trim() || "2099-12-31 23:59:59",
@@ -19336,6 +19346,7 @@ input[type="date"], input[type="datetime-local"] {
           await saveGiftcodesToServer([newGc, ...curList]);
           $("gc-code").value = "";
           $("gc-name").value = "";
+          if ($("gc-minvip")) $("gc-minvip").value = "0";
         }, { errPrefix: "Lỗi tạo Giftcode: " });
       });
 

@@ -4307,6 +4307,7 @@ function normalizeGiftCodeItem(g, idx = 0) {
     name: String(g?.name || code || "Giftcode").trim(),
     rewards: normalizeResourceList(g?.rewards || []),
     maxUses: Math.max(0, mp.safeInt(g?.maxUses, 0)),
+    minVip: Math.min(30, Math.max(0, mp.safeInt(g?.minVip, 0))),
     usedCount: Math.max(0, mp.safeInt(g?.usedCount, 0)),
     usedBy: Array.isArray(g?.usedBy) ? g.usedBy.map((x) => String(x)) : [],
     endDate: String(g?.endDate || "2099-12-31 23:59:59").trim(),
@@ -4471,6 +4472,16 @@ export function redeemGiftCode(conn, playerId, rawCode, ctx) {
   if (gc.maxUses > 0 && gc.usedCount >= gc.maxUses) return { ok: false, errCode: -8903, error: "Mã Giftcode đã hết lượt sử dụng!" };
   const pid = String(playerId);
   if (gc.usedBy.includes(pid)) return { ok: false, errCode: -8902, error: "Bạn đã sử dụng mã Giftcode này rồi!" };
+
+  const minVip = Math.min(30, Math.max(0, mp.safeInt(gc.minVip, 0)));
+  if (minVip > 0) {
+    const row = conn.execute("SELECT vip FROM players WHERE player_id = ?", [pid]).fetchone();
+    const playerVip = mp.safeInt(row?.vip, 0);
+    if (playerVip < minVip) {
+      return { ok: false, errCode: -1, error: `Mã này dành cho VIP ${minVip} trở lên. Bạn đang VIP ${playerVip}.` };
+    }
+  }
+
   if (!gc.rewards || gc.rewards.length === 0) return { ok: false, errCode: -8903, error: "Giftcode chưa cấu hình phần quà!" };
 
   const groups = toRewardGroups(gc.rewards);

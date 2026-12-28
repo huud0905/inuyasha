@@ -271,6 +271,7 @@ export function getPortalOverview(conn, opts = {}) {
       .map((g) => ({
         code: g.code,
         name: g.name,
+        minVip: Math.min(30, Math.max(0, mp.safeInt(g.minVip, 0))),
         rewards: g.rewards.map((r) => ({
           ResourceTypeSub: r.ResourceTypeSub,
           ModelId: r.ModelId,
