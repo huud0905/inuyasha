@@ -801,6 +801,10 @@ if _usedSilentWorker and (response.Status == nil or response.Status == -1 or res
     retryOnHome()
     return
 end
+-- Túi trên máy đã cũ: máy chủ gửi kèm các dòng đúng, sửa túi trước khi báo cho người chơi.
+if type(response.Value) == "table" and response.Value.StaleSync and type(response.Avatar) == "table" then
+    pcall(NetworkResData.updateAvatar, NetworkResData, response.Avatar)
+end
 local customMsg = (response.Status == -1 and type(response.Msg) == "string" and response.Msg ~= "") and response.Msg
     or (response.Status == -1 and type(response.Message) == "string" and response.Message ~= "" and response.Message)
     or nil

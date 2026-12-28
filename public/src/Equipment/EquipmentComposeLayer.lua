@@ -1229,7 +1229,7 @@ function EquipmentComposeLayer:requestCompose()
                     return
                 end
 
-                self.mParent:requestEquipCompose(self.mType == selectType.eEquipment and 1 or 2,equipmentList, handler(self, self.responseCompose))
+                self.mParent:requestEquipCompose(self.mType == selectType.eEquipment and 1 or 2,equipmentList, handler(self, self.responseCompose), handler(self, self.onStaleBag))
                 target:removeFromParent()
             end ,
             rightBtnCallback =  function(target)
@@ -1263,7 +1263,15 @@ function EquipmentComposeLayer:requestCompose()
         tempParent:addChild(messageBox, 100)
         return
     end
-    self.mParent:requestEquipCompose(self.mType, equipmentList, handler(self, self.responseCompose))
+    self.mParent:requestEquipCompose(self.mType, equipmentList, handler(self, self.responseCompose), handler(self, self.onStaleBag))
+end
+
+-- Túi vừa được sửa theo máy chủ: bỏ các món đã đặt và tải lại danh sách.
+function EquipmentComposeLayer:onStaleBag()
+    if tolua.isnull(self) then return end
+    self:initData()
+    self.mBtnStone:setEmpty({CardShowAttr.eBorder}, "c_1.png", "c_99.png")
+    self.mEquipDoubleCompose:setVisible(false)
 end
 
 function EquipmentComposeLayer:responseCompose(content)

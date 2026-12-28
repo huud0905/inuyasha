@@ -85,6 +85,8 @@ import {
   consumeStackedEntity,
   consumeStackedEntityBatch,
   mergeAvatarEntity,
+  emitAvatarEntityDelta,
+  serializeEquipRow,
 } from "./entity_stack_helper.js";
 
 /** Collect all hero/equip/treasure IDs currently equipped in player_slots or mate_slots. */
@@ -2513,6 +2515,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
 
         let validMaterials = true;
         let invalidReason = "";
+        let staleBag = false;
         let color_lv = null;
         const type_ids = new Set();
         const unitTypeIds = [];
@@ -2520,6 +2523,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
 
         for (const [midStr, qty] of qtyById.entries()) {
           if (equippedEquipIds.has(midStr)) {
+            staleBag = true;
             invalidReason = "Có trang bị đang được mặc, hãy tháo ra trước khi hợp thành!";
             validMaterials = false;
             break;
@@ -2530,7 +2534,8 @@ function handleRpcRequestInner(conn, rawBodyStr) {
             [midStr, player_id]
           );
           if (!eqRow) {
-            invalidReason = "Không tìm thấy trang bị nguyên liệu (đã bị dùng hoặc bán?)";
+            staleBag = true;
+            invalidReason = "Túi đồ vừa được cập nhật lại, hãy đặt lại trang bị rồi hợp thành!";
             validMaterials = false;
             break;
           }
@@ -2540,6 +2545,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
             break;
           }
           if (normStackNum(eqRow.stack_num, 1) < qty) {
+            staleBag = true;
             invalidReason = "Số lượng trang bị trong chồng không đủ!";
             validMaterials = false;
             break;
@@ -2579,7 +2585,21 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         }
 
         if (!validMaterials || color_lv === null) {
-          rpcResponseObj = formatRpcResponse({}, null, -1, invalidReason || "Nguyên liệu hợp thành không hợp lệ hoặc đã đạt phẩm chất tối đa!");
+          // Danh sách trên máy đã cũ: gửi kèm các dòng đúng để game tự sửa túi.
+          const staleAvatar = {};
+          if (staleBag) {
+            for (const midStr of qtyById.keys()) {
+              if (!queryOne(conn, "SELECT 1 FROM player_equips WHERE id = ? AND player_id = ?", [midStr, player_id])) {
+                emitAvatarEntityDelta(staleAvatar, "Equip", null, { deletedId: midStr });
+              }
+            }
+            for (const row of queryAll(conn, "SELECT * FROM player_equips WHERE player_id = ? AND lv = 0 AND step = 0 AND gold = 0", [player_id])) {
+              if (!equippedEquipIds.has(String(row.id))) {
+                emitAvatarEntityDelta(staleAvatar, "Equip", serializeEquipRow(row));
+              }
+            }
+          }
+          rpcResponseObj = formatRpcResponse(staleBag ? { StaleSync: 1 } : {}, staleBag ? staleAvatar : null, -1, invalidReason || "Nguyên liệu hợp thành không hợp lệ hoặc đã đạt phẩm chất tối đa!");
         } else {
           const target_color = color_lv + 1;
           const typeArr = Array.from(type_ids);

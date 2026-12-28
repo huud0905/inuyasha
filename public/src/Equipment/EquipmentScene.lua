@@ -1325,7 +1325,7 @@ end
     }
     Avatar = {}
  ]]
-function EquipmentScene:requestEquipCompose(type, materials, callback)
+function EquipmentScene:requestEquipCompose(type, materials, callback, onStale)
     if self.mWaitRequest then
         return
     end
@@ -1353,6 +1353,8 @@ function EquipmentScene:requestEquipCompose(type, materials, callback)
     HttpRequest(moduleName, methodName, {tempList}, function(retVal)
         LoadingWait:ends()
         self.mWaitRequest = false
+        local value = retVal and retVal.Value
+        if onStale and value and value.StaleSync then onStale() end
         if not retVal or retVal.Status ~= 0 then
             return
         end
