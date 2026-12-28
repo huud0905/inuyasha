@@ -3092,13 +3092,8 @@ const SHARED_PLACEHOLDER_UDIDS = new Set([
   "9774d56d682e549c",
 ]);
 
-function makeSafeGuestKey(udid) {
-  const clean = String(udid || "").trim();
-  if (!clean || clean.length < 8 || SHARED_PLACEHOLDER_UDIDS.has(clean.toLowerCase())) {
-    return `guest_${nextNumericSecret(12)}`;
-  }
-  return `guest_${clean}`;
-}
+// Lệnh chơi nhanh của game gốc đã đóng: tài khoản phải đăng ký bằng email và mã OTP
+const quickLoginClosed = () => ({ statusCode: 200, data: { State: -1110020, Message: "Bạn cần đăng ký hoặc đăng nhập bằng email để vào game!" } });
 
 const EMAIL_STRICT_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -3358,54 +3353,7 @@ export async function handleSdkTursoRequest(turso, action, queryObj = {}, bodySt
     return { statusCode: 200, data: { State: -1110001, Message: "Account does not exist" } };
   }
 
-  if (action === "default") {
-    const guestKey = makeSafeGuestKey(udid);
-    const [res] = await turso.executeBatch([
-      { sql: "SELECT * FROM accounts WHERE account_key = ?", params: [guestKey] },
-    ]);
-    const row = res?.rows?.[0];
-    const token = (row && String(row.handoff_token || "").trim()) || nextNumericSecret(16);
-    const now = nowTs();
-    let accId = "";
-    if (row) {
-      accId = row.account_id;
-      await turso.executeBatch([
-        {
-          sql: "UPDATE accounts SET handoff_token = ?, last_login_at = ? WHERE account_id = ?",
-          params: [token, now, accId],
-        },
-      ]);
-    } else {
-      let guestAccId = "";
-      const [gSalt, gPwhash] = await hashPwFastAsync("guest");
-      for (let attempt = 0; attempt < 3; attempt += 1) {
-        guestAccId = await nextAccountIdTurso(turso, { forceScan: attempt > 0 });
-        try {
-          await turso.executeBatch([
-            {
-              sql: `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
-                    VALUES (?, ?, ?, ?, '', ?, ?, ?, ?)`,
-              params: [guestAccId, guestKey, gSalt, gPwhash, token, udid, now, now],
-            },
-          ]);
-          break;
-        } catch (e) {
-          const msg = String(e?.message || e || "");
-          const isIdConflict = /UNIQUE constraint failed: accounts\.account_id/i.test(msg);
-          if (!isIdConflict || attempt === 2) throw e;
-        }
-      }
-      accId = guestAccId;
-    }
-    return {
-      statusCode: 200,
-      data: {
-        State: 1,
-        Message: "Thành công",
-        Result: { UserID: accId, Token: token, Session: token, PartnerId: "1" },
-      },
-    };
-  }
+  if (action === "default") return quickLoginClosed();
 
   return { statusCode: 200, data: { State: 1, Message: "Thành công", Result: { UserID: "1" } } };
 }
@@ -3848,39 +3796,7 @@ export async function handleSdkRequest(dbManager, action, queryObj = {}, bodyStr
       };
     }
 
-    if (action === "default") {
-      const guestKey = makeSafeGuestKey(udid);
-      const row = cursor
-        .execute("SELECT * FROM accounts WHERE account_key = ?", [guestKey])
-        .fetchone();
-      const token = (row && String(row.handoff_token || "").trim()) || nextNumericSecret(16);
-      const now = nowTs();
-      let accId = "";
-      if (row) {
-        accId = row.account_id;
-        cursor.execute(
-          "UPDATE accounts SET handoff_token = ?, last_login_at = ? WHERE account_id = ?",
-          [token, now, accId]
-        );
-      } else {
-        accId = nextSeqId(conn, "account");
-        const [salt, pwhash] = await hashPwFastAsync("guest");
-        cursor.execute(
-          `INSERT INTO accounts (account_id, account_key, pw_salt, pw_hash, phone, handoff_token, udid, created_at, last_login_at)
-           VALUES (?, ?, ?, ?, '', ?, ?, ?, ?)`,
-          [accId, guestKey, salt, pwhash, token, udid, now, now]
-        );
-      }
-      conn.commit();
-      return {
-        statusCode: 200,
-        data: {
-          State: 1,
-          Message: "Thành công",
-          Result: { UserID: accId, Token: token, Session: token, PartnerId: "1" },
-        },
-      };
-    }
+    if (action === "default") return quickLoginClosed();
 
     return {
       statusCode: 200,
