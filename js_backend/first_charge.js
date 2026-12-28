@@ -5,6 +5,11 @@ import { nextNumericEntityId } from "./seq_id.js";
 
 const DEFAULT_TIER_PRICES = { 6: 20000, 30: 50000, 98: 100000 };
 
+export function firstChargeDone(drawNums) {
+  const drawn = new Set((Array.isArray(drawNums) ? drawNums : []).map((n) => Number(n)));
+  return Object.keys(DEFAULT_TIER_PRICES).every((key) => drawn.has(Number(key)));
+}
+
 function resource(resourceType, count, modelId = 0) {
   return { ResourceTypeSub: resourceType, ModelId: modelId, Count: count };
 }

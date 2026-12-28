@@ -1,4 +1,4 @@
-import { defaultRewardCenter, syncFirstChargeGifts } from "./first_charge.js";
+import { defaultRewardCenter, firstChargeDone, syncFirstChargeGifts } from "./first_charge.js";
 import { nowTs, uuid4 } from "./runtime_env.js";
 import { getPaymentConfig } from "./vietqr_engine.js";
 import * as apk_config_engine from "./apk_config_engine.js";
@@ -874,7 +874,7 @@ export function handle_gifts_rpc(conn, player_id, key, data, ctx = null) {
   if (module === "playercharge" && ["chargeinfo", "drawchargebox"].includes(method)) {
     const chargeState = load_feature_state(conn, player_id, "player_charge_events", () => ({}));
     const info = syncFirstChargeGifts(conn, player_id, chargeState, getPaymentConfig(conn).pricesVnd);
-    if (method === "chargeinfo") return ok(info);
+    if (method === "chargeinfo") return ok(info, { IfCharge: firstChargeDone(info.DrawNums) ? 1 : 0 });
 
     const amount = _integer(args, 0);
     if (Object.hasOwn(info.TierPricesVnd, amount) && info.DrawNums.some((drawn) => Number(drawn) === amount)) {

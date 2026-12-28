@@ -262,6 +262,7 @@ function RechargeScene:createLayout()
                 end
             end
         end)
+        tab.mRow = row
     end
 
     local webButton = ui.newButton({
@@ -403,20 +404,82 @@ function RechargeScene:refreshRailHead()
     end
 end
 
+function RechargeScene:hideFirstTab()
+    local firstTab = nil
+    for _, tab in ipairs(self.mPageTabs) do
+        if tab.key == "first" then
+            firstTab = tab
+            break
+        end
+    end
+    if not firstTab then
+        return
+    end
+
+    local slotYs = {}
+    for _, tab in ipairs(self.mPageTabs) do
+        if tab.mRow and not tolua.isnull(tab.mRow) then
+            table.insert(slotYs, tab.mRow:getPositionY())
+        end
+    end
+
+    if firstTab.mRow and not tolua.isnull(firstTab.mRow) then
+        firstTab.mRow:setVisible(false)
+        firstTab.mRow:setTouchEnabled(false)
+    end
+    if firstTab.mDot and not tolua.isnull(firstTab.mDot) then
+        firstTab.mDot:setVisible(false)
+    end
+    if self.mFirstDot and not tolua.isnull(self.mFirstDot) then
+        self.mFirstDot:setVisible(false)
+    end
+
+    local slot = 1
+    for _, tab in ipairs(self.mPageTabs) do
+        if tab.key ~= "first" and tab.mRow and not tolua.isnull(tab.mRow) and slotYs[slot] then
+            tab.mRow:setPositionY(slotYs[slot])
+            slot = slot + 1
+        end
+    end
+
+    for i = #self.mPageTabs, 1, -1 do
+        if self.mPageTabs[i].key == "first" then
+            table.remove(self.mPageTabs, i)
+        end
+    end
+end
+
 function RechargeScene:showPage(key)
+    local activeTab = nil
+    for _, tab in ipairs(self.mPageTabs) do
+        if tab.key == key then
+            activeTab = tab
+            break
+        end
+    end
+    if not activeTab then
+        for _, tab in ipairs(self.mPageTabs) do
+            if tab.key == "pack" then
+                key = "pack"
+                activeTab = tab
+                break
+            end
+        end
+    end
+    if not activeTab and self.mPageTabs[1] then
+        key = self.mPageTabs[1].key
+        activeTab = self.mPageTabs[1]
+    end
+
     self.mPageKey = key
     self.mVipHead = nil
     self.mPageNode:removeAllChildren()
 
-    local activeTab = nil
     for _, tab in ipairs(self.mPageTabs) do
         local active = tab.key == key
         tab.mActive:setVisible(active)
         tab.mLabelHolder:removeAllChildren()
         tab.mLabelHolder:addChild(createFancyText(tab.name, active and "gold" or "white", 20))
-        if active then
-            activeTab = tab
-        end
     end
 
     if activeTab then
@@ -500,16 +563,24 @@ function RechargeScene:requestFirstRechargeInfo(callback)
                 end
             end
 
-            if not self.mFirstSelectedTier or not self.mFirstChargeStatus[self.mFirstSelectedTier] then
+            local allClaimed = next(self.mFirstChargeStatus) ~= nil and not viewIndex
+            if not self.mFirstSelectedTier or not self.mFirstChargeStatus[self.mFirstSelectedTier] or self.mFirstChargeStatus[self.mFirstSelectedTier] == 2 then
                 self.mFirstSelectedTier = viewIndex or 1
             end
 
             self:refreshFirstRechargeDot()
+            if allClaimed then
+                self:hideFirstTab()
+            end
             if callback then
                 callback()
             end
             if self.mPageKey == "first" and self.mPageNode and not tolua.isnull(self.mPageNode) then
-                self:showPage("first")
+                if allClaimed then
+                    self:showPage("pack")
+                else
+                    self:showPage("first")
+                end
             end
         end
     end)
@@ -521,7 +592,25 @@ function RechargeScene:createFirstPage(parent)
         return
     end
 
-    local selTier = self.mFirstSelectedTier or 1
+    local firstUnclaimed = nil
+    for i = 1, 3 do
+        if (self.mFirstChargeStatus and self.mFirstChargeStatus[i] or 0) ~= 2 then
+            firstUnclaimed = i
+            break
+        end
+    end
+    if not firstUnclaimed then
+        self:hideFirstTab()
+        if self.mPageKey == "first" then
+            self:showPage("pack")
+        end
+        return
+    end
+    if not self.mFirstSelectedTier or (self.mFirstChargeStatus and self.mFirstChargeStatus[self.mFirstSelectedTier]) == 2 then
+        self.mFirstSelectedTier = firstUnclaimed
+    end
+
+    local selTier = self.mFirstSelectedTier or firstUnclaimed
     local model = ChargeConfig.items and ChargeConfig.items[selTier]
     if not model then
         return
@@ -587,8 +676,16 @@ function RechargeScene:createFirstPage(parent)
         )))
     end
 
-    local tierX = {702, 842, 982}
+    local visibleTiers = {}
     for i = 1, 3 do
+        if (self.mFirstChargeStatus and self.mFirstChargeStatus[i] or 0) ~= 2 then
+            table.insert(visibleTiers, i)
+        end
+    end
+    local spacing = 140
+    local startX = rightCenterX - (#visibleTiers - 1) * spacing / 2
+    for idx, i in ipairs(visibleTiers) do
+        local posX = startX + (idx - 1) * spacing
         local tierItem = ChargeConfig.items and ChargeConfig.items[i]
         local tierPrice = tierItem and self:getFirstTierPrice(tonumber(tierItem.num)) or (FIRST_TIERS[i] and FIRST_TIERS[i].fallbackVnd or 0)
         local isSelected = (i == selTier)
@@ -596,7 +693,7 @@ function RechargeScene:createFirstPage(parent)
         local tierBtn = ui.newButton({
             normalImage = isSelected and art.selected or art.normal,
             lightedImage = art.selected,
-            position = cc.p(tierX[i], 638),
+            position = cc.p(posX, 638),
             clickAction = function()
                 if self.mFirstSelectedTier ~= i then
                     self.mFirstSelectedTier = i
@@ -614,7 +711,7 @@ function RechargeScene:createFirstPage(parent)
         parent:addChild(tierBtn, 2)
 
         local priceLabel = createFancyText(FormatRechargeVnd(tierPrice), isSelected and "gold" or "white", 15)
-        priceLabel:setPosition(cc.p(tierX[i], 596))
+        priceLabel:setPosition(cc.p(posX, 596))
         parent:addChild(priceLabel, 2)
     end
 

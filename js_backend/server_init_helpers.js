@@ -64,7 +64,7 @@ import { guildWeekRedDot } from "./guild_week.js";
 import { worldBossRedDot } from "./world_boss.js";
 import { feature2027On } from "./feature_2027.js";
 import { timedActivityRedDots } from "./timed_red_dot.js";
-import { maxSinglePaidVnd, paidTotalVnd, singlePaidAmountsVnd, tierVnd, vipFromVnd, vipProgressVnd } from "./first_charge.js";
+import { firstChargeDone, maxSinglePaidVnd, paidTotalVnd, singlePaidAmountsVnd, tierVnd, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import { withZhenjueRefineDefaults } from "./zhenjue_refine_util.js";
 import { petSkillClientConfig } from "./pet_skills.js";
 import {
@@ -1806,6 +1806,7 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
     : pDict.player_name;
 
   const chargeState = mp.loadSharedState(conn, playerId, "player_charge_events", () => ({}));
+  const firstChargeState = mp.loadSharedState(conn, playerId, "player_charge", () => ({}));
   const v = vipFromVnd(paidTotalVnd(chargeState));
   let vip = pDict.vip;
   if (v > vip) {
@@ -1860,7 +1861,7 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
     ActivityName: "",
     ActivityPic: "",
     HasDrawSuccessReward: 0,
-    IfCharge: 0,
+    IfCharge: firstChargeDone(firstChargeState?.DrawNums) ? 1 : 0,
     IsZhiZunFirstCharge: 0,
     MonthCardExpireTime: monthCardDays,
     MonthCardExpires: [1, 2].map((id) => Number(cardsObj[String(id)]?.ExpireTime) || 0),
