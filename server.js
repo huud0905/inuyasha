@@ -2066,6 +2066,28 @@ async function main() {
     }
   }
 
+  // Gửi POST có chữ ký sang máy chủ khác trong cụm
+  async function postPeerJsonGlobal(url, bodyText, headers = {}, timeoutMs = 4500) {
+    if (!/^(https:\/\/|http:\/\/127\.)/i.test(url)) return null;
+    const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const tm = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : null;
+    try {
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body: bodyText,
+        redirect: "error",
+        signal: ctl ? ctl.signal : undefined,
+      });
+      if (!resp.ok) return null;
+      return await resp.json().catch(() => null);
+    } catch {
+      return null;
+    } finally {
+      if (tm) clearTimeout(tm);
+    }
+  }
+
   async function fetchPeerJsonGlobal(url, headers = {}, timeoutMs = 4500) {
     const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
     const tm = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : null;
@@ -3737,8 +3759,26 @@ async function main() {
       const conn = reqDb.conn;
       const self = selfServerId(conn);
       const nowSec = Math.floor(Date.now() / 1000);
+      const src = { turso, getConn: () => db.getConnection() };
+      for (const p of invite.openGuests(conn)) await invite.loadTrace(src, conn, p, nowSec).catch(() => null);
+      if (shuttingDown || leasePaused || resetting) return;
       invite.refreshGuests(conn, nowSec);
       const peers = getPeerClusterServers(conn, null).filter((p) => Number(p.serverId) !== Number(self));
+      // hỏi đủ mọi máy chủ: tài khoản và máy này có đúng là người mới không; máy nào chưa trả lời thì lần sau hỏi lại
+      const checks = [];
+      for (const ask of invite.needCheck(conn, nowSec)) {
+        let code = await invite.checkHere(src, conn, ask, true).catch(() => -1);
+        for (const p of peers) {
+          if (code !== 0) break;
+          const bodyText = JSON.stringify({ p: ask.p, k: ask.k, a: ask.a, g: ask.g, d: ask.d, t: ask.t });
+          const sig = signPeerAccountQuery(`invite_check:${crypto.createHash("sha256").update(bodyText).digest("hex")}`);
+          const r = await postPeerJsonGlobal(`${p.apiUrl}/api/internal/invite-check`, bodyText, { "x-inu-peer-sig": sig }, 5000);
+          code = r?.ok === true && Number.isInteger(r.code) ? r.code : -1;
+        }
+        if (code >= 0) checks.push({ p: ask.p, s: ask.s, code });
+      }
+      if (shuttingDown || leasePaused || resetting) return;
+      if (checks.length) invite.applyChecks(conn, checks);
       const payloads = await Promise.all(
         peers.map((p) =>
           fetchPeerJsonGlobal(
@@ -3761,6 +3801,8 @@ async function main() {
           await snapshotStore.ensurePlayerLoaded(h).catch(() => null);
         }
       }
+      for (const h of invite.hostsHere(conn, Number(self))) await invite.loadTrace(src, conn, h, nowSec).catch(() => null);
+      if (shuttingDown || leasePaused || resetting) return;
       invite.judgeAll(conn, Number(self), nowSec);
       if (!turso || reqDb.hasWrites()) await reqDb.flushWritesFast();
     } catch (err) {
@@ -7832,9 +7874,12 @@ async function main() {
                   if (/^\d{6,20}$/.test(viewPid)) await snapshotStore.ensurePlayerLoaded(viewPid);
                 }
                 // Nhập mã mời: nạp người mời trước khi kiểm mã.
-                if (/^invite$/i.test(String(peek?.ModuleName || "")) && /^bind$/i.test(String(peek?.MethodName || "")) && snapshotStore && snapshotStore.isEnabled()) {
+                if (/^invite$/i.test(String(peek?.ModuleName || "")) && /^bind$/i.test(String(peek?.MethodName || ""))) {
                   const host = invite.parseCode(Array.isArray(peek?.Data) ? peek.Data[0] : "");
-                  if (host) await snapshotStore.ensurePlayerLoaded(host.playerId).catch(() => null);
+                  if (host && snapshotStore && snapshotStore.isEnabled()) {
+                    await snapshotStore.ensurePlayerLoaded(host.playerId).catch(() => null);
+                  }
+                  setTimeout(runInviteTick, 1500).unref?.();
                 }
                 if (peekPlayerId && turso && tursoHydrated) {
                   await refreshPlayerFromTursoOnceOnBoot(peekPlayerId);
@@ -8127,6 +8172,25 @@ async function main() {
             ? await clusterBalancer.handleIncomingCompute(body)
             : { ok: false, error: "Balancer not ready" };
           return sendJson(res, out, out?.ok ? 200 : 400);
+        }
+
+        if (pathLower === "/api/internal/invite-check") {
+          const sig = String(req.headers["x-inu-peer-sig"] || "").trim();
+          if (!matchesPeerSignature(sig, `invite_check:${crypto.createHash("sha256").update(bodyStr || "").digest("hex")}`)) {
+            return sendJson(res, { ok: false, error: "Forbidden" }, 403);
+          }
+          if ((turso && !tursoHydrated) || leasePaused) {
+            return sendJson(res, { ok: false, hydrating: true }, 503);
+          }
+          const conn = db.getConnection();
+          try {
+            const code = await invite.checkHere({ turso, getConn: () => db.getConnection() }, conn, JSON.parse(bodyStr), false);
+            return sendJson(res, { ok: true, code });
+          } catch {
+            return sendJson(res, { ok: false }, 503);
+          } finally {
+            conn.close();
+          }
         }
 
         if (pathLower === "/api/internal/guest-acquire") {

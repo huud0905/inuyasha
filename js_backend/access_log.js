@@ -384,6 +384,80 @@ async function execQuery({ turso, getConn, sql, params = [] }) {
   return [];
 }
 
+// Đọc hàng truy vấn từ Turso hoặc SQLite cục bộ, ném lỗi nếu có
+export async function readRows({ turso, getConn } = {}, sql, params = []) {
+  if (turso) {
+    const res = await turso.executeBatch([{ sql, params }], { transactional: false });
+    return Array.isArray(res) && res[0] && Array.isArray(res[0].rows) ? res[0].rows : [];
+  }
+  if (typeof getConn !== "function") {
+    throw new Error("no db");
+  }
+  let conn = null;
+  try {
+    conn = getConn();
+    conn.execute(DDL_TABLE, [])?.fetchall?.();
+    return conn.execute(sql, params).fetchall() || [];
+  } finally {
+    try {
+      conn?.close?.();
+    } catch {
+      // bỏ qua
+    }
+  }
+}
+
+// Lấy vết trực tiếp (device và ip) của người chơi từ bộ đệm và session
+export function liveTrace(playerId) {
+  const devSet = new Set();
+  const ipSet = new Set();
+  const pid = String(playerId || "").trim();
+
+  for (let i = 0; i < buffer.length; i++) {
+    const r = buffer[i];
+    if (r.player_id === pid) {
+      if (r.device) devSet.add(r.device);
+      if (!IGNORED_IPS.has(r.ip || "")) ipSet.add(r.ip);
+    }
+  }
+
+  const sess = sessions.get(pid);
+  if (sess?.device) devSet.add(sess.device);
+  if (sess && !IGNORED_IPS.has(sess.ip || "")) ipSet.add(sess.ip);
+
+  return {
+    dev: Array.from(devSet),
+    ip: Array.from(ipSet),
+  };
+}
+
+// Lấy danh sách vết (device và ip) của người chơi kết hợp từ DB và dữ liệu trực tiếp
+export async function playerTraces(src, playerId, sinceTs) {
+  const pid = String(playerId || "").trim();
+  const rows = await readRows(
+    src,
+    "SELECT device, ip, MAX(ts) AS m FROM access_log WHERE player_id = ? AND ts >= ? GROUP BY device, ip ORDER BY m DESC LIMIT 200",
+    [pid, sinceTs]
+  );
+
+  const live = liveTrace(pid);
+  const devSet = new Set(live.dev);
+  const ipSet = new Set(live.ip);
+
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i].device) devSet.add(rows[i].device);
+    if (!IGNORED_IPS.has(rows[i].ip || "")) ipSet.add(rows[i].ip);
+  }
+
+  const allDev = Array.from(devSet);
+  const allIp = Array.from(ipSet);
+
+  return {
+    dev: allDev.slice(0, 20),
+    ip: allIp.slice(0, 20),
+  };
+}
+
 // Đẩy dữ liệu bộ đệm access_log xuống DB
 async function doFlushAccessLog({ turso, getConn } = {}) {
   if (buffer.length === 0) return { ok: true, rows: 0 };

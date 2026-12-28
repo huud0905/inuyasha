@@ -1666,6 +1666,8 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         VIT: p_row.vit,
         STA: p_row.sta,
         FAP: p_row.fap,
+        // màn tạo nhân vật có hiện ô mã mời không
+        InviteOpen: Number(p_row.is_new_player) === 1 && !closedFeatureMessage(conn, "invite.bind") ? 1 : 0,
       };
       rpcResponseObj = formatRpcResponse(val);
     } else if (key === "player.newplayer") {

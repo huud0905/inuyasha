@@ -349,6 +349,37 @@ function RoleCreateScene:createOperateLayer(parentLayer)
     })
     randNameSprite:addChild(randNameBtn)
 
+    -- Kiểm tra có hiển thị ô nhập mã mời không
+    if tonumber((NetworkResData:getPlayerInfo() or {}).InviteOpen) == 1 then
+        local inviteLabel = ui.newLabel({
+            text = "Mã mời (nếu có)",
+            x = 985,
+            y = 146,
+            size = 22,
+            needOutLine = true,
+            color = ColorList.ccWhite,
+            outlineColor = ColorList.ccOutline,
+            align = ui.TEXT_ALIGN_CENTER,
+            valign = ui.TEXT_ALIGN_CENTER,
+        })
+        tempLayer:addChild(inviteLabel)
+
+        -- hình dl_65 trong suốt nên cần khung đen phía sau, giống ô tên nhân vật
+        local inviteFrame = cc.Sprite:create("dl_64.png")
+        inviteFrame:setScale(0.72)
+        inviteFrame:setPosition(cc.p(985, 105))
+        tempLayer:addChild(inviteFrame)
+
+        self.mInviteEditBox = ui.newEditBox({
+            image = "dl_65.png",
+            size = cc.size(180, 40),
+            x = 985,
+            y = 105,
+            fontColor = ColorList.ccWhite
+        })
+        tempLayer:addChild(self.mInviteEditBox)
+    end
+
     -- 开始游戏按钮
     local enterGameBtn = ui.newButton({
         normalImage = "c_7.png",
@@ -368,12 +399,46 @@ function RoleCreateScene:createOperateLayer(parentLayer)
                 ui.showFlashView({parent = self, image = nil, text = "Tên nhân vật tối đa 16 ký tự!"})
                 return
             end
+            local inviteCode = self:readInviteCode()
+            if not inviteCode then
+                ui.showFlashView({parent = self, image = nil, text = "Mã mời không đúng, bạn sửa lại hoặc để trống!"})
+                return
+            end
+            self.mInviteCode = inviteCode
             self.mRoleNameEditBox:setText(nameStr)
             launchStepInfo(8, 1, "click enter game: role")
             self:requesetCreatePlayer()
         end
     })
     tempLayer:addChild(enterGameBtn)
+end
+
+-- Đọc và kiểm tra mã mời
+function RoleCreateScene:readInviteCode()
+    if not self.mInviteEditBox then
+        return ""
+    end
+    local text = tostring(self.mInviteEditBox:getText() or "")
+    text = text:gsub("[%s%.]", "")
+    if text == "" then
+        return ""
+    end
+    if not text:match("^[1-9]%d+$") then
+        return nil
+    end
+    local len = #text
+    if len < 6 or len > 14 then
+        return nil
+    end
+    local body = tonumber(text:sub(1, len - 2))
+    local check = tonumber(text:sub(len - 1))
+    if not body or not check then
+        return nil
+    end
+    if (body * 37) % 97 ~= check then
+        return nil
+    end
+    return text
 end
 
 --创建新玩家的请求
@@ -429,6 +494,11 @@ function RoleCreateScene:responseGameInitData(response)
         IPlatform:getInstance():cpInfo(json.encode(enterTable))
         dump(enterTable, "Call IPlatform cpInfo EnterGame:")
         launchStepInfo(8, 4, "role end")
+        -- Gửi request mã mời nếu có
+        if type(self.mInviteCode) == "string" and self.mInviteCode ~= "" then
+            HttpRequest("Invite", "Bind", {self.mInviteCode}, function() end)
+            self.mInviteCode = nil
+        end
         -- 播放 片头动画，然后再进入主界面
         if NetworkResData:moduleIsOpenInServer(ModuleSub.eCartoonSwitch) then
             game.replaceScene(require("Login.CgScene").new({playPart = "1"}), "CCtransitionCrossFade", 0)

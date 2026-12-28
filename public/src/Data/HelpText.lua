@@ -124,10 +124,11 @@ local HelpText = {
     },
     InviteFriendLayer = {
         "1. Gửi mã mời của bạn cho bạn bè. Bạn ấy tạo nhân vật ở máy chủ nào cũng nhập được mã.",
-        "2. Chỉ người mới nhập được mã: nhân vật tạo trong 7 ngày và chưa quá cấp 40. Mỗi người nhập một lần.",
+        "2. Người mới nhập mã lúc tạo nhân vật, hoặc ở màn này trong 7 ngày đầu khi chưa quá cấp 40.",
         "3. Khi bạn ấy đủ cấp và đủ số ngày vào game, cả hai cùng nhận quà của mốc đó.",
         "4. Mỗi người mời được tối đa 10 bạn.",
-        "5. Không tính bạn dùng chung máy, chung tài khoản với bạn, hoặc máy đã có người chơi khác từ trước.",
+        "5. Mỗi tài khoản và mỗi máy chỉ được tính là người mới một lần trên cả ba máy chủ. Người đã chơi ở máy chủ khác từ trước không tính.",
+        "6. Không tính bạn dùng chung máy hoặc chung tài khoản với bạn.",
     },
     TimedAccumulatedLoginLayer = {
         "1. Mỗi ngày vào game được tính một ngày. Các ngày không cần liền nhau.",

@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import * as mp from "./multiplayer_store.js";
+import * as accessLog from "./access_log.js";
 import { ok, err, load_feature_state, save_feature_state, parse_resource_str_to_reward, check_bag_capacity_for_rewards, grant_reward_list, hydrate_reward_groups } from "./rpc_common.js";
 import { rewardTable } from "./event_rewards.js";
 import { vnDay } from "./login_event.js";
@@ -10,6 +11,7 @@ const MAX_SAME_NET = 2;
 const NEW_DAYS = 7;
 const NEW_MAX_LV = 40;
 const SCOPE = "__invite__";
+const GONE = 10; // nhân vật đã xoá, chỉ còn giữ dấu
 
 export const REASONS = {
   2: "Không tìm thấy người mời",
@@ -17,7 +19,9 @@ export const REASONS = {
   4: "Trùng máy với người mời",
   5: "Người mời đã đủ bạn",
   6: "Quá nhiều bạn chung một mạng",
-  7: "Máy này đã có người chơi khác"
+  7: "Máy này đã có người chơi khác",
+  8: "Tài khoản này đã chơi từ trước, không phải người mới",
+  9: "Tài khoản này đã nhập mã ở nhân vật khác"
 };
 
 // Trả về mã mời từ playerId
@@ -68,45 +72,64 @@ function hash(kind, value) {
   return h.slice(0, 16);
 }
 
-// Lấy thông tin vết của người chơi
-export function traces(conn, playerId) {
-  let a = "";
-  try {
-    const pRow = conn.execute(
-      `SELECT a.account_id, a.account_key, a.created_at FROM players p JOIN accounts a ON a.account_id = p.account_id WHERE p.player_id = ?`,
-      [playerId]
-    ).fetchone();
-    if (pRow) {
-      const key = (pRow.account_key != null && String(pRow.account_key).trim() !== "") ? String(pRow.account_key).trim().toLowerCase() : String(pRow.account_id);
-      a = hash("acc", key);
-    }
-  } catch {}
+// Dấu vết từng người: tài khoản, máy, mạng. Nhật ký truy cập chỉ có đủ ở Turso nên phải đọc trước rồi giữ lại.
+const TRACE_TTL = 6 * 3600;
+const traceCache = new Map(); // playerId -> { k, a, q, g, i, at }
 
-  const gList = [];
-  const iList = [];
-  try {
-    const rows = conn.execute(
-      `SELECT device AS v, MAX(id) AS m FROM access_log WHERE player_id = ? AND ts >= ? AND device <> '' GROUP BY device ORDER BY m DESC LIMIT 20`,
-      [playerId, Math.floor(Date.now() / 1000) - 60 * 86400]
-    ).fetchall();
-    for (const r of rows) {
-      const dv = r.v ?? r[0];
-      if (dv) gList.push(hash("dev", dv));
+function keep(t, live) {
+  for (const dev of (live.dev || [])) {
+    if (!t.q.includes(dev)) {
+      t.q.push(dev);
+      t.g.push(hash("dev", dev));
     }
-  } catch {}
-
-  try {
-    const rows = conn.execute(
-      `SELECT ip AS v, MAX(id) AS m FROM access_log WHERE player_id = ? AND ts >= ? AND ip <> '' GROUP BY ip ORDER BY m DESC LIMIT 20`,
-      [playerId, Math.floor(Date.now() / 1000) - 60 * 86400]
-    ).fetchall();
-    for (const r of rows) {
-      const iv = r.v ?? r[1];
-      if (iv) iList.push(hash("ip", iv));
+  }
+  for (const ip of (live.ip || [])) {
+    const hip = hash("ip", ip);
+    if (!t.i.includes(hip)) {
+      t.i.push(hip);
     }
-  } catch {}
+  }
+  if (t.q.length > 40) {
+    t.q = t.q.slice(-40);
+    t.g = t.g.slice(-40);
+  }
+  if (t.i.length > 40) {
+    t.i = t.i.slice(-40);
+  }
+}
 
-  return { a, g: gList, i: iList };
+export function traces(playerId) {
+  const t = traceCache.get(playerId) || null;
+  if (t) keep(t, accessLog.liveTrace(playerId));
+  return t;
+}
+
+export async function loadTrace(src, conn, playerId, nowSec) {
+  const cached = traces(playerId);
+  if (cached && nowSec - cached.at < TRACE_TTL) {
+    return cached;
+  }
+  const p = conn.execute("SELECT account_id FROM players WHERE player_id = ?", [playerId]).fetchone();
+  if (!p) return cached || null;
+  const accId = String(p.account_id ?? p[0] ?? "");
+  let acc = conn.execute("SELECT account_key FROM accounts WHERE account_id = ?", [accId]).fetchone();
+  if (!acc) {
+    const remoteAccs = await accessLog.readRows(src, "SELECT account_key FROM accounts WHERE account_id = ?", [accId]);
+    acc = remoteAccs[0];
+  }
+  if (!acc) return cached || null;
+  const k = String(acc.account_key ?? acc[0] ?? "").trim();
+  const t = { k, a: hash("acc", (k || accId).toLowerCase()), q: [], g: [], i: [], at: nowSec };
+  const found = await accessLog.playerTraces(src, playerId, nowSec - 60 * 86400);
+  keep(t, found);
+  if (cached) {
+    keep(t, { dev: cached.q, ip: [] });
+    for (const iv of cached.i) {
+      if (!t.i.includes(iv)) t.i.push(iv);
+    }
+  }
+  traceCache.set(playerId, t);
+  return t;
 }
 
 function book(conn) {
@@ -163,7 +186,9 @@ export function candidates(conn, selfId) {
         d: entry.D,
         a: entry.A,
         g: entry.G,
-        i: entry.I
+        i: entry.I,
+        z: entry.Z ? 1 : 0,
+        x: entry.X || 0
       });
     }
   }
@@ -186,6 +211,20 @@ export function pendingHosts(conn, selfId) {
   return [...new Set(open.map((c) => c.h))];
 }
 
+// Người mời ở máy chủ này còn bạn đang tính
+export function hostsHere(conn, selfId) {
+  const allC = candidates(conn, selfId);
+  const jd = judged(conn);
+  const setH = new Set();
+  for (const c of allC) {
+    if (serverOf(c.h) === selfId) {
+      const r = (jd.J[c.p]?.H === c.h ? jd.J[c.p].R : 0);
+      if (r < 3) setH.add(c.h);
+    }
+  }
+  return [...setH];
+}
+
 // Đánh giá tất cả các lời mời
 export function judgeAll(conn, selfId, nowSec) {
   const bk = book(conn);
@@ -193,35 +232,11 @@ export function judgeAll(conn, selfId, nowSec) {
   let changed = false;
 
   const verdictOf = (c) => (jd.J[c.p]?.H === c.h ? jd.J[c.p].R : 0);
-  const hostTrace = (id) => {
-    if (!hostTrace._cache) hostTrace._cache = new Map();
-    if (hostTrace._cache.has(id)) return hostTrace._cache.get(id);
-    const t = traces(conn, id);
-    hostTrace._cache.set(id, t);
-    return t;
-  };
+  const hostTrace = (id) => traces(id);
   const share = (a, b) => Array.isArray(a) && Array.isArray(b) && a.some((v) => b.includes(v));
 
   const allCands = candidates(conn, selfId).filter((c) => serverOf(c.h) === selfId);
   const accepted = allCands.filter((c) => verdictOf(c) === 1);
-
-  let usedDevicesCache = null;
-  const usedDevices = () => {
-    if (usedDevicesCache) return usedDevicesCache;
-    usedDevicesCache = new Map();
-    const rows = conn.execute(
-      `SELECT DISTINCT device, player_id FROM access_log WHERE device <> '' AND player_id <> '' AND ts >= ? AND ts < ?`,
-      [nowSec - 60 * 86400, nowSec - NEW_DAYS * 86400]
-    ).fetchall();
-    for (const r of rows) {
-      const dev = r.device ?? r[0];
-      const pId = r.player_id ?? r[1];
-      const hashKey = hash("dev", dev);
-      if (!usedDevicesCache.has(hashKey)) usedDevicesCache.set(hashKey, new Set());
-      usedDevicesCache.get(hashKey).add(pId);
-    }
-    return usedDevicesCache;
-  };
 
   for (const c of allCands) {
     const cur = verdictOf(c);
@@ -229,22 +244,22 @@ export function judgeAll(conn, selfId, nowSec) {
 
     const hostRow = conn.execute(`SELECT player_id FROM players WHERE player_id = ?`, [c.h]).fetchone();
     let next = 1;
-    if (!hostRow) {
+    if (c.x) {
+      next = c.x;
+    } else if (!hostRow) {
       next = cur === 1 ? 1 : 2;
     } else {
       const h = hostTrace(c.h);
-      if (c.a && c.a === h.a) {
+      if (!h || (!c.z && cur !== 1)) {
+        continue;
+      } else if (c.a && c.a === h.a) {
         next = 3;
       } else if (share(c.g, h.g)) {
         next = 4;
       } else if (cur === 1) {
         next = 1;
       } else if (
-        accepted.some((o) => o.p !== c.p && ((c.a && o.a === c.a) || share(o.g, c.g))) ||
-        (Array.isArray(c.g) && c.g.some((dv) => {
-          const s = usedDevices().get(dv);
-          return s && Array.from(s).some((otherP) => otherP !== c.p);
-        }))
+        accepted.some((o) => o.p !== c.p && ((c.a && o.a === c.a) || share(o.g, c.g)))
       ) {
         next = 7;
       } else {
@@ -278,6 +293,7 @@ export function judgeAll(conn, selfId, nowSec) {
   let bookChanged = false;
   for (const [guestId, entry] of Object.entries(bk.B)) {
     if (entry.S === selfId) {
+      if (entry.X) continue;
       const jInfo = jd.J[guestId];
       const targetR = jInfo && jInfo.H === entry.H ? jInfo.R : 0;
       let hostName = entry.M;
@@ -312,7 +328,7 @@ export function refreshGuests(conn, nowSec) {
     const pName = pRow.player_name ?? pRow[0] ?? "";
     const pLv = Number(pRow.lv ?? pRow[1] ?? 0);
     const pDays = guestDays(conn, guestId, entry.T);
-    const tInfo = traces(conn, guestId);
+    const tInfo = traces(guestId);
 
     const oldN = entry.N;
     const oldL = entry.L;
@@ -324,9 +340,11 @@ export function refreshGuests(conn, nowSec) {
     entry.N = pName;
     entry.L = pLv;
     entry.D = pDays;
-    entry.A = tInfo.a;
-    entry.G = tInfo.g;
-    entry.I = tInfo.i;
+    if (tInfo) {
+      entry.A = tInfo.a;
+      entry.G = tInfo.g.slice(-20);
+      entry.I = tInfo.i.slice(-20);
+    }
 
     if (
       oldN !== entry.N ||
@@ -340,6 +358,109 @@ export function refreshGuests(conn, nowSec) {
     }
   }
 
+  if (changed) {
+    bk.V += 1;
+    saveBook(conn, bk);
+  }
+}
+
+// Người mới còn đang tính
+export function openGuests(conn) {
+  const bk = book(conn);
+  const ids = [];
+  for (const [guestId, entry] of Object.entries(bk.B)) {
+    if (!entry.X && (entry.R === 0 || entry.R === 1)) {
+      ids.push(guestId);
+    }
+  }
+  return ids;
+}
+
+const signOf = (t) => t.a + ":" + [...t.g].sort().join(",");
+
+// Người mới chưa được đủ máy chủ xác nhận, hoặc vừa đổi máy
+export function needCheck(conn, nowSec) {
+  const bk = book(conn);
+  const res = [];
+  for (const [p, entry] of Object.entries(bk.B)) {
+    if (entry.X || (entry.R !== 0 && entry.R !== 1)) continue;
+    const t = traces(p);
+    if (t && t.q && t.q.length > 0) {
+      const s = signOf(t);
+      if (s !== entry.Z) {
+        res.push({ p, k: t.k, a: t.a, g: t.g, d: t.q, t: entry.T, s });
+      }
+    }
+  }
+  return res;
+}
+
+// Tài khoản và máy của người mới có dùng được không: 0 là được, khác 0 là mã lý do từ chối
+export async function checkHere(src, conn, ask, home) {
+  const p = String(ask.p || "");
+  const k = String(ask.k || "");
+  const a = String(ask.a || "");
+  const g = Array.isArray(ask.g) ? ask.g.map(String).filter(Boolean).slice(0, 40) : [];
+  const d = Array.isArray(ask.d) ? ask.d.map(String).filter(Boolean).slice(0, 40) : [];
+  const t = Math.trunc(Number(ask.t) || 0);
+  if (!p || t <= 0) throw new Error("bad ask");
+
+  const bk = book(conn);
+  for (const [id, e] of Object.entries(bk.B)) {
+    if (id === p || e.X || (e.R !== 0 && e.R !== 1 && e.R !== GONE)) continue;
+    if (e.T < t || (e.T === t && id < p)) {
+      if (a && e.A === a) return 9;
+      if (Array.isArray(e.G) && e.G.some((v) => g.includes(v))) return 7;
+    }
+  }
+
+  if (!home) {
+    if (k) {
+      let rows = [];
+      if (/^sso_\d+$/.test(k)) {
+        rows = await accessLog.readRows(src, "SELECT created_at FROM accounts WHERE account_id = ?", [k.slice(4)]);
+      } else {
+        rows = await accessLog.readRows(src, "SELECT created_at FROM accounts WHERE account_key IN (?, ?)", [k, k.toLowerCase()]);
+      }
+      for (const r of rows) {
+        const cat = Number(r.created_at ?? r[0] ?? 0);
+        if (cat <= t - NEW_DAYS * 86400) return 8;
+      }
+    }
+  }
+
+  if (d.length > 0) {
+    const placeholders = d.map(() => "?").join(",");
+    const rows = await accessLog.readRows(
+      src,
+      `SELECT player_id FROM access_log WHERE device IN (${placeholders}) AND ts < ? AND player_id <> '' AND player_id <> ? LIMIT 1`,
+      [...d, t - NEW_DAYS * 86400, p]
+    );
+    if (rows && rows.length > 0) return 7;
+  }
+
+  return 0;
+}
+
+// Ghi kết quả xác nhận
+export function applyChecks(conn, results) {
+  const bk = book(conn);
+  let changed = false;
+  for (const res of results) {
+    const entry = bk.B[res.p];
+    if (entry && !entry.X) {
+      const code = Number(res.code || 0);
+      const s = String(res.s || "");
+      if (code > 0) {
+        entry.X = code;
+        entry.R = code;
+        changed = true;
+      } else if (s && entry.Z !== s) {
+        entry.Z = s;
+        changed = true;
+      }
+    }
+  }
   if (changed) {
     bk.V += 1;
     saveBook(conn, bk);
@@ -366,7 +487,9 @@ export function exportInvites(conn, selfId, forServer, known) {
         d: entry.D,
         a: entry.A,
         g: entry.G,
-        i: entry.I
+        i: entry.I,
+        z: entry.Z ? 1 : 0,
+        x: entry.X || 0
       });
     }
   }
@@ -411,7 +534,9 @@ export function setPeer(conn, serverId, payload) {
         d: Math.max(0, Math.trunc(Number(g.d) || 0)),
         a: String(g.a || ""),
         g: Array.isArray(g.g) ? g.g.slice(0, 20).map(String) : [],
-        i: Array.isArray(g.i) ? g.i.slice(0, 20).map(String) : []
+        i: Array.isArray(g.i) ? g.i.slice(0, 20).map(String) : [],
+        z: g.z ? 1 : 0,
+        x: [7, 8, 9].includes(Number(g.x)) ? Number(g.x) : 0
       });
     }
   }
@@ -424,9 +549,9 @@ export function setPeer(conn, serverId, payload) {
     let bkChanged = false;
     for (const [guestId, vArr] of Object.entries(payload.verdicts)) {
       const entry = bk.B[guestId];
-      if (entry && entry.S === sid && Array.isArray(vArr)) {
+      if (entry && !entry.X && entry.S === sid && Array.isArray(vArr)) {
         const rawR = Number(vArr[0] || 0);
-        const newR = rawR >= 0 && rawR <= 7 ? rawR : 0;
+        const newR = rawR >= 0 && rawR <= 9 ? rawR : 0;
         const newM = String(vArr[1] || "");
         if (entry.R !== newR || entry.M !== newM) {
           entry.R = newR;
@@ -542,8 +667,11 @@ export function inviteRedDot(conn, selfId, playerId) {
 export function dropPlayerInvite(conn, playerId) {
   try {
     const bk = book(conn);
-    if (bk.B[playerId]) {
-      delete bk.B[playerId];
+    const old = bk.B[playerId];
+    if (old) {
+      // giữ dấu tài khoản và máy để xoá nhân vật rồi tạo lại không được tính thêm lần nữa
+      if (!old.X && (old.R === 0 || old.R === 1)) bk.B[playerId] = { H: "", S: 0, T: old.T, N: "", L: 0, D: 0, A: old.A, G: old.G, I: [], R: GONE, M: "", Z: "", X: 0 };
+      else delete bk.B[playerId];
       bk.V += 1;
       saveBook(conn, bk);
     }
@@ -584,25 +712,6 @@ export function handle_invite_rpc(conn, player_id, key, args, ctx) {
         if (now - t < NEW_DAYS * 86400 && lv <= NEW_MAX_LV) {
           return true;
         }
-      }
-    } catch {}
-    return false;
-  };
-
-  const oldDevice = () => {
-    try {
-      const devRows = conn.execute(
-        `SELECT DISTINCT device FROM access_log WHERE player_id = ? AND device <> ''`,
-        [player_id]
-      ).fetchall();
-      for (const dr of devRows) {
-        const device = dr.device ?? dr[0];
-        if (!device) continue;
-        const hit = conn.execute(
-          `SELECT 1 FROM access_log WHERE device = ? AND player_id <> ? AND player_id <> '' AND ts < ? LIMIT 1`,
-          [device, player_id, now - NEW_DAYS * 86400]
-        ).fetchone();
-        if (hit) return true;
       }
     } catch {}
     return false;
@@ -680,10 +789,6 @@ export function handle_invite_rpc(conn, player_id, key, args, ctx) {
       return err("Chỉ người mới tạo nhân vật trong 7 ngày và chưa quá cấp 40 mới nhập được mã");
     }
 
-    if (oldDevice()) {
-      return err("Máy này đã có nhân vật khác chơi từ trước, không nhập mã mời được");
-    }
-
     const hostServer = parsed.server;
     const hostId = parsed.playerId;
     const hostRow = conn.execute(`SELECT player_id, player_name FROM players WHERE player_id = ?`, [hostId]).fetchone();
@@ -692,7 +797,7 @@ export function handle_invite_rpc(conn, player_id, key, args, ctx) {
     }
 
     const hostName = hostRow ? (hostRow.player_name ?? hostRow[1] ?? "") : "";
-    const tInfo = traces(conn, player_id);
+    const tInfo = traces(player_id);
     const pRowSelf = conn.execute(`SELECT player_name, lv FROM players WHERE player_id = ?`, [player_id]).fetchone();
     const pName = pRowSelf ? (pRowSelf.player_name ?? pRowSelf[0] ?? "") : "";
     const pLv = pRowSelf ? Number(pRowSelf.lv ?? pRowSelf[1] ?? 0) : 0;
@@ -704,18 +809,16 @@ export function handle_invite_rpc(conn, player_id, key, args, ctx) {
       N: pName,
       L: pLv,
       D: 0,
-      A: tInfo.a,
-      G: tInfo.g,
-      I: tInfo.i,
+      A: tInfo ? tInfo.a : "",
+      G: tInfo ? tInfo.g.slice(-20) : [],
+      I: tInfo ? tInfo.i.slice(-20) : [],
       R: 0,
-      M: hostName
+      M: hostName,
+      Z: "",
+      X: 0
     };
     bk.V += 1;
     saveBook(conn, bk);
-
-    if (hostServer === selfId) {
-      judgeAll(conn, selfId, now);
-    }
 
     return ok(info());
   }
