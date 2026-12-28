@@ -236,6 +236,21 @@ function RoleInforLayer:getShownServerInfo()
     return NetworkResData:getServerInfo(true)
 end
 
+-- Nhân vật chính mang tên người đang xem hồ sơ, bảng cấu hình chỉ giữ tên của mình
+function RoleInforLayer:getShownHeroName(modelId)
+    local model = HeroModel.items[modelId]
+    if not model then
+        return ""
+    end
+    if model.specialType == 255 then
+        local shown = self:getShownPlayer()
+        if shown.PlayerName then
+            return tostring(shown.PlayerName)
+        end
+    end
+    return tostring(model.name or "")
+end
+
 function RoleInforLayer:createShowcase()
     local bg = cc.Sprite:create("profile_bg.jpg")
     if bg then
@@ -462,7 +477,7 @@ function RoleInforLayer:refreshShowcase()
 
     local heroName = ""
     if HeroModel and HeroModel.items and HeroModel.items[favId] then
-        heroName = HeroModel.items[favId].name or ""
+        heroName = self:getShownHeroName(favId)
     end
 
     if self.mFavLab then
@@ -793,7 +808,7 @@ function RoleInforLayer:buildInfoTab(node)
     if self.mViewId then
         newText(node, "{96C8FF}Chiến Lực: {F0F0FA}" .. NumberToBigUnit(p.FAP or 0), 962, 292, 17, cc.c3b(240, 240, 250), false)
         local favModel = HeroModel.items[tonumber(self.mProfile and self.mProfile.FavHeroModelId) or 0]
-        local favHeroName = favModel and tostring(favModel.name or "") or "chưa chọn"
+        local favHeroName = favModel and self:getShownHeroName(favModel.ID) or "chưa chọn"
         newText(node, "{96C8FF}Tướng yêu thích: {F0F0FA}" .. favHeroName, 702, 258, 17, cc.c3b(240, 240, 250), false)
         return
     end
@@ -929,7 +944,7 @@ function RoleInforLayer:buildTeamTab(node)
 
             local heroName = ""
             if HeroModel.items[modelId] then
-                heroName = HeroModel.items[modelId].name or ""
+                heroName = self:getShownHeroName(modelId)
             end
             local nameLabel = newText(node, heroName, posX, posY - 62, 16, cc.c3b(240, 240, 250), false)
             nameLabel:setAnchorPoint(cc.p(0.5, 0.5))
