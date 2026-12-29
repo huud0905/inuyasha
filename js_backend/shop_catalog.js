@@ -38,6 +38,9 @@ export function syncRenameCardPrice(rows) {
     return rows;
 }
 
+// Các vật phẩm cũ không còn tác dụng, không cho bán trong shop
+const NO_SELL_GOODS = new Set([16050004]);
+
 // Các món thêm, mỗi ngày mua có giới hạn. Sửa giá trong adnim, bảng "shop.goods"
 export function extraGoods(conn) {
     if (!shopNewOn()) return [];
@@ -69,6 +72,7 @@ export function extraGoods(conn) {
         const dayMaxNum = Number(DayMax);
         if (!Number.isSafeInteger(dayMaxNum) || dayMaxNum < 1) continue;
 
+        if (NO_SELL_GOODS.has(modelId)) continue;
         if (seenModels.has(modelId)) continue;
         seenModels.add(modelId);
 

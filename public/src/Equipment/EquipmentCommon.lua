@@ -1076,7 +1076,12 @@ function Equipment.newPickCard(params)
         item.plusSprite = text
     end
 
-    function item:setModel(model)
+    function item:setModel(model, bookUse)
+        -- Xóa nhãn số cuốn cũ nếu có
+        if self.mBookLabel and not tolua.isnull(self.mBookLabel) then
+            self.mBookLabel:removeFromParent()
+            self.mBookLabel = nil
+        end
         if self.markLabel and not tolua.isnull(self.markLabel) then
             self.markLabel:stopAllActions()
             self.markLabel:removeFromParent()
@@ -1086,6 +1091,23 @@ function Equipment.newPickCard(params)
             local showAttrs = {CardShowAttr.eBorder, CardShowAttr.eLevel, CardShowAttr.eStep}
             if model.TreasureModelId then
                 self:setTreasure(model, showAttrs)
+                -- Hiển thị số cuốn sẽ dùng cho sách EXP
+                if type(bookUse) == "table" then
+                    local bookLabel = ui.newLabel({
+                        text = string.format("%d/%d cuốn", bookUse.used, bookUse.total),
+                        size = 18,
+                        color = ColorList.ccWhite,
+                        needOutLine = true,
+                    })
+                    bookLabel:setAnchorPoint(cc.p(0.5, 0.5))
+                    bookLabel:setPosition(45, 14)
+                    local w = bookLabel:getContentSize().width
+                    if w > 86 then
+                        bookLabel:setScale(86 / w)
+                    end
+                    self:addChild(bookLabel, 10)
+                    self.mBookLabel = bookLabel
+                end
             elseif model.EquipModelId then
                 self:setEquipment(model, showAttrs)
                 if (model.Step or 0) > 0 then

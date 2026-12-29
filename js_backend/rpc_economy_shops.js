@@ -143,6 +143,9 @@ export function _build_fighter_object(
     const model = models[mid] ?? models[String(mid)] ?? {};
     const isBoss = Boolean(boss && isEnemy);
     const stats = Object.fromEntries(fighterStats.map((name) => [name, _round32g_int(prop[name])]));
+    // Gộp tổng chỉ số PvP (gồm cả thiên phú pet), không thấp hơn 0
+    stats.PSPVPADDR = Math.max(0, stats.PSPVPADDR, _round32g_int(prop.PVPDAMADDR));
+    stats.PSPVPCUTR = Math.max(0, stats.PSPVPCUTR, _round32g_int(prop.PVPDAMCUTR));
     const resolvedName = npcName !== null && npcName !== undefined
         ? String(npcName)
         : (isEnemy ? apk_full_parity_engine.sanitize_npc_name(model.name, mid) : "");

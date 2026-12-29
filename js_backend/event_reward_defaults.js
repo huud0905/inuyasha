@@ -231,7 +231,6 @@ export const EVENT_REWARD_TABLES = {
       { Id: 1, Cat: 1, GetResource: "1605,16050010,1", Price: 30, DayMax: 50 },
       { Id: 2, Cat: 1, GetResource: "1605,16050003,1", Price: 150, DayMax: 30 },
       { Id: 3, Cat: 1, GetResource: "1605,16050012,1", Price: 50, DayMax: 20 },
-      { Id: 4, Cat: 1, GetResource: "1605,16050004,1", Price: 100, DayMax: 5 },
       { Id: 5, Cat: 1, GetResource: "1605,16050112,1", Price: 2000, DayMax: 5 },
       { Id: 6, Cat: 2, GetResource: "1605,16050001,100", Price: 300, DayMax: 20 },
       { Id: 7, Cat: 2, GetResource: "1605,16050065,100", Price: 700, DayMax: 10 },

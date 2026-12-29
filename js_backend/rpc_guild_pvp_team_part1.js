@@ -2411,9 +2411,9 @@ export function _handle_guild_boss(conn, player_id, method, args, ctx) {
       "guildboss",
       fi.BossLv,
     );
-    // Giữ kỹ năng Long Cốt Tinh cũ để tránh boss quá mạnh do kỹ năng màn hình chọn
+    // Mọi cấp Boss dùng chung bộ kỹ năng để Boss cấp thấp không mạnh hơn cấp cao
     const gboss = fightObj.FightObjs[0].Heros[7];
-    if (gboss?.HeroModelId === 12015019) Object.assign(gboss, fi.BossLv <= 5 ? { NAId: 1001003, RAId: 1002003, RaceId: 0 } : { NAId: 1001050, RAId: 1002050, RaceId: 2 });
+    if (gboss?.HeroModelId === 12015019) Object.assign(gboss, { NAId: 1001050, RAId: 1002050, RaceId: 2 });
     globalThis.__INU_PVP_JUDGE__?.startDamage?.(String(player_id), "gboss", fightObj);
     return ok({ FightInfo: { ...fi, ...fightObj } });
   }

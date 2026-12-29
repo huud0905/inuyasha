@@ -300,7 +300,10 @@ function TreasureEnhanceLayer:createActionNode(treasureObj)
 
     local function capPreviewExp(rawExp)
         local expVal = math.max(0, tonumber(rawExp) or 0)
-        local pLv = tonumber(NetworkResData:getPlayerAttr(ResourcetypeSub.eLv)) or (treasureObj.maxLV or 0)
+        -- Lấy cấp nhân vật từ PlayerInfo thay vì getPlayerAttr(eLv)
+        local info = NetworkResData:getPlayerInfo()
+        local pLv = tonumber(info and info.Lv) or 0
+        if pLv <= 0 then pLv = treasureObj.maxLV or 0 end
         local capLv = math.min(treasureObj.maxLV or 0, pLv)
         if capLv > 0 then
             local maxLvInfo = ConfigFunc:getTreasureLvItem(treasureObj.TreasureModelId, capLv)
@@ -742,13 +745,60 @@ function TreasureEnhanceLayer:reloadData(preview)
 end
 
 
+-- EXP còn thiếu của bảo vật tới giới hạn cấp
+function TreasureEnhanceLayer:getNeedExp()
+    local treasureObj = self.data
+    if not treasureObj then
+        return nil
+    end
+    -- Lấy cấp nhân vật từ PlayerInfo thay vì getPlayerAttr(eLv)
+    local info = NetworkResData:getPlayerInfo()
+    local pLv = tonumber(info and info.Lv) or 0
+    if pLv <= 0 then pLv = treasureObj.maxLV or 0 end
+    local capLv = math.min(treasureObj.maxLV or 0, pLv)
+    if capLv > 0 then
+        local maxLvInfo = ConfigFunc:getTreasureLvItem(treasureObj.TreasureModelId, capLv)
+        if maxLvInfo and maxLvInfo.EXPTotal then
+            return math.max(0, maxLvInfo.EXPTotal - (treasureObj.EXP or 0))
+        end
+    end
+    return nil
+end
+
 function TreasureEnhanceLayer:loadEnhanceList()
     local equipList = self.mEquipList
     local dataset = self.mEnhanceData.data
+    local remain = self:getNeedExp()
 
     for i, v in ipairs(equipList) do
         local model = dataset[i]
-        v:setModel(model)
+        if model then
+            local base = tonumber(model.baseExp) or 0
+            local extra = tonumber(model.EXP) or 0
+            local total = base + extra
+            local books = Equipment.getExpBookCount(model)
+            local usedExp, used
+            -- Chỉ tách phần EXP cần dùng khi là bó sách (EXP > 0) và có giới hạn
+            if books and extra > 0 and remain then
+                usedExp = math.min(total, math.max(0, remain))
+                local left = total - usedExp
+                if usedExp <= 0 then
+                    used = 0
+                elseif base > 0 and left >= base then
+                    used = books - math.floor(left / base)
+                else
+                    used = books
+                end
+            else
+                usedExp = total
+                used = books
+            end
+            remain = remain and (remain - usedExp)
+            local bookUse = books and {used = used, total = books} or nil
+            v:setModel(model, bookUse)
+        else
+            v:setModel(nil)
+        end
     end
 end
 

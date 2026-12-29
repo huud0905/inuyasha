@@ -273,6 +273,10 @@ function BattleStateAction:startState(params)
             --同时显示文字
             self:buff_label(params.state)
         else
+        -- Hiện chữ khi bị giảm công hoặc thủ
+        if params.state.changeFlag and params.state.changeFlag < 0 then
+            self:buff_label(params.state)
+        end
         if params.callback then
             params.callback()
         end
@@ -298,6 +302,17 @@ self:buff_shanghai({posId = params.state.posId , callback = params.callback})
 self:buff_label(params.state)
 elseif dType == DisplayBuffType.eDAMCUT then
 --免伤只显示文字
+self:buff_label(params.state)
+if params.callback then
+    params.callback()
+end
+elseif dType == DisplayBuffType.eHIT
+or dType == DisplayBuffType.eDOD
+or dType == DisplayBuffType.eCRI
+or dType == DisplayBuffType.eTEN
+or dType == DisplayBuffType.eBLO
+or dType == DisplayBuffType.eBOG then
+-- Hiện chữ khi tăng giảm các chỉ số phụ
 self:buff_label(params.state)
 if params.callback then
     params.callback()
@@ -740,16 +755,23 @@ if labelFile then
         return
     end
 
+    -- Đếm số chữ đang hiện trên holder để xếp tầng, tránh đè nhau
+    local holder = node.followNode
+    local order = type(holder.mStateLabelNum) == "number" and holder.mStateLabelNum or 0
+    holder.mStateLabelNum = order + 1
+
     local sprite = cc.Sprite:create(labelFile)
     sprite:setVisible(node.followNode.visible)
     node.followNode:addChild(sprite , bd.FollowNodeZorder.eState)
 
     sprite:setScale(bd.MinScale)
-    sprite:setPosition(cc.p(0 , 170* bd.MinScale))
+    sprite:setPosition(cc.p(0 , (170 + math.min(order, 3) * 34) * bd.MinScale))
     local array = {
     cc.DelayTime:create(0.7),
     cc.FadeOut:create(0.4),
     cc.CallFunc:create(function()
+    local cur = type(holder.mStateLabelNum) == "number" and holder.mStateLabelNum or 0
+    holder.mStateLabelNum = math.max(0, cur - 1)
     sprite:removeFromParent()
 end)
 }

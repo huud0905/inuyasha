@@ -184,7 +184,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r877";
+const APP_VERSION = "r878";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -1819,6 +1819,34 @@ async function main() {
     if (map.size > PEER_CACHE_MAX) map.clear();
   }
 
+  // Ưu tiên gọi thẳng S1 khi S1 khỏe để tránh đi vòng qua backup Render chậm
+  const S1_DIRECT_URL = String(process.env.INU_S1_DIRECT_URL || "https://s1.khuyendaxoa.com").trim().replace(/\/+$/, "");
+  const S1_BACKUP_URL = String(process.env.INU_S1_BACKUP_URL || "https://inuyasha-server.onrender.com").trim().replace(/\/+$/, "");
+  let s1DirectOk = false;
+  let s1ProbeAt = 0;
+
+  function s1PeerUrl() {
+    try {
+      if (Number(process.env.INU_SERVER_ID) === 1 || String(process.env.INU_NODE_ID || "").endsWith("-s1")) {
+        return S1_BACKUP_URL;
+      }
+      const now = Date.now();
+      if (now - s1ProbeAt >= 30000) {
+        s1ProbeAt = now;
+        fetchPeerJsonGlobal(S1_DIRECT_URL + "/api/health", {}, 4000)
+          .then((result) => {
+            s1DirectOk = result?.ok === true && result?.lease?.standby === false && result?.lease?.paused === false;
+          })
+          .catch(() => {
+            s1DirectOk = false;
+          });
+      }
+      return s1DirectOk ? S1_DIRECT_URL : S1_BACKUP_URL;
+    } catch {
+      return S1_BACKUP_URL;
+    }
+  }
+
   function getPeerClusterServers(conn, req) {
     const reqHost = String(req?.headers?.host || "").toLowerCase().split(":")[0];
     if (reqHost && !reqHost.startsWith("127.0.0.1") && !reqHost.startsWith("localhost")) {
@@ -1834,7 +1862,7 @@ async function main() {
         if (sid <= 0) continue;
         let raw = String(sv?.apiUrl || "").trim().replace(/\/+$/, "");
         if (!raw && sid === 1) {
-          raw = "https://inuyasha-server.onrender.com";
+          raw = s1PeerUrl();
         }
         if (!raw || !/^https?:\/\//i.test(raw)) continue;
         const low = raw.toLowerCase();
@@ -7290,7 +7318,7 @@ async function main() {
             const sid = Number(sv?.id || 0);
             let raw = String(sv?.apiUrl || "").trim().replace(/\/+$/, "");
             if (!raw && sid === 1) {
-              raw = "https://inuyasha-server.onrender.com";
+              raw = s1PeerUrl();
             }
             if (!raw || !/^https?:\/\//i.test(raw)) continue;
             const low = raw.toLowerCase();

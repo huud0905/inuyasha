@@ -1853,29 +1853,11 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     "treasurelootprotect.gettreasurelootprotectinfo",
     "treasurelootprotect.treasurelootprotect",
   ].includes(key)) {
-    const state = _state(conn, player_id, "treasurelootprotect", emptyState);
+    // Tầm Bảo không mất mảnh khi bị đánh nên không thu phí Đình Chiến.
     if (key.endsWith("treasurelootprotect")) {
-      const cfg = Object.values(apk_config_engine._load_items("TreasureLootConfig.json") || {})[0] || {};
-      let avatar = {};
-      if (!temp_unlimited_config.is_unlimited()) {
-        const [paidResource, resourceAvatar] = spend_resource_str(
-          conn, player_id, String(cfg.protectUseResource || "1605,16050004,1"), ctx
-        );
-        if (paidResource) {
-          avatar = resourceAvatar;
-        } else {
-          const [paidDiamond, diamondAvatar] = spend_currency(
-            conn, player_id, "diamond", Number(cfg.protectUseDiamond) || 20
-          );
-          if (!paidDiamond) return err("Không đủ vật phẩm hoặc Kim Cương để bật miễn chiến");
-          avatar = diamondAvatar;
-        }
-      }
-      state.EndTime = Math.max(nowTs(), _int(state.EndTime)) + (Number(cfg.perProtectTime) || 7200);
-      _save(conn, player_id, "treasurelootprotect", state);
-      return ok({ EndTime: _int(state.EndTime) }, avatar);
+      return err("Tầm Bảo không ai lấy được mảnh của bạn nên không cần Đình Chiến");
     }
-    return ok({ EndTime: _int(state.EndTime) });
+    return ok({ EndTime: 0 });
   }
 
   if (module === "warfarespirit" && ["addspirittest", "spiritlvup", "spiritlvupmax", "spiritsell"].includes(method)) {
