@@ -430,8 +430,6 @@ export function judgeAll(conn, selfId, nowSec) {
         continue;
       } else if (sameOwner(c, h)) {
         next = 3;
-      } else if (serverOf(c.p) === serverOf(c.h) && share(c.g, h.g)) {
-        next = 4;
       } else if (cur === 1) {
         next = 1;
         const paid = mine(conn, c.h);
@@ -599,7 +597,6 @@ export async function checkHere(src, conn, ask, home) {
   const a = String(ask.a || "");
   const u = String(ask.u || "");
   const g = Array.isArray(ask.g) ? ask.g.map(String).filter(Boolean).slice(0, 40) : [];
-  const d = Array.isArray(ask.d) ? ask.d.map(String).filter(Boolean).slice(0, 40) : [];
   const t = Math.trunc(Number(ask.t) || 0);
   if (!p || t <= 0) throw new Error("bad ask");
 
@@ -624,16 +621,6 @@ export async function checkHere(src, conn, ask, home) {
   for (const r of own) {
     if (home && r.id === u) continue;
     if (r.played && r.t <= t - NEW_HOURS * 3600) return 8;
-  }
-
-  if (home && d.length > 0) {
-    const placeholders = d.map(() => "?").join(",");
-    const rows = await accessLog.readRows(
-      src,
-      `SELECT player_id FROM access_log WHERE device IN (${placeholders}) AND ts < ? AND player_id <> '' AND player_id <> ? AND player_id NOT IN (SELECT player_id FROM ${chars} WHERE is_new_player = 1) LIMIT 1`,
-      [...d, t - NEW_HOURS * 3600, p]
-    );
-    if (rows && rows.length > 0) return 7;
   }
 
   return 0;
