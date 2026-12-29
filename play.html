@@ -946,7 +946,7 @@
   <main id="game-container" aria-label="Trò chơi InuYasha">
     <canvas id="game-canvas" width="1136" height="640"></canvas>
     <button type="button" id="battle-vfx-pill" hidden aria-hidden="true" title="Chuyển chế độ hiệu ứng (Đủ / Nhẹ / Tắt)">VFX: Đủ</button>
-    <div id="app-version-badge" aria-hidden="true">v1.0.381</div>
+    <div id="app-version-badge" aria-hidden="true">v1.0.382</div>
     <div id="sw-webgl-banner" role="status" hidden>
       <span>Trình duyệt đang chạy đồ họa CPU (Software WebGL) nên đã tự bật <b>VFX: Nhẹ</b>. Bật Tăng tốc phần cứng (Hardware Acceleration) trong trình duyệt để chơi mượt 60 FPS!</span>
       <button type="button" aria-label="Đóng thông báo">OK</button>
@@ -1729,7 +1729,53 @@
     })();
   </script>
   <script type="module">
-    const defaultVer = "r883";
+    // Mỗi trình duyệt chỉ chạy một tab game: tab mới nhất được chơi, tab cũ dừng lại.
+    if (!window.__INU_NATIVE_APP__ && navigator?.locks) {
+      let isDup = false;
+      try {
+        isDup = sessionStorage.getItem("inu_dup") === "1";
+      } catch {}
+
+      const showOverlay = () => {
+        const overlay = document.createElement("div");
+        overlay.style.cssText =
+          "position:fixed;top:0;left:0;width:100vw;height:100vh;background:#111;color:#fff;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:sans-serif;text-align:center;padding:20px;box-sizing:border-box;";
+        overlay.innerHTML =
+          '<div style="font-size:20px;margin-bottom:20px;">Game đang mở ở cửa sổ khác</div>' +
+          '<button id="inu-play-btn" style="padding:10px 20px;font-size:16px;cursor:pointer;background:#e53935;color:#fff;border:none;border-radius:4px;">Chơi ở đây</button>';
+        const mount = () => {
+          if (document.body) document.body.appendChild(overlay);
+          else window.addEventListener("DOMContentLoaded", () => document.body.appendChild(overlay));
+        };
+        mount();
+        const btn = overlay.querySelector("#inu-play-btn");
+        if (btn) {
+          btn.onclick = () => {
+            try {
+              sessionStorage.removeItem("inu_dup");
+            } catch {}
+            location.reload();
+          };
+        }
+      };
+
+      if (isDup) {
+        showOverlay();
+        await new Promise(() => {});
+      } else {
+        navigator.locks
+          .request("inu-single-game", { steal: true }, () => new Promise(() => {}))
+          .catch(() => {
+            try {
+              sessionStorage.setItem("inu_dup", "1");
+              location.reload();
+            } catch {
+              showOverlay();
+            }
+          });
+      }
+    }
+    const defaultVer = "r884";
     let targetVer = defaultVer;
     let codeCdnOverride = "";
     try {

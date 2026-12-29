@@ -576,7 +576,70 @@ void InstallCrashHandlers() {
 
 } // namespace inuyasha::win32
 
+// Mỗi máy chỉ chạy một cửa sổ game: mở thêm thì đưa cửa sổ đang chạy lên trước.
+// Chờ 8 giây cho bản cũ thoát hẳn (lúc tự cập nhật) rồi mới coi là đang chạy song song.
+struct EnumData {
+    DWORD currentPid;
+    const wchar_t* currentExeName;
+    HWND foundHwnd;
+};
+
+static BOOL CALLBACK BringExistingWindowToFrontProc(HWND hwnd, LPARAM lParam) {
+    if (!IsWindowVisible(hwnd)) {
+        return TRUE;
+    }
+    EnumData* data = reinterpret_cast<EnumData*>(lParam);
+    DWORD pid = 0;
+    GetWindowThreadProcessId(hwnd, &pid);
+    if (pid == 0 || pid == data->currentPid) {
+        return TRUE;
+    }
+    HANDLE hProcess = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!hProcess) {
+        hProcess = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, pid);
+    }
+    if (hProcess) {
+        wchar_t exePath[MAX_PATH * 2] = {};
+        DWORD size = static_cast<DWORD>(std::size(exePath));
+        if (QueryFullProcessImageNameW(hProcess, 0, exePath, &size) && size > 0) {
+            const wchar_t* exeName = wcsrchr(exePath, L'\\');
+            if (!exeName) exeName = wcsrchr(exePath, L'/');
+            exeName = exeName ? exeName + 1 : exePath;
+
+            if (_wcsicmp(exeName, data->currentExeName) == 0) {
+                data->foundHwnd = hwnd;
+                if (IsIconic(hwnd)) {
+                    ShowWindow(hwnd, SW_RESTORE);
+                }
+                SetForegroundWindow(hwnd);
+                CloseHandle(hProcess);
+                return FALSE;
+            }
+        }
+        CloseHandle(hProcess);
+    }
+    return TRUE;
+}
+
 int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, LPWSTR lpCmdLine, int /*nCmdShow*/) {
+    HANDLE hSingleMutex = CreateMutexW(nullptr, TRUE, L"Local\\InuYashaGameSingleInstance");
+    if (hSingleMutex != nullptr && GetLastError() == ERROR_ALREADY_EXISTS) {
+        DWORD waitRes = WaitForSingleObject(hSingleMutex, 8000);
+        if (waitRes != WAIT_OBJECT_0 && waitRes != WAIT_ABANDONED) {
+            wchar_t myExePath[MAX_PATH * 2] = {};
+            GetModuleFileNameW(nullptr, myExePath, static_cast<DWORD>(std::size(myExePath)));
+            const wchar_t* myExeName = wcsrchr(myExePath, L'\\');
+            if (!myExeName) myExeName = wcsrchr(myExePath, L'/');
+            myExeName = myExeName ? myExeName + 1 : myExePath;
+
+            EnumData data = { GetCurrentProcessId(), myExeName, nullptr };
+            EnumWindows(BringExistingWindowToFrontProc, reinterpret_cast<LPARAM>(&data));
+
+            CloseHandle(hSingleMutex);
+            return 0;
+        }
+    }
+
     inuyasha::win32::g_hInstance = hInstance;
     inuyasha::win32::InstallCrashHandlers();
     inuyasha::win32::InitProcessDpiAwareness();
