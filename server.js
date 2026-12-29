@@ -186,7 +186,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r885";
+const APP_VERSION = "r886";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -6893,6 +6893,9 @@ async function main() {
               admin_engine.appendAuditLog(conn, { action: "backup.import", category: "backup", summary: `Khôi phục Backup JSON` });
               await flushWrites();
               return { status: 200, data: { ok: true, result, pushedOnline: broadcastLiveUpdate(conn, "sync") } };
+            }
+            if (sub === "charges/sales" && req.method === "GET") {
+              return { status: 200, data: { ok: true, ...admin_engine.getChargeSalesAdmin(conn) } };
             }
             if (sub === "charges" && req.method === "GET") {
               return { status: 200, data: { ok: true, ...admin_engine.getChargeOrdersAdmin(conn, { q: parsedUrl.searchParams.get("q") || "", status: parsedUrl.searchParams.get("status") || "", limit: Math.min(300, Math.max(1, Number(parsedUrl.searchParams.get("limit")) || 100)) }) } };

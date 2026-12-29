@@ -46,7 +46,7 @@ const TAB_ROUTES = {
     ["GET", "accounts/keys"], ["POST", "accounts/sync-keys"], ["GET", "catalog"]],
   "guilds-rank": [["GET", "guilds"], ["POST", "guild/rename"], ["POST", "guild/disband"], ["GET", "rankings"], ["POST", "rankings/reward"],
     ["*", "events/toprank"], ["GET", "catalog"]],
-  charges: [["GET", "charges"], ["POST", "charges/reconcile"], ["POST", "charges/revoke"], ["POST", "charges/month-cards"], ["POST", "charges/delete"]],
+  charges: [["GET", "charges"], ["GET", "charges/sales"], ["POST", "charges/reconcile"], ["POST", "charges/revoke"], ["POST", "charges/month-cards"], ["POST", "charges/delete"]],
   "audit-backup": [["GET", "audit"], ["GET", "backup/export"], ["GET", "qa-accounts"]],
   "acc-history": [["GET", "history"], ["GET", "resource-ledger"], ["GET", "refund-ledger"], ["GET", "access-log"], ["GET", "linked-accounts"]],
   "error-log": [["GET", "error-log"], ["POST", "error-log/seen"]],

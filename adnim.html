@@ -3649,37 +3649,199 @@
     .chg-subpane { display: none; }
     .chg-subpane.active { display: block; }
     .chg-analytics-grid {
-      display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; margin-bottom: 14px;
+      display: grid; grid-template-columns: 1fr; gap: 14px; margin-bottom: 14px;
     }
-    @media (max-width: 960px) { .chg-analytics-grid { grid-template-columns: 1fr; } }
-    .chg-chart-wrap {
-      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px;
-      align-items: end; height: 148px; padding: 14px 6px 4px;
+    .rv-controls {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+      margin-bottom: 12px;
     }
-    .chg-bar-col {
-      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-      height: 100%; gap: 4px; min-width: 0;
+    .rv-btn-group {
+      display: flex; flex-wrap: wrap; gap: 4px;
     }
-    .chg-bar-amt {
-      font-size: 10.5px; font-weight: 700; color: var(--text);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+    .rv-period-btn {
+      min-height: 40px; padding: 6px 12px; font-size: 12.5px; font-weight: 600;
+      border-radius: 8px; border: 1px solid var(--border); background: var(--bg-sub);
+      color: var(--text); cursor: pointer; transition: background 0.15s, border-color 0.15s;
     }
-    .chg-bar-track {
-      width: 100%; max-width: 40px; flex: 1; display: flex; align-items: flex-end;
-      background: var(--bg-sub); border-radius: 8px; overflow: hidden;
-      border: 1px solid var(--border);
+    .rv-period-btn:hover { background: var(--bg-sub-hover, var(--border)); }
+    .rv-period-btn.active {
+      background: #16a34a; color: #fff; border-color: #16a34a;
     }
-    .chg-bar-fill {
-      width: 100%; border-radius: 6px 6px 0 0; min-height: 4px;
-      background: linear-gradient(180deg, #22c55e, #15803d);
-      transition: height 0.25s ease;
+    .rv-server-sel {
+      min-height: 40px; padding: 6px 10px; font-size: 12.5px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg-sub); color: var(--text);
     }
-    .chg-bar-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
-    .chg-top-list { display: flex; flex-direction: column; gap: 7px; }
-    .chg-top-item {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 8px 10px; border-radius: 10px; background: var(--bg-sub); border: 1px solid var(--border);
-      font-size: 12.5px;
+    .rv-stat-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px; margin-bottom: 14px;
+    }
+    .rv-stat-tile {
+      background: var(--bg-sub); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .rv-stat-lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .rv-stat-val { font-size: 16px; font-weight: 700; color: var(--text); }
+    .rv-chart-container {
+      position: relative; margin: 12px 0; background: var(--bg-sub);
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px 8px 8px;
+    }
+    .rv-chart-svg { width: 100%; height: 200px; display: block; overflow: visible; }
+    .rv-chart-col { cursor: pointer; }
+    .rv-tooltip {
+      position: absolute; pointer-events: none; padding: 6px 10px; font-size: 11.5px;
+      background: rgba(15, 23, 42, 0.92); color: #fff; border-radius: 6px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25); white-space: nowrap; z-index: 10;
+      transform: translate(-50%, -110%); display: none;
+    }
+    .rv-pack-table {
+      width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 10px 0;
+    }
+    .rv-pack-table th {
+      text-align: left; padding: 8px 6px; font-size: 11.5px; color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    .rv-pack-table td {
+      padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: middle;
+    }
+    .rv-share-bar-wrap {
+      display: flex; align-items: center; gap: 6px;
+    }
+    .rv-share-bar {
+      flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden;
+      min-width: 40px; max-width: 80px;
+    }
+    .rv-share-bar-fill { height: 100%; background: #16a34a; }
+    .rv-payer-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .rv-payer-card {
+      border: 1px solid var(--border); border-radius: 10px; background: var(--bg-sub);
+      overflow: hidden;
+    }
+    .rv-payer-head {
+      width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 10px 12px; background: none; border: none; text-align: left;
+      font: inherit; color: var(--text); cursor: pointer; min-height: 44px;
+      transition: background 0.12s;
+    }
+    .rv-payer-head:hover { background: var(--bg-sub-hover, rgba(125,125,125,0.08)); }
+    .rv-payer-head:focus-visible { outline: 2px solid #16a34a; }
+    .rv-payer-meta {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px;
+    }
+    .rv-payer-right { text-align: right; font-size: 13px; }
+    .rv-chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 12px 10px; }
+    .rv-chip {
+      font-size: 11px; padding: 2px 7px; border-radius: 6px;
+      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+    }
+    .rv-orders-panel {
+      border-top: 1px dashed var(--border); padding: 10px 12px;
+      background: var(--bg-sub-hover, rgba(125,125,125,0.04)); display: flex; flex-direction: column; gap: 6px;
+    }
+    .rv-order-row {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px;
+      font-size: 12px; padding: 4px 0; border-bottom: 1px solid var(--border);
+    }
+    .rv-order-row:last-child { border-bottom: none; }
+    .rv-notice {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 12px; border-radius: 8px; font-size: 12px; margin-bottom: 10px;
+      background: #fef3c7; color: #92400e; border: 1px solid #fde68a;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .rv-period-btn, .rv-share-bar-fill, .rv-payer-head { transition: none !important; }
+    }
+    select.rv-server-sel {
+      width: auto;
+      max-width: 100%;
+    }
+
+    #rv-period-badge,
+    #rv-payer-count-badge {
+      width: auto;
+      align-self: flex-start;
+      flex: 0 0 auto;
+    }
+
+    .rv-pack-table td:nth-child(3),
+    .rv-pack-table td:nth-child(4) {
+      white-space: nowrap;
+    }
+
+    @media (max-width: 560px) {
+      #rv-card1-body .rv-c1-inner > div > div > .rv-pack-table {
+        display: block;
+        width: 100%;
+      }
+
+      #rv-card1-body .rv-c1-inner > div > div > .rv-pack-table thead {
+        display: none;
+      }
+
+      #rv-card1-body .rv-c1-inner > div > div > .rv-pack-table tbody,
+      #rv-card1-body .rv-c1-inner > div > div > .rv-pack-table tr {
+        display: block;
+        width: 100%;
+      }
+
+      #rv-card1-body .rv-c1-inner > div > div > .rv-pack-table tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas:
+          "name money"
+          "buys people"
+          "bar bar";
+        gap: 4px 8px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      #rv-card1-body .rv-c1-inner > div > div > .rv-pack-table td {
+        border-bottom: none;
+        padding: 0;
+      }
+
+      #rv-card1-body .rv-c1-inner > div > div > .rv-pack-table td:nth-child(1) {
+        grid-area: name;
+      }
+
+      #rv-card1-body .rv-c1-inner > div > div > .rv-pack-table td:nth-child(4) {
+        grid-area: money;
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      #rv-card1-body .rv-c1-inner > div > div > .rv-pack-table td:nth-child(2) {
+        grid-area: buys;
+        display: inline;
+      }
+
+      #rv-card1-body .rv-c1-inner > div > div > .rv-pack-table td:nth-child(3) {
+        grid-area: people;
+        display: inline;
+        text-align: right;
+      }
+
+      #rv-card1-body .rv-c1-inner > div > div > .rv-pack-table td:nth-child(2)::before {
+        content: "Lượt mua: ";
+      }
+
+      #rv-card1-body .rv-c1-inner > div > div > .rv-pack-table td:nth-child(3)::before {
+        content: "Số người: ";
+      }
+
+      #rv-card1-body .rv-c1-inner > div > div > .rv-pack-table td:nth-child(5) {
+        grid-area: bar;
+        width: 100%;
+      }
+
+      #rv-card1-body .rv-c1-inner > div > div > .rv-pack-table .rv-share-bar-wrap {
+        width: 100%;
+      }
+
+      #rv-card1-body .rv-c1-inner > div > div > .rv-pack-table .rv-share-bar {
+        max-width: none;
+        flex: 1;
+      }
     }
     .chg-filter-bar {
       display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
@@ -5467,7 +5629,7 @@ input[type="date"], input[type="datetime-local"] {
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.383</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.384</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -7120,22 +7282,22 @@ input[type="date"], input[type="datetime-local"] {
           <!-- SUB-PANE 1: ORDERS, ANALYTICS & RECONCILIATION -->
           <div class="chg-subpane active" id="chg-pane-orders">
             <div class="chg-analytics-grid">
-              <div data-card="ch-revenue" class="card" style="margin-bottom:0;">
+              <div data-card="ch-revenue" class="card" style="margin-bottom:0;" id="rv-revenue-card">
                 <div class="card-header" style="margin-bottom:6px;">
-                  <h3 style="margin:0;font-size:14px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-chart"/></svg> Tiền nạp 7 ngày gần nhất (mọi máy chủ)</h3>
-                  <span class="badge ok" id="chg-7d-total">0 đ</span>
+                  <h3 style="margin:0;font-size:14px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-chart"/></svg> Doanh Thu Nạp</h3>
+                  <span class="badge ok" id="rv-period-badge">7 ngày</span>
                 </div>
-                <p class="ux-hint">Mỗi cột là tiền nạp của một ngày. Số ở góc trên là cộng cả 7 ngày.</p>
-                <div class="chg-chart-wrap" id="chg-revenue-chart"></div>
+                <div id="rv-card1-body">
+                  <div style="font-size:12.5px;color:var(--muted);padding:12px 0;">Đang tải...</div>
+                </div>
               </div>
-              <div data-card="ch-top" class="card" style="margin-bottom:0;">
+              <div data-card="ch-top" class="card" style="margin-bottom:0;" id="rv-top-card">
                 <div class="card-header" style="margin-bottom:8px;">
-                  <h3 style="margin:0;font-size:14px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-trophy"/></svg> Ai nạp nhiều nhất</h3>
-                  <span class="badge" id="chg-sv-breakdown">S1 · S2 · S3</span>
+                  <h3 style="margin:0;font-size:14px;"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-trophy"/></svg> Ai Mua Gì</h3>
+                  <span class="badge" id="rv-payer-count-badge">0 người</span>
                 </div>
-                <p class="ux-hint">4 người nạp nhiều nhất. Góc trên là tiền nạp của từng máy chủ.</p>
-                <div class="chg-top-list" id="chg-top-payers">
-                  <div style="font-size:12.5px;color:var(--muted);">Chưa có dữ liệu nạp.</div>
+                <div id="rv-card2-body">
+                  <div style="font-size:12.5px;color:var(--muted);padding:12px 0;">Đang tải...</div>
                 </div>
               </div>
             </div>
@@ -21379,6 +21541,21 @@ input[type="date"], input[type="datetime-local"] {
       let _allClusterChargePlayers = [];
       let _rawChargeOrdersAll = [];
       let _rawChargeSummaryAll = {};
+      let _rawSalesAll = [];
+      let _rawArchivedAll = [];
+      let _salesClusterCache = new Map();
+      let _salesLastFetchedAt = 0;
+      let _salesFailedNotice = "";
+      let _salesHasLoaded = false;
+      let _rvLastSummarySig = "";
+      let _rvSalesReqSeq = 0;
+      const _rvState = {
+        period: "7",
+        serverId: "all",
+        searchPayer: "",
+        expandedPids: new Set(),
+        payerPageSize: 50,
+      };
       let _vqrConfigCache = null;
       let _vqrClusterSnapshots = [];
       let _chgAutoTimer = null;
@@ -21471,92 +21648,810 @@ input[type="date"], input[type="datetime-local"] {
         });
       }
 
+      const _RV_PERIODS = [
+        { id: "1", label: "1 ngày" },
+        { id: "7", label: "7 ngày" },
+        { id: "30", label: "30 ngày" },
+        { id: "60", label: "60 ngày" },
+        { id: "90", label: "90 ngày" },
+        { id: "180", label: "180 ngày" },
+        { id: "365", label: "365 ngày" },
+        { id: "all", label: "Toàn thời gian" },
+      ];
+
+      let _rvResizeObserver = null;
+      let _rvCurrentBuckets = [];
+
+      function rvCompactNum(n) {
+        const v = Number(n || 0);
+        if (v >= 1e9) return (v / 1e9).toFixed(1).replace(/\.0$/, "") + "B";
+        if (v >= 1e6) return (v / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
+        if (v >= 1e3) return (v / 1e3).toFixed(1).replace(/\.0$/, "") + "K";
+        return String(v);
+      }
+
+      function rvFormatVnDate(d) {
+        const dd = String(d.getUTCDate()).padStart(2, "0");
+        const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+        return `${dd}/${mm}`;
+      }
+
+      function rvFormatVnDateTime(unixSec) {
+        if (!unixSec) return "—";
+        const d = new Date((unixSec + 7 * 3600) * 1000);
+        const dd = String(d.getUTCDate()).padStart(2, "0");
+        const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+        const yyyy = d.getUTCFullYear();
+        const hh = String(d.getUTCHours()).padStart(2, "0");
+        const mi = String(d.getUTCMinutes()).padStart(2, "0");
+        return `${dd}/${mm}/${yyyy} ${hh}:${mi}`;
+      }
+
+      function rvBuildPeriodControls(cardPrefix) {
+        const btns = _RV_PERIODS.map(p =>
+          `<button type="button" class="rv-period-btn${_rvState.period === p.id ? " active" : ""}" data-period="${p.id}">${esc(p.label)}</button>`
+        ).join("");
+        const svOpts = [
+          { val: "all", label: "Mọi máy chủ" },
+          { val: "1", label: "S1" },
+          { val: "2", label: "S2" },
+          { val: "3", label: "S3" },
+        ].map(s => `<option value="${s.val}"${_rvState.serverId === s.val ? " selected" : ""}>${esc(s.label)}</option>`).join("");
+
+        return `<div class="rv-controls" id="${cardPrefix}-controls">
+          <div class="rv-btn-group">${btns}</div>
+          <select class="rv-server-sel" data-role="rv-server-filter">${svOpts}</select>
+        </div>`;
+      }
+
+      function rvAttachPeriodEvents(rootEl) {
+        if (!rootEl) return;
+        rootEl.querySelectorAll(".rv-period-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const p = btn.getAttribute("data-period");
+            if (!p || _rvState.period === p) return;
+            _rvState.period = p;
+            _rvState.payerPageSize = 50;
+            rvRenderAllAnalyticsCards();
+          });
+        });
+        rootEl.querySelectorAll("[data-role='rv-server-filter']").forEach(sel => {
+          sel.addEventListener("change", (e) => {
+            _rvState.serverId = e.target.value || "all";
+            _rvState.payerPageSize = 50;
+            rvRenderAllAnalyticsCards();
+          });
+        });
+      }
+
+      function rvUpdateControlsInPlace() {
+        document.querySelectorAll(".rv-period-btn").forEach(btn => {
+          const p = btn.getAttribute("data-period");
+          if (p === _rvState.period) {
+            btn.classList.add("active");
+          } else {
+            btn.classList.remove("active");
+          }
+        });
+        document.querySelectorAll("[data-role='rv-server-filter']").forEach(sel => {
+          if (sel.value !== _rvState.serverId) {
+            sel.value = _rvState.serverId;
+          }
+        });
+      }
+
+      function rvFilterOrdersAndSales() {
+        const nowSec = Math.floor(Date.now() / 1000);
+        const vnSec = nowSec + 7 * 3600;
+        const curDayStartSec = Math.floor(vnSec / 86400) * 86400 - 7 * 3600;
+
+        let startSec = 0;
+        const p = _rvState.period;
+        if (p === "1") {
+          startSec = curDayStartSec;
+        } else if (p !== "all") {
+          const days = Number(p) || 7;
+          startSec = curDayStartSec - (days - 1) * 86400;
+        }
+
+        const sidFilter = _rvState.serverId;
+        const inScopeSales = [];
+        let freeCount = 0;
+
+        for (const s of _rawSalesAll) {
+          if (sidFilter !== "all" && String(s.sid) !== sidFilter) continue;
+          if (startSec > 0 && s.t < startSec) continue;
+          if (s.vnd <= 0) {
+            freeCount += 1;
+            continue;
+          }
+          inScopeSales.push(s);
+        }
+
+        const inScopeArchived = [];
+        if (p === "all") {
+          for (const a of _rawArchivedAll) {
+            if (sidFilter !== "all" && String(a.sid) !== sidFilter) continue;
+            if (a.vnd > 0) inScopeArchived.push(a);
+          }
+        }
+
+        return { startSec, curDayStartSec, inScopeSales, inScopeArchived, freeCount };
+      }
+
+      function rvGenerateBuckets(startSec, sales) {
+        const nowSec = Math.floor(Date.now() / 1000);
+        const curDayStartSec = Math.floor((nowSec + 7 * 3600) / 86400) * 86400 - 7 * 3600;
+        const p = _rvState.period;
+        const buckets = [];
+
+        if (p === "1") {
+          for (let h = 0; h < 24; h++) {
+            const bStart = startSec + h * 3600;
+            const bEnd = bStart + 3600;
+            buckets.push({
+              key: `h_${h}`,
+              label: `${String(h).padStart(2, "0")}:00`,
+              fullLabel: `${String(h).padStart(2, "0")}:00 - ${String(h + 1).padStart(2, "0")}:00`,
+              start: bStart,
+              end: bEnd,
+              vnd: 0,
+              count: 0,
+            });
+          }
+          for (const s of sales) {
+            if (s.t < startSec || s.t >= startSec + 86400) continue;
+            const h = Math.floor((s.t - startSec) / 3600);
+            if (buckets[h]) {
+              buckets[h].vnd += s.vnd;
+              buckets[h].count += 1;
+            }
+          }
+          return buckets;
+        }
+
+        let mode = "day";
+        if (p === "7" || p === "30" || p === "60") {
+          mode = "day";
+        } else if (p === "90" || p === "180") {
+          mode = "week";
+        } else if (p === "365") {
+          mode = "month";
+        } else {
+          let earliest = sales.length ? Math.min(...sales.map(s => s.t)) : nowSec;
+          startSec = Math.floor((earliest + 7 * 3600) / 86400) * 86400 - 7 * 3600;
+          const spanDays = Math.max(1, Math.round((curDayStartSec - startSec) / 86400) + 1);
+          if (spanDays <= 60) mode = "day";
+          else if (spanDays <= 200) mode = "week";
+          else mode = "month";
+        }
+
+        if (mode === "day") {
+          const totalDays = Math.max(1, Math.round((curDayStartSec - startSec) / 86400) + 1);
+          for (let i = 0; i < totalDays; i++) {
+            const bStart = startSec + i * 86400;
+            const bEnd = bStart + 86400;
+            const d = new Date((bStart + 7 * 3600) * 1000);
+            const lbl = rvFormatVnDate(d);
+            buckets.push({
+              key: `d_${bStart}`,
+              label: lbl,
+              fullLabel: `Ngày ${lbl}/${d.getUTCFullYear()}`,
+              start: bStart,
+              end: bEnd,
+              vnd: 0,
+              count: 0,
+            });
+          }
+          for (const s of sales) {
+            const idx = Math.floor((s.t - startSec) / 86400);
+            if (buckets[idx]) {
+              buckets[idx].vnd += s.vnd;
+              buckets[idx].count += 1;
+            }
+          }
+        } else if (mode === "week") {
+          const sDate = new Date((startSec + 7 * 3600) * 1000);
+          const dayOfWeek = (sDate.getUTCDay() + 6) % 7;
+          let curMonStart = startSec - dayOfWeek * 86400;
+          const endBound = curDayStartSec + 86400;
+          while (curMonStart < endBound) {
+            const nextMonStart = curMonStart + 7 * 86400;
+            const d1 = new Date((curMonStart + 7 * 3600) * 1000);
+            const d2 = new Date((curMonStart + 6 * 86400 + 7 * 3600) * 1000);
+            const lbl = rvFormatVnDate(d1);
+            buckets.push({
+              key: `w_${curMonStart}`,
+              label: lbl,
+              fullLabel: `Tuần ${rvFormatVnDate(d1)} - ${rvFormatVnDate(d2)}`,
+              start: curMonStart,
+              end: nextMonStart,
+              vnd: 0,
+              count: 0,
+            });
+            curMonStart = nextMonStart;
+          }
+          for (const s of sales) {
+            for (const b of buckets) {
+              if (s.t >= b.start && s.t < b.end) {
+                b.vnd += s.vnd;
+                b.count += 1;
+                break;
+              }
+            }
+          }
+        } else {
+          const sDate = new Date((startSec + 7 * 3600) * 1000);
+          let curY = sDate.getUTCFullYear();
+          let curM = sDate.getUTCMonth();
+          const nowDate = new Date((curDayStartSec + 7 * 3600) * 1000);
+          const endY = nowDate.getUTCFullYear();
+          const endM = nowDate.getUTCMonth();
+
+          while (curY < endY || (curY === endY && curM <= endM)) {
+            const mStart = Date.UTC(curY, curM, 1, 0, 0, 0) / 1000 - 7 * 3600;
+            const nextM = curM === 11 ? 0 : curM + 1;
+            const nextY = curM === 11 ? curY + 1 : curY;
+            const mEnd = Date.UTC(nextY, nextM, 1, 0, 0, 0) / 1000 - 7 * 3600;
+            const mmStr = String(curM + 1).padStart(2, "0");
+            const yyStr = String(curY).slice(-2);
+            const lbl = `${mmStr}/${yyStr}`;
+            buckets.push({
+              key: `m_${curY}_${curM}`,
+              label: lbl,
+              fullLabel: `Tháng ${curM + 1}/${curY}`,
+              start: mStart,
+              end: mEnd,
+              vnd: 0,
+              count: 0,
+            });
+            curM = nextM;
+            curY = nextY;
+          }
+          for (const s of sales) {
+            for (const b of buckets) {
+              if (s.t >= b.start && s.t < b.end) {
+                b.vnd += s.vnd;
+                b.count += 1;
+                break;
+              }
+            }
+          }
+        }
+
+        return buckets;
+      }
+
+      function rvRenderChartSvg(buckets, realWidth) {
+        if (!buckets.length) return '<div style="padding:20px;text-align:center;color:var(--muted);font-size:12.5px;">Không có mốc dữ liệu.</div>';
+        const w = Math.max(300, Math.floor(realWidth || 700));
+        const h = 200;
+        const padL = 48;
+        const padR = 12;
+        const padT = 24;
+        const padB = 26;
+        const chartW = Math.max(10, w - padL - padR);
+        const chartH = h - padT - padB;
+
+        const maxValRaw = Math.max(...buckets.map(b => b.vnd), 0);
+        let maxVal = maxValRaw > 0 ? maxValRaw : 100000;
+        const pow10 = Math.pow(10, Math.floor(Math.log10(maxVal)));
+        const mult = maxVal / pow10;
+        let niceTop;
+        if (mult <= 1.2) niceTop = 1.2 * pow10;
+        else if (mult <= 2) niceTop = 2 * pow10;
+        else if (mult <= 5) niceTop = 5 * pow10;
+        else niceTop = 10 * pow10;
+        maxVal = niceTop;
+
+        const yLevels = [0, maxVal * 0.5, maxVal];
+        const gridLines = yLevels.map(yv => {
+          const yPos = padT + chartH - (yv / maxVal) * chartH;
+          return `<g>
+            <line x1="${padL}" y1="${yPos}" x2="${w - padR}" y2="${yPos}" stroke="currentColor" stroke-opacity="0.12" stroke-dasharray="${yv === 0 ? "none" : "3,3"}" />
+            <text x="${padL - 6}" y="${yPos + 3.5}" text-anchor="end" font-size="10.5" fill="var(--muted)">${rvCompactNum(yv)}</text>
+          </g>`;
+        }).join("");
+
+        const n = buckets.length;
+        const slotW = chartW / n;
+        const minGap = 2;
+        const colW = Math.max(1, Math.min(32, slotW - minGap));
+
+        let step = 1;
+        const minLabelDist = 48;
+        const colsFit = chartW / minLabelDist;
+        if (n > colsFit) {
+          step = Math.ceil(n / colsFit);
+        }
+
+        let highestIdx = -1;
+        if (maxValRaw > 0) {
+          let highestVal = -1;
+          for (let i = 0; i < buckets.length; i++) {
+            if (buckets[i].vnd > highestVal) {
+              highestVal = buckets[i].vnd;
+              highestIdx = i;
+            }
+          }
+        }
+
+        const bars = buckets.map((b, i) => {
+          const slotX = padL + i * slotW;
+          const barX = slotX + (slotW - colW) / 2;
+          const colHeight = b.vnd > 0 ? Math.max(3, (b.vnd / maxVal) * chartH) : 0;
+          const y = padT + chartH - colHeight;
+          const r = Math.min(4, colW / 2, colHeight);
+
+          let barPath = "";
+          if (colHeight > 0) {
+            if (r > 0) {
+              barPath = `<path d="M ${barX} ${padT + chartH} L ${barX} ${y + r} A ${r} ${r} 0 0 1 ${barX + r} ${y} L ${barX + colW - r} ${y} A ${r} ${r} 0 0 1 ${barX + colW} ${y + r} L ${barX + colW} ${padT + chartH} Z" fill="#16a34a" />`;
+            } else {
+              barPath = `<rect x="${barX}" y="${y}" width="${colW}" height="${colHeight}" fill="#16a34a" />`;
+            }
+          }
+
+          const showX = (i % step === 0) || (i === n - 1 && (n - 1 - (Math.floor((n - 1) / step) * step)) > step / 2);
+          const xLabel = showX ? `<text x="${slotX + slotW / 2}" y="${h - 8}" text-anchor="middle" font-size="10.5" fill="var(--muted)">${esc(b.label)}</text>` : "";
+          const highestLabel = (i === highestIdx && colHeight > 0)
+            ? `<text x="${slotX + slotW / 2}" y="${Math.max(12, y - 5)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--text)">${rvCompactNum(b.vnd)}</text>`
+            : "";
+          const hitRect = `<rect class="rv-chart-col" data-idx="${i}" x="${slotX}" y="${padT}" width="${slotW}" height="${chartH}" fill="transparent" />`;
+
+          return `<g>${barPath}${highestLabel}${xLabel}${hitRect}</g>`;
+        }).join("");
+
+        return `<svg viewBox="0 0 ${w} ${h}" class="rv-chart-svg" style="width:100%;height:${h}px;">${gridLines}${bars}</svg>`;
+      }
+
+      function rvInitCard1Skeleton(card1El) {
+        if (!card1El || card1El.querySelector(".rv-c1-inner")) return;
+        card1El.innerHTML = `
+          <div class="rv-c1-notice"></div>
+          ${rvBuildPeriodControls("rv-c1")}
+          <div class="rv-c1-inner"></div>
+        `;
+        rvAttachPeriodEvents(card1El);
+      }
+
+      function rvInitCard2Skeleton(card2El) {
+        if (!card2El || card2El.querySelector(".rv-c2-inner")) return;
+        card2El.innerHTML = `
+          <div class="rv-c2-notice"></div>
+          ${rvBuildPeriodControls("rv-c2")}
+          <div style="margin-bottom:10px;">
+            <input type="text" id="rv-payer-search" value="${esc(_rvState.searchPayer || "")}" placeholder="Tìm theo tên người nạp..." style="width:100%;height:36px;padding:6px 12px;font-size:12.5px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);" />
+          </div>
+          <div class="rv-c2-free-arch"></div>
+          <div class="rv-c2-inner"></div>
+          <div class="rv-c2-more" style="text-align:center;margin-top:10px;"></div>
+        `;
+        rvAttachPeriodEvents(card2El);
+
+        const searchInput = card2El.querySelector("#rv-payer-search");
+        if (searchInput) {
+          searchInput.addEventListener("input", (e) => {
+            _rvState.searchPayer = e.target.value;
+            rvRenderPayerListOnly();
+          });
+        }
+      }
+
+      function rvAttachChartTooltips(box, tt, buckets) {
+        if (!box || !tt) return;
+        const showTooltipAt = (idx, clientX, clientY) => {
+          const b = buckets[idx];
+          if (!b) return;
+          tt.innerHTML = `<strong>${esc(b.fullLabel)}</strong><br/>Tiền: <strong>${fmtNum(b.vnd)} đ</strong><br/>Số đơn: <strong>${fmtNum(b.count)}</strong>`;
+          tt.style.display = "block";
+          const boxRect = box.getBoundingClientRect();
+          const relX = clientX - boxRect.left;
+          const relY = clientY - boxRect.top;
+          tt.style.left = `${Math.max(60, Math.min(boxRect.width - 60, relX))}px`;
+          tt.style.top = `${Math.max(10, relY)}px`;
+        };
+        box.querySelectorAll(".rv-chart-col").forEach(col => {
+          col.addEventListener("mousemove", (e) => {
+            const idx = Number(col.getAttribute("data-idx"));
+            showTooltipAt(idx, e.clientX, e.clientY);
+          });
+          col.addEventListener("mouseleave", () => {
+            tt.style.display = "none";
+          });
+          col.addEventListener("click", (e) => {
+            const idx = Number(col.getAttribute("data-idx"));
+            showTooltipAt(idx, e.clientX, e.clientY);
+          });
+        });
+      }
+
+      function rvGetRankedPayers(inScopeSales, inScopeArchived) {
+        const payerMap = new Map();
+        for (const s of inScopeSales) {
+          const key = `${s.sid}:${s.pid}`;
+          let prev = payerMap.get(key);
+          if (!prev) {
+            prev = {
+              key,
+              pid: s.pid,
+              name: s.name,
+              sid: s.sid,
+              vnd: 0,
+              orders: [],
+              archCount: 0,
+              packCounts: new Map(),
+            };
+            payerMap.set(key, prev);
+          }
+          prev.vnd += s.vnd;
+          prev.orders.push(s);
+          prev.packCounts.set(s.product, (prev.packCounts.get(s.product) || 0) + 1);
+          if (!prev.name && s.name) prev.name = s.name;
+        }
+
+        for (const a of inScopeArchived) {
+          const key = `${a.sid}:${a.pid}`;
+          let prev = payerMap.get(key);
+          if (!prev) {
+            prev = {
+              key,
+              pid: a.pid,
+              name: a.name,
+              sid: a.sid,
+              vnd: 0,
+              orders: [],
+              archCount: 0,
+              packCounts: new Map(),
+            };
+            payerMap.set(key, prev);
+          }
+          prev.vnd += a.vnd;
+          prev.archCount += Number(a.count || 0);
+          prev.packCounts.set("đơn cũ không còn chi tiết", (prev.packCounts.get("đơn cũ không còn chi tiết") || 0) + Number(a.count || 0));
+          if (!prev.name && a.name) prev.name = a.name;
+        }
+
+        const payers = Array.from(payerMap.values()).sort((a, b) => {
+          const totalA = a.orders.length + a.archCount;
+          const totalB = b.orders.length + b.archCount;
+          return (b.vnd - a.vnd) || (totalB - totalA);
+        });
+
+        payers.forEach((p, idx) => {
+          p.rank = idx + 1;
+        });
+
+        return payers;
+      }
+
+      function rvRenderPayerListOnly() {
+        const card2El = $("rv-card2-body");
+        if (!card2El) return;
+        const inner = card2El.querySelector(".rv-c2-inner");
+        const moreWrap = card2El.querySelector(".rv-c2-more");
+        if (!inner) return;
+
+        const { inScopeSales, inScopeArchived } = rvFilterOrdersAndSales();
+        const payers = rvGetRankedPayers(inScopeSales, inScopeArchived);
+
+        let filtered = payers;
+        const q = (_rvState.searchPayer || "").trim().toLowerCase();
+        if (q) {
+          filtered = payers.filter(p => (p.name || "").toLowerCase().includes(q) || String(p.pid || "").toLowerCase().includes(q));
+        }
+
+        const visibleCount = Math.min(filtered.length, _rvState.payerPageSize);
+        const visiblePayers = filtered.slice(0, visibleCount);
+
+        const listHtml = visiblePayers.length ? visiblePayers.map(p => {
+          const isExp = _rvState.expandedPids.has(p.key);
+          const totalOrdersCount = p.orders.length + p.archCount;
+          const chips = Array.from(p.packCounts.entries())
+            .map(([pk, cnt]) => `<span class="rv-chip">${esc(pk)} ×${cnt}</span>`)
+            .join("");
+
+          let ordersHtml = "";
+          if (isExp) {
+            const sortedOrders = [...p.orders].sort((a, b) => b.t - a.t);
+            const orderRows = sortedOrders.map(o =>
+              `<div class="rv-order-row">
+                <div>
+                  <span style="color:var(--muted);">${rvFormatVnDateTime(o.t)}</span>
+                  <strong style="margin-left:6px;">${esc(o.product)}</strong>
+                  <span class="badge" style="margin-left:4px;">${esc(o.via)}</span>
+                </div>
+                <div>
+                  <strong style="color:#16a34a;">${fmtNum(o.vnd)} đ</strong>
+                  ${o.kc > 0 ? `<span style="color:var(--muted);margin-left:4px;">(+${fmtNum(o.kc)} KC)</span>` : ""}
+                </div>
+              </div>`
+            ).join("");
+            const archNote = p.archCount > 0 ? `<div style="font-size:11.5px;color:var(--muted);padding:4px 0;">+ ${fmtNum(p.archCount)} đơn cũ lưu trữ</div>` : "";
+            ordersHtml = `<div class="rv-orders-panel" id="rv-orders-${esc(p.key.replace(/:/g, '_'))}">${orderRows}${archNote || (orderRows ? "" : '<div style="color:var(--muted);font-size:11.5px;">Không có chi tiết đơn.</div>')}</div>`;
+          }
+
+          return `<div class="rv-payer-card">
+            <button type="button" class="rv-payer-head" data-pkey="${esc(p.key)}" aria-expanded="${isExp ? "true" : "false"}">
+              <div class="rv-payer-meta">
+                <span style="font-weight:700;color:var(--gold);min-width:24px;">#${p.rank}</span>
+                <strong>${esc(p.name || p.pid)}</strong>
+                <span class="badge">S${esc(p.sid)}</span>
+                <span style="color:var(--muted);font-size:11.5px;">(${fmtNum(totalOrdersCount)} đơn)</span>
+              </div>
+              <div class="rv-payer-right">
+                <strong style="color:#16a34a;">${fmtNum(p.vnd)} đ</strong>
+                <span style="color:var(--muted);font-size:11px;margin-left:4px;">${isExp ? "▲" : "▼"}</span>
+              </div>
+            </button>
+            <div class="rv-chips">${chips}</div>
+            ${ordersHtml}
+          </div>`;
+        }).join("") : `<div style="padding:24px;text-align:center;color:var(--muted);font-size:12.5px;background:var(--bg-sub);border-radius:10px;border:1px solid var(--border);">Không có người nạp nào phù hợp.</div>`;
+
+        inner.innerHTML = `<div class="rv-payer-list">${listHtml}</div>`;
+
+        inner.querySelectorAll(".rv-payer-head").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const pkey = btn.getAttribute("data-pkey");
+            if (!pkey) return;
+            if (_rvState.expandedPids.has(pkey)) {
+              _rvState.expandedPids.delete(pkey);
+            } else {
+              _rvState.expandedPids.add(pkey);
+            }
+            rvRenderPayerListOnly();
+          });
+        });
+
+        if (moreWrap) {
+          if (visibleCount < filtered.length) {
+            moreWrap.innerHTML = `<button type="button" class="btn btn-sm" id="rv-load-more-btn" style="min-height:38px;">Xem thêm (${visibleCount}/${filtered.length})</button>`;
+            const lm = moreWrap.querySelector("#rv-load-more-btn");
+            if (lm) {
+              lm.addEventListener("click", () => {
+                _rvState.payerPageSize += 50;
+                rvRenderPayerListOnly();
+              });
+            }
+          } else {
+            moreWrap.innerHTML = "";
+          }
+        }
+      }
+
+      function rvRenderAllAnalyticsCards() {
+        if (!_salesHasLoaded) return;
+        const card1El = $("rv-card1-body");
+        const card2El = $("rv-card2-body");
+        if (!card1El && !card2El) return;
+
+        if (card1El) rvInitCard1Skeleton(card1El);
+        if (card2El) rvInitCard2Skeleton(card2El);
+        rvUpdateControlsInPlace();
+
+        const failNoticeHtml = _salesFailedNotice
+          ? `<div class="rv-notice"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-alert"/></svg> ${_salesFailedNotice}</div>`
+          : "";
+
+        const allClustersFailed = failNoticeHtml && _salesClusterCache.size === 0;
+
+        if (allClustersFailed) {
+          if (card1El) {
+            const n1 = card1El.querySelector(".rv-c1-notice");
+            if (n1) n1.innerHTML = failNoticeHtml;
+            const in1 = card1El.querySelector(".rv-c1-inner");
+            if (in1) in1.innerHTML = `<div style="padding:24px;text-align:center;color:var(--muted);font-size:13px;background:var(--bg-sub);border-radius:10px;border:1px solid var(--border);">Không thể tải dữ liệu doanh thu từ các máy chủ.</div>`;
+          }
+          if (card2El) {
+            const n2 = card2El.querySelector(".rv-c2-notice");
+            if (n2) n2.innerHTML = failNoticeHtml;
+            const in2 = card2El.querySelector(".rv-c2-inner");
+            if (in2) in2.innerHTML = `<div style="padding:24px;text-align:center;color:var(--muted);font-size:13px;background:var(--bg-sub);border-radius:10px;border:1px solid var(--border);">Không thể tải dữ liệu người nạp từ các máy chủ.</div>`;
+            const fa2 = card2El.querySelector(".rv-c2-free-arch");
+            if (fa2) fa2.innerHTML = "";
+            const m2 = card2El.querySelector(".rv-c2-more");
+            if (m2) m2.innerHTML = "";
+          }
+          if ($("rv-period-badge")) {
+            const pObj = _RV_PERIODS.find(p => p.id === _rvState.period);
+            $("rv-period-badge").textContent = pObj ? pObj.label : "7 ngày";
+          }
+          if ($("rv-payer-count-badge")) $("rv-payer-count-badge").textContent = "0 người";
+          return;
+        }
+
+        const { inScopeSales, inScopeArchived, freeCount } = rvFilterOrdersAndSales();
+
+        const archTotalVnd = inScopeArchived.reduce((a, b) => a + (b.vnd || 0), 0);
+        const archTotalOrders = inScopeArchived.reduce((a, b) => a + (b.count || 0), 0);
+
+        const salesVnd = inScopeSales.reduce((a, b) => a + (b.vnd || 0), 0);
+        const totalVnd = salesVnd + archTotalVnd;
+        const totalOrders = inScopeSales.length + archTotalOrders;
+
+        const payerSet = new Set(inScopeSales.map(s => `${s.sid}:${s.pid}`));
+        for (const a of inScopeArchived) payerSet.add(`${a.sid}:${a.pid}`);
+        const totalPayers = payerSet.size;
+        const avgPerPayer = totalPayers > 0 ? Math.round(totalVnd / totalPayers) : 0;
+
+        const pObj = _RV_PERIODS.find(p => p.id === _rvState.period);
+        if ($("rv-period-badge")) $("rv-period-badge").textContent = pObj ? pObj.label : "7 ngày";
+        if ($("rv-payer-count-badge")) $("rv-payer-count-badge").textContent = `${fmtNum(totalPayers)} người`;
+
+        const freeNoticeHtml = freeCount > 0
+          ? `<div style="font-size:12px;color:var(--muted);margin-bottom:8px;">* Không tính ${fmtNum(freeCount)} đơn tặng 0 đ.</div>`
+          : "";
+        const archNoticeHtml = archTotalVnd > 0
+          ? `<div style="font-size:12px;color:var(--muted);margin-bottom:8px;">* Đã cộng ${fmtNum(archTotalVnd)} đ từ ${fmtNum(archTotalOrders)} đơn cũ lưu trữ (không có chi tiết gói).</div>`
+          : "";
+
+        // CARD 1
+        if (card1El) {
+          const n1 = card1El.querySelector(".rv-c1-notice");
+          if (n1) n1.innerHTML = failNoticeHtml;
+
+          const statHtml = `<div class="rv-stat-grid">
+            <div class="rv-stat-tile"><div class="rv-stat-lbl">Doanh thu</div><div class="rv-stat-val" style="color:#16a34a;">${fmtNum(totalVnd)} đ</div></div>
+            <div class="rv-stat-tile"><div class="rv-stat-lbl">Số đơn</div><div class="rv-stat-val">${fmtNum(totalOrders)}</div></div>
+            <div class="rv-stat-tile"><div class="rv-stat-lbl">Người nạp</div><div class="rv-stat-val">${fmtNum(totalPayers)}</div></div>
+            <div class="rv-stat-tile"><div class="rv-stat-lbl">Trung bình mỗi người</div><div class="rv-stat-val">${fmtNum(avgPerPayer)} đ</div></div>
+          </div>`;
+
+          let chartSection = "";
+          let packSection = "";
+          let bucketTableSection = "";
+
+          const prevDetails = card1El.querySelector("details.rv-bucket-details");
+          const wasDetailsOpen = prevDetails ? prevDetails.open : false;
+
+          if (totalVnd === 0 && inScopeSales.length === 0) {
+            chartSection = `<div style="padding:24px;text-align:center;color:var(--muted);font-size:13px;background:var(--bg-sub);border-radius:10px;border:1px solid var(--border);margin-bottom:12px;">Không có giao dịch nạp trong khoảng thời gian này.</div>`;
+            _rvCurrentBuckets = [];
+          } else {
+            const { startSec } = rvFilterOrdersAndSales();
+            const buckets = rvGenerateBuckets(startSec, inScopeSales);
+            _rvCurrentBuckets = buckets;
+
+            const existingBox = card1El.querySelector("#rv-chart-box");
+            const realW = existingBox ? existingBox.clientWidth : 700;
+            const chartSvg = rvRenderChartSvg(buckets, realW);
+            chartSection = `<div class="rv-chart-container" id="rv-chart-box">
+              <div class="rv-tooltip" id="rv-chart-tooltip"></div>
+              <div id="rv-chart-svg-wrap">${chartSvg}</div>
+            </div>`;
+
+            const packMap = new Map();
+            for (const s of inScopeSales) {
+              const prev = packMap.get(s.product) || { product: s.product, count: 0, vnd: 0, pkeys: new Set() };
+              prev.count += 1;
+              prev.vnd += s.vnd;
+              prev.pkeys.add(`${s.sid}:${s.pid}`);
+              packMap.set(s.product, prev);
+            }
+            const packList = Array.from(packMap.values()).sort((a, b) => b.vnd - a.vnd);
+            const maxPackVnd = Math.max(1, ...packList.map(p => p.vnd));
+
+            const packRows = packList.map(pk => {
+              const pct = totalVnd > 0 ? ((pk.vnd / totalVnd) * 100).toFixed(1) : "0";
+              const barPct = Math.round((pk.vnd / maxPackVnd) * 100);
+              return `<tr>
+                <td><strong>${esc(pk.product)}</strong></td>
+                <td>${fmtNum(pk.count)}</td>
+                <td>${fmtNum(pk.pkeys.size)}</td>
+                <td style="font-weight:700;color:#16a34a;">${fmtNum(pk.vnd)} đ</td>
+                <td>
+                  <div class="rv-share-bar-wrap">
+                    <span style="min-width:38px;font-size:11.5px;color:var(--muted);">${pct}%</span>
+                    <div class="rv-share-bar"><div class="rv-share-bar-fill" style="width:${barPct}%;"></div></div>
+                  </div>
+                </td>
+              </tr>`;
+            }).join("");
+
+            packSection = `<div style="margin-top:14px;">
+              <h4 style="margin:0 0 6px;font-size:13px;font-weight:700;">Bán được gói nào</h4>
+              <div style="overflow-x:auto;">
+                <table class="rv-pack-table">
+                  <thead>
+                    <tr>
+                      <th>Gói</th><th>Lượt mua</th><th>Số người</th><th>Tiền</th><th>Tỷ trọng</th>
+                    </tr>
+                  </thead>
+                  <tbody>${packRows || `<tr><td colspan="5" style="text-align:center;color:var(--muted);">Chưa có gói nào</td></tr>`}</tbody>
+                </table>
+              </div>
+            </div>`;
+
+            const bucketRows = buckets.map(b =>
+              `<tr><td>${esc(b.fullLabel)}</td><td>${fmtNum(b.count)}</td><td style="font-weight:700;color:#16a34a;">${fmtNum(b.vnd)} đ</td></tr>`
+            ).join("");
+
+            bucketTableSection = `<details class="rv-bucket-details" style="margin-top:12px;font-size:12.5px;"${wasDetailsOpen ? " open" : ""}>
+              <summary style="cursor:pointer;color:var(--primary,#2563eb);font-weight:600;padding:6px 0;">Xem bảng số theo thời gian</summary>
+              <div style="overflow-x:auto;max-height:260px;margin-top:6px;border:1px solid var(--border);border-radius:8px;">
+                <table class="rv-pack-table" style="margin:0;">
+                  <thead><tr><th>Mốc thời gian</th><th>Số đơn</th><th>Doanh thu</th></tr></thead>
+                  <tbody>${bucketRows}</tbody>
+                </table>
+              </div>
+            </details>`;
+          }
+
+          const in1 = card1El.querySelector(".rv-c1-inner");
+          if (in1) {
+            in1.innerHTML = `${statHtml}${freeNoticeHtml}${archNoticeHtml}${chartSection}${packSection}${bucketTableSection}`;
+          }
+
+          const box = $("rv-chart-box");
+          const tt = $("rv-chart-tooltip");
+          const svgWrap = $("rv-chart-svg-wrap");
+          if (box && tt && svgWrap && _rvCurrentBuckets.length) {
+            rvAttachChartTooltips(box, tt, _rvCurrentBuckets);
+
+            if (_rvResizeObserver) {
+              _rvResizeObserver.disconnect();
+            }
+            let lastW = box.clientWidth;
+            _rvResizeObserver = new ResizeObserver(entries => {
+              for (const entry of entries) {
+                const w = Math.floor(entry.contentRect.width);
+                if (w > 0 && Math.abs(w - lastW) >= 4) {
+                  lastW = w;
+                  svgWrap.innerHTML = rvRenderChartSvg(_rvCurrentBuckets, w);
+                  rvAttachChartTooltips(box, tt, _rvCurrentBuckets);
+                }
+              }
+            });
+            _rvResizeObserver.observe(box);
+          }
+        }
+
+        // CARD 2
+        if (card2El) {
+          const n2 = card2El.querySelector(".rv-c2-notice");
+          if (n2) n2.innerHTML = failNoticeHtml;
+
+          const fa2 = card2El.querySelector(".rv-c2-free-arch");
+          if (fa2) fa2.innerHTML = `${freeNoticeHtml}${archNoticeHtml}`;
+
+          rvRenderPayerListOnly();
+        }
+      }
+
       function renderChargesAnalytics(allOrders) {
         const nowSec = Math.floor(Date.now() / 1000);
         const vnOffset = 7 * 3600;
         const todayIdx = Math.floor((nowSec + vnOffset) / 86400);
 
-        // 7-day daily revenue buckets (Vietnam UTC+7)
-        const buckets = [];
-        for (let d = 6; d >= 0; d--) {
-          const dayNum = todayIdx - d;
-          const dt = new Date(dayNum * 86400 * 1000);
-          const lbl = `${String(dt.getUTCDate()).padStart(2, "0")}/${String(dt.getUTCMonth() + 1).padStart(2, "0")}`;
-          buckets.push({ dayNum, lbl, vnd: 0, count: 0 });
-        }
-        const byDay = new Map(buckets.map((b) => [b.dayNum, b]));
-
-        const payerMap = new Map();
-        const svRev = { 1: 0, 2: 0, 3: 0 };
         let todayVnd = 0;
         let monthVnd = 0;
+        const svRev = { 1: 0, 2: 0, 3: 0 };
 
-        for (const o of allOrders) {
-          if (o.Status !== 1) continue;
-          const vnd = Number(o.OrderId.startsWith("ADM-") ? o.PaidVnd : (o.PaidVnd || o.AmountVnd || 0));
-          const ts = Number(o.ConfirmedAt || o.CreatedAt || 0);
-          const dIdx = Math.floor((ts + vnOffset) / 86400);
-          if (byDay.has(dIdx)) {
-            const b = byDay.get(dIdx);
-            b.vnd += vnd;
-            b.count += 1;
+        if (_salesHasLoaded && _rawSalesAll.length) {
+          for (const s of _rawSalesAll) {
+            if (s.vnd <= 0) continue;
+            const dIdx = Math.floor((s.t + vnOffset) / 86400);
+            if (dIdx === todayIdx) todayVnd += s.vnd;
+            if (s.t >= nowSec - 30 * 86400) monthVnd += s.vnd;
+            const sid = Number(s.sid || 1);
+            svRev[sid] = (svRev[sid] || 0) + s.vnd;
           }
-          if (dIdx === todayIdx) todayVnd += vnd;
-          if (ts >= nowSec - 30 * 86400) monthVnd += vnd;
-          const sid = Number(o.ServerId || 1);
-          svRev[sid] = (svRev[sid] || 0) + vnd;
-
-          const pKey = `${sid}:${o.PlayerId || o.PlayerName}`;
-          const prev = payerMap.get(pKey) || { name: o.PlayerName || o.PlayerId, sid, vnd: 0, cp: 0, orders: 0 };
-          prev.vnd += vnd;
-          prev.cp += Number(o.ChargePoint || 0);
-          prev.orders += 1;
-          payerMap.set(pKey, prev);
+        } else {
+          for (const o of (allOrders || [])) {
+            if (o.Status !== 1) continue;
+            const vnd = Number(o.OrderId.startsWith("ADM-") ? o.PaidVnd : (o.PaidVnd || o.AmountVnd || 0));
+            if (vnd <= 0) continue;
+            const ts = Number(o.ConfirmedAt || o.CreatedAt || 0);
+            const dIdx = Math.floor((ts + vnOffset) / 86400);
+            if (dIdx === todayIdx) todayVnd += vnd;
+            if (ts >= nowSec - 30 * 86400) monthVnd += vnd;
+            const sid = Number(o.ServerId || 1);
+            svRev[sid] = (svRev[sid] || 0) + vnd;
+          }
         }
 
-        const total7d = buckets.reduce((a, b) => a + b.vnd, 0);
-        if ($("chg-7d-total")) $("chg-7d-total").textContent = fmtNum(total7d) + " đ";
-
-        const maxVnd = Math.max(1, ...buckets.map((b) => b.vnd));
-        const chartEl = $("chg-revenue-chart");
-        if (chartEl) {
-          chartEl.innerHTML = buckets
-            .map((b) => {
-              const pct = b.vnd > 0 ? Math.max(8, Math.round((b.vnd / maxVnd) * 100)) : 3;
-              const shortAmt = b.vnd >= 1e6 ? (b.vnd / 1e6).toFixed(1) + "M" : b.vnd >= 1e3 ? Math.round(b.vnd / 1e3) + "K" : (b.vnd > 0 ? String(b.vnd) : "—");
-              return `<div class="chg-bar-col" title="${b.lbl}: ${fmtNum(b.vnd)} đ (${b.count} đơn)">
-                <div class="chg-bar-amt">${shortAmt}</div>
-                <div class="chg-bar-track"><div class="chg-bar-fill" style="height:${pct}%;${b.vnd === 0 ? "opacity:0.25;" : ""}"></div></div>
-                <div class="chg-bar-lbl">${b.lbl}</div>
-              </div>`;
-            })
-            .join("");
-        }
-
-        if ($("chg-sv-breakdown")) {
-          $("chg-sv-breakdown").textContent = [1, 2, 3].map((s) => `S${s}: ${svRev[s] >= 1e3 ? Math.round(svRev[s] / 1e3) + "K" : svRev[s]}`).join(" · ");
-        }
-
-        const topList = Array.from(payerMap.values())
-          .sort((a, b) => (b.vnd - a.vnd) || (b.cp - a.cp))
-          .slice(0, 4);
-        const topEl = $("chg-top-payers");
-        if (topEl) {
-          topEl.innerHTML = topList.length
-            ? topList
-                .map((p, idx) => `<div class="chg-top-item">
-                  <div>
-                    <strong style="color:var(--gold);margin-right:6px;">#${idx + 1}</strong>
-                    <strong>${esc(p.name)}</strong> <span class="badge">S${p.sid}</span>
-                    <span style="color:var(--muted);font-size:11.5px;margin-left:4px;">(${p.orders} đơn)</span>
-                  </div>
-                  <div style="text-align:right;">
-                    <strong style="color:#16a34a;">${p.vnd > 0 ? fmtNum(p.vnd) + " đ" : fmtNum(p.cp) + " CP"}</strong>
-                  </div>
-                </div>`)
-                .join("")
-            : '<div style="font-size:12.5px;color:var(--muted);">Chưa có giao dịch thành công nào.</div>';
-        }
+        rvRenderAllAnalyticsCards();
         return { todayVnd, monthVnd, svRev };
       }
 
@@ -21739,6 +22634,73 @@ input[type="date"], input[type="datetime-local"] {
             DASH.chargeOrders = orders;
             DASH.chargeSummary = summary;
           }
+
+          // Fetch full sales data (smart-throttled with version tracking)
+          const nowMs = Date.now();
+          const curSummarySig = `${_rawChargeSummaryAll?.confirmedCount || 0}:${_rawChargeSummaryAll?.totalRevenueVnd || 0}`;
+          const sigChanged = curSummarySig !== _rvLastSummarySig;
+          const shouldFetchSales = !silent || !_salesHasLoaded || sigChanged || (nowMs - _salesLastFetchedAt >= 60000);
+
+          if (shouldFetchSales) {
+            _salesLastFetchedAt = nowMs;
+            _rvLastSummarySig = curSummarySig;
+            const reqId = ++_rvSalesReqSeq;
+
+            fetchAllClusters("charges/sales").then(({ okList: sOk, failedList: sFail }) => {
+              if (reqId !== _rvSalesReqSeq) return;
+
+              const failedNames = [];
+              for (const f of (sFail || [])) {
+                failedNames.push(esc(f.cl?.label || f.cl?.name || f.cl?.url || "Máy chủ"));
+              }
+              for (const { cl, res } of (sOk || [])) {
+                if (res?.ok && Array.isArray(res?.sales)) {
+                  _salesClusterCache.set(cl.url, {
+                    sales: res.sales,
+                    archived: Array.isArray(res.archived) ? res.archived : [],
+                  });
+                } else {
+                  failedNames.push(esc(cl?.label || cl?.name || cl?.url || "Máy chủ"));
+                }
+              }
+
+              if (failedNames.length) {
+                _salesFailedNotice = `Thiếu số liệu của ${failedNames.join(", ")}, tổng chưa đủ`;
+              } else {
+                _salesFailedNotice = "";
+              }
+
+              const salesById = new Map();
+              const archBySidPid = new Map();
+              for (const data of _salesClusterCache.values()) {
+                for (const s of (data.sales || [])) {
+                  const k = `${s.sid}|${s.id}|${s.pid}`;
+                  if (!salesById.has(k)) salesById.set(k, s);
+                }
+                for (const a of (data.archived || [])) {
+                  const ak = `${a.sid}:${a.pid}`;
+                  const prev = archBySidPid.get(ak);
+                  if (!prev) {
+                    archBySidPid.set(ak, { ...a });
+                  } else {
+                    prev.vnd = (prev.vnd || 0) + (a.vnd || 0);
+                    prev.count = (prev.count || 0) + (a.count || 0);
+                    if (!prev.name && a.name) prev.name = a.name;
+                  }
+                }
+              }
+
+              _rawSalesAll = Array.from(salesById.values());
+              _rawArchivedAll = Array.from(archBySidPid.values());
+              _salesHasLoaded = true;
+              renderChargeOrders(_rawChargeOrdersAll, _rawChargeSummaryAll);
+            }).catch(() => {
+              if (reqId !== _rvSalesReqSeq) return;
+              _salesHasLoaded = true;
+              rvRenderAllAnalyticsCards();
+            });
+          }
+
           renderChargeOrders(orders, summary);
 
           if (!_allClusterChargePlayers.length) {
@@ -25158,7 +26120,7 @@ input[type="date"], input[type="datetime-local"] {
 <script>
 (() => {
 "use strict";
-  const ADNIM_APPS = {"groups":[{"id":"ngay","name":"Hằng ngày"},{"id":"sukien","name":"Sự kiện & Quà"},{"id":"nguoi","name":"Người chơi"},{"id":"tien","name":"Nạp & Doanh thu"},{"id":"may","name":"Máy chủ & Hệ thống"}],"apps":[{"id":"tongquan","name":"Tổng Quan","group":"ngay","tab":"overview","cards":["ov-stats","ov-top"],"desc":"Số người chơi, sự kiện, top lực chiến hôm nay","keys":"thống kê top online","icon":{"img":"/public/res/ui/gh_50.png","bg":"linear-gradient(160deg,#8fd0e8,#4a93b8)","scale":0.78}},{"id":"chat","name":"Chat Thế Giới","group":"ngay","tab":"overview","cards":["ov-chat"],"desc":"Xem và trả lời chat, cấm chat ngay trên tin","keys":"tin nhắn chat cấm","icon":{"img":"/public/res/ui/xt_14.png","bg":"linear-gradient(160deg,#fbf0d5,#dcc394)","scale":0.79}},{"id":"loa","name":"Phát Loa","group":"ngay","tab":"overview","cards":["ov-loa"],"desc":"Gửi một dòng chữ chạy cho cả máy chủ","keys":"loa thông báo nhanh","icon":{"img":"/public/res/ui/dj_50015.png","bg":"linear-gradient(160deg,#f0a35c,#bb5f2b)","scale":1.15}},{"id":"solieu","name":"Số Liệu","group":"ngay","tab":"player-stats","cards":["st-main"],"desc":"Bao nhiêu người vào, ở lại, nạp mỗi ngày","keys":"giữ chân người mới biểu đồ","icon":{"svg":"chart","bg":"linear-gradient(160deg,#5b9bd5,#2f5f96)","scale":0.56}},{"id":"yeuthich","name":"Món Được Thích","group":"ngay","tab":"player-stats","cards":["st-fav"],"desc":"Món nào được người chơi thả tim nhiều nhất","keys":"yêu thích tim","icon":{"img":"/public/res/ui/ach_ic_12.png","bg":"linear-gradient(160deg,#fbf0d5,#dcc394)","scale":0.92}},{"id":"moiban","name":"Mời Bạn","group":"sukien","tab":"player-stats","cards":["st-invite"],"desc":"Xem ai mời được những ai","keys":"mời bạn giới thiệu mã mời","icon":{"img":"/public/res/ui/xt_13.png","bg":"linear-gradient(160deg,#ee9bb4,#b75578)","scale":0.81}},{"id":"loi","name":"Nhật Ký Lỗi","group":"ngay","tab":"error-log","cards":null,"desc":"Lỗi người chơi gặp trên web, exe, điện thoại","keys":"bug lỗi sự cố mất quà","badge":"#errlog-nav-badge","icon":{"svg":"alert","bg":"linear-gradient(160deg,#e07a6e,#a53c3c)","scale":0.56}},{"id":"sukien","name":"Sự Kiện","group":"sukien","tab":"events","cards":null,"desc":"Mở, tắt, hẹn giờ sự kiện trong game","keys":"event giờ vàng km tướng x2 đua top lễ","icon":{"img":"/public/res/ui/dj_10029.png","bg":"linear-gradient(160deg,#a98ad6,#65479a)","scale":0.96}},{"id":"quasukien","name":"Quà Sự Kiện","group":"sukien","tab":"eventrewards","cards":["er-main"],"desc":"Sửa quà của từng sự kiện","keys":"phần thưởng bảng quà mốc nạp","icon":{"img":"/public/res/ui/dj_20059.png","bg":"linear-gradient(160deg,#4a5a8c,#27335a)","scale":0.9}},{"id":"quaduatop","name":"Quà Đua Top","group":"sukien","tab":"eventrewards","cards":["er-duatop"],"desc":"Quà top cấp, top lực chiến, top nạp","keys":"đua top hạng","icon":{"img":"/public/res/ui/ach_ic_7.png","bg":"linear-gradient(160deg,#f3cf74,#c08a2e)","scale":0.92}},{"id":"thongbao","name":"Thông Báo","group":"sukien","tab":"notices","cards":["nt-list"],"desc":"Tin trong mục Sự Kiện > Thông Báo của game","keys":"tin tức bản tin","icon":{"img":"/public/res/ui/gh_44.png","bg":"linear-gradient(160deg,#5cc0b8,#267a78)","scale":0.8}},{"id":"phatqua","name":"Phát Quà","group":"sukien","tab":"rewards","cards":["rw-gift"],"desc":"Gửi quà cho một người hoặc cả máy chủ","keys":"tặng bù quà vật phẩm","icon":{"img":"/public/res/ui/dj_20080.png","bg":"linear-gradient(160deg,#ee9bb4,#b75578)","scale":1.01}},{"id":"guithu","name":"Gửi Thư","group":"sukien","tab":"rewards","cards":["rw-mail"],"desc":"Gửi thư chữ vào hộp thư người chơi","keys":"mail email thư","icon":{"svg":"mail","bg":"linear-gradient(160deg,#5b9bd5,#2f5f96)","scale":0.56}},{"id":"dotqua","name":"Đợt Quà Đang Chạy","group":"sukien","tab":"rewards","cards":["rw-campaign"],"desc":"Các đợt quà toàn máy chủ đã tạo","keys":"chiến dịch thu hồi đợt quà","icon":{"img":"/public/res/ui/dj_20054.png","bg":"linear-gradient(160deg,#6cbf8a,#2f7d55)","scale":0.78}},{"id":"dinhgia","name":"Định Giá Quà","group":"sukien","tab":"rewards","cards":["rw-value"],"desc":"Tính một món quà đáng bao nhiêu KC","keys":"giá trị quy đổi","icon":{"img":"/public/res/ui/pay_kc_1.png","bg":"linear-gradient(160deg,#a98ad6,#65479a)","scale":0.94}},{"id":"giftcode","name":"Tạo Giftcode","group":"sukien","tab":"giftcodes","cards":["gc-new"],"desc":"Tạo mã đổi quà mới","keys":"code mã quà","icon":{"img":"/public/res/ui/dj_20002.png","bg":"linear-gradient(160deg,#5cc0b8,#267a78)","scale":1.03}},{"id":"dsgiftcode","name":"Danh Sách Giftcode","group":"sukien","tab":"giftcodes","cards":["gc-list"],"desc":"Xem, tắt, xoá mã đã tạo","keys":"code mã quà danh sách","icon":{"svg":"ticket","bg":"linear-gradient(160deg,#a9bd6a,#66792f)","scale":0.56}},{"id":"tinhnang","name":"Bật/Tắt Tính Năng","group":"sukien","tab":"modules","cards":null,"desc":"Hiện hoặc ẩn từng nút trong game","keys":"module nút sảnh gộp","icon":{"svg":"sliders","bg":"linear-gradient(160deg,#6cbf8a,#2f7d55)","scale":0.56}},{"id":"nguoichoi","name":"Người Chơi","group":"nguoi","tab":"players","cards":null,"desc":"Tìm người chơi, sửa mật khẩu, VIP, khoá, xoá","keys":"tài khoản mật khẩu vip khoá ban đổi tên","icon":{"img":"/public/res/ui/xt_13.png","bg":"linear-gradient(160deg,#8fd0e8,#4a93b8)","scale":0.81}},{"id":"lichsuacc","name":"Lịch Sử Acc","group":"nguoi","tab":"acc-history","cards":null,"desc":"Một tài khoản đã làm gì, nhận gì, tiêu gì","keys":"tra cứu nhật ký người chơi mất đồ","icon":{"img":"/public/res/ui/ev_sy_81.png","bg":"linear-gradient(160deg,#b9936c,#765234)","scale":0.78}},{"id":"hoantainguyen","name":"Hoàn Tài Nguyên","group":"nguoi","tab":"audit-backup","cards":["au-refund"],"desc":"Tra lần tái sinh, hoàn trả của người chơi","keys":"phân giải tái sinh hoàn trả sổ cái","icon":{"img":"/public/res/ui/xt_2.png","bg":"linear-gradient(160deg,#fbf0d5,#dcc394)","scale":0.83}},{"id":"conghoi","name":"Công Hội","group":"nguoi","tab":"guilds-rank","cards":["gd-list"],"desc":"Danh sách công hội, thành viên, chủ hội","keys":"bang hội guild","icon":{"img":"/public/res/ui/gh_103.png","bg":"linear-gradient(160deg,#fbf0d5,#dcc394)","scale":0.79}},{"id":"xephang","name":"Bảng Xếp Hạng","group":"nguoi","tab":"guilds-rank","cards":["gd-rank"],"desc":"Xem hạng và phát thưởng theo hạng","keys":"top rank lực chiến cấp","icon":{"img":"/public/res/ui/vipb_1.png","bg":"linear-gradient(160deg,#5b9bd5,#2f5f96)","scale":0.78}},{"id":"camchat","name":"Đang Bị Cấm Chat","group":"nguoi","tab":"notices","cards":["nt-muted"],"desc":"Ai đang bị cấm chat, bỏ cấm","keys":"mute","icon":{"svg":"mute","bg":"linear-gradient(160deg,#f0a35c,#bb5f2b)","scale":0.56}},{"id":"tucam","name":"Từ Cấm Trong Chat","group":"nguoi","tab":"notices","cards":["nt-words"],"desc":"Danh sách từ bị che hoặc chặn","keys":"lọc chat từ khoá","icon":{"svg":"ban","bg":"linear-gradient(160deg,#8d9bb0,#505d73)","scale":0.56}},{"id":"donnap","name":"Đơn Nạp","group":"tien","tab":"charges","cards":["ch-head","ch-orders"],"desc":"Mọi đơn nạp, duyệt tay, hoàn đơn","keys":"chuyển khoản đơn hàng duyệt","badge":"#chg-pending-pill","icon":{"svg":"clipboard","bg":"linear-gradient(160deg,#5cc0b8,#267a78)","scale":0.56}},{"id":"napbu","name":"Nạp Bù","group":"tien","tab":"charges","cards":["ch-manual"],"desc":"Cấp KC, VIP, thẻ tháng bằng tay","keys":"bù kim cương vip thẻ tháng svip","icon":{"img":"/public/res/ui/pay_kc_4.png","bg":"linear-gradient(160deg,#4a5a8c,#27335a)","scale":0.93}},{"id":"doanhthu","name":"Doanh Thu","group":"tien","tab":"charges","cards":["ch-revenue"],"desc":"Tiền nạp 7 ngày gần nhất","keys":"tiền biểu đồ","icon":{"img":"/public/res/ui/xshd_110.png","bg":"linear-gradient(160deg,#8fd0e8,#4a93b8)","scale":0.78}},{"id":"daigia","name":"Top Nạp","group":"tien","tab":"charges","cards":["ch-top"],"desc":"Ai nạp nhiều nhất, máy chủ nào nạp nhiều","keys":"đại gia","icon":{"img":"/public/res/ui/dj_10028.png","bg":"linear-gradient(160deg,#e07a6e,#a53c3c)","scale":1.06}},{"id":"vietqr","name":"Cài Đặt VietQR","group":"tien","tab":"charges","cards":["ch-config"],"desc":"Tài khoản ngân hàng, giá gói nạp","keys":"ngân hàng sepay payos giá gói","icon":{"svg":"grid","bg":"linear-gradient(160deg,#6cbf8a,#2f7d55)","scale":0.56}},{"id":"maychu","name":"Máy Chủ","group":"may","tab":"servers","cards":["sv-list"],"desc":"Tên, trạng thái, bảo trì từng máy chủ","keys":"server bảo trì","icon":{"svg":"server","bg":"linear-gradient(160deg,#4a5a8c,#27335a)","scale":0.56}},{"id":"taimay","name":"Theo Dõi Máy","group":"may","tab":"servers","cards":["sv-metrics"],"desc":"Máy chủ đang khoẻ không, dùng bao nhiêu dữ liệu","keys":"turso cpu ram dung lượng","icon":{"svg":"activity","bg":"linear-gradient(160deg,#5cc0b8,#267a78)","scale":0.56}},{"id":"cauhinh","name":"Cấu Hình Chung","group":"may","tab":"system","cards":["sys-main"],"desc":"Bảo trì, tỉ lệ, các công tắc chung","keys":"cài đặt bảo trì","icon":{"img":"/public/res/ui/xt_1.png","bg":"linear-gradient(160deg,#8d9bb0,#505d73)","scale":0.81}},{"id":"nhatky","name":"Nhật Ký Quản Trị","group":"may","tab":"audit-backup","cards":["au-log"],"desc":"Ai đã làm gì trong trang này","keys":"audit log","icon":{"img":"/public/res/ui/dj_50055.png","bg":"linear-gradient(160deg,#b9936c,#765234)","scale":0.95}},{"id":"saoluu","name":"Sao Lưu","group":"may","tab":"audit-backup","cards":["au-backup"],"desc":"Tải về và khôi phục cấu hình","keys":"backup json","icon":{"svg":"save","bg":"linear-gradient(160deg,#5b9bd5,#2f5f96)","scale":0.56}},{"id":"phutro","name":"Tài Khoản Phụ","group":"may","tab":"system","cards":["sys-staff"],"desc":"Cho người khác vào quản trị một phần","keys":"nhân viên phân quyền staff","icon":{"img":"/public/res/ui/ach_ic_15.png","bg":"linear-gradient(160deg,#a9bd6a,#66792f)","scale":0.93}},{"id":"otp","name":"Email OTP","group":"may","tab":"system","cards":["sys-email"],"desc":"Gửi mã đăng ký, quên mật khẩu","keys":"email smtp mã xác nhận","adv":true,"icon":{"svg":"lock","bg":"linear-gradient(160deg,#a98ad6,#65479a)","scale":0.56}},{"id":"accqa","name":"Acc Kiểm Thử","group":"may","tab":"audit-backup","cards":["au-qa"],"desc":"Tài khoản ẩn để thử trên máy chủ thật","keys":"qa test","adv":true,"icon":{"img":"/public/res/ui/ach_ic_17.png","bg":"linear-gradient(160deg,#8d9bb0,#505d73)","scale":0.83}},{"id":"ghiturso","name":"Tối Ưu Ghi Dữ Liệu","group":"may","tab":"servers","cards":["sv-flush"],"desc":"Nhịp ghi dữ liệu lên Turso","keys":"flush snapshot","adv":true,"icon":{"svg":"zap","bg":"linear-gradient(160deg,#f3cf74,#c08a2e)","scale":0.56}},{"id":"database","name":"Soi Database","group":"may","tab":"db-inspector","cards":null,"desc":"Tra dữ liệu gốc của một người chơi","keys":"sql bảng view","adv":true,"icon":{"svg":"database","bg":"linear-gradient(160deg,#4b5563,#252b36)","scale":0.56}},{"id":"chuyenmay","name":"Chuyển Dữ Liệu","group":"may","tab":"servers","cards":["sv-move"],"desc":"Dời dữ liệu sang kho mới","keys":"migrate","adv":true,"danger":true,"icon":{"svg":"arrow-lr","bg":"linear-gradient(160deg,#9c2b2b,#541010)","scale":0.56}},{"id":"gopmay","name":"Gộp Máy Chủ","group":"may","tab":"servers","cards":["sv-merge"],"desc":"Gộp hai máy chủ làm một, không hoàn tác được","keys":"merge","adv":true,"danger":true,"icon":{"svg":"shuffle","bg":"linear-gradient(160deg,#9c2b2b,#541010)","scale":0.56}},{"id":"reset","name":"Reset Máy Chủ","group":"may","tab":"system","cards":["sys-reset"],"desc":"Xoá sạch dữ liệu máy chủ, không hoàn tác được","keys":"xoá sạch","adv":true,"danger":true,"icon":{"svg":"trash","bg":"linear-gradient(160deg,#9c2b2b,#541010)","scale":0.56}}]};
+  const ADNIM_APPS = {"groups":[{"id":"ngay","name":"Hằng ngày"},{"id":"sukien","name":"Sự kiện & Quà"},{"id":"nguoi","name":"Người chơi"},{"id":"tien","name":"Nạp & Doanh thu"},{"id":"may","name":"Máy chủ & Hệ thống"}],"apps":[{"id":"tongquan","name":"Tổng Quan","group":"ngay","tab":"overview","cards":["ov-stats","ov-top"],"desc":"Số người chơi, sự kiện, top lực chiến hôm nay","keys":"thống kê top online","icon":{"img":"/public/res/ui/gh_50.png","bg":"linear-gradient(160deg,#8fd0e8,#4a93b8)","scale":0.78}},{"id":"chat","name":"Chat Thế Giới","group":"ngay","tab":"overview","cards":["ov-chat"],"desc":"Xem và trả lời chat, cấm chat ngay trên tin","keys":"tin nhắn chat cấm","icon":{"img":"/public/res/ui/xt_14.png","bg":"linear-gradient(160deg,#fbf0d5,#dcc394)","scale":0.79}},{"id":"loa","name":"Phát Loa","group":"ngay","tab":"overview","cards":["ov-loa"],"desc":"Gửi một dòng chữ chạy cho cả máy chủ","keys":"loa thông báo nhanh","icon":{"img":"/public/res/ui/dj_50015.png","bg":"linear-gradient(160deg,#f0a35c,#bb5f2b)","scale":1.15}},{"id":"solieu","name":"Số Liệu","group":"ngay","tab":"player-stats","cards":["st-main"],"desc":"Bao nhiêu người vào, ở lại, nạp mỗi ngày","keys":"giữ chân người mới biểu đồ","icon":{"svg":"chart","bg":"linear-gradient(160deg,#5b9bd5,#2f5f96)","scale":0.56}},{"id":"yeuthich","name":"Món Được Thích","group":"ngay","tab":"player-stats","cards":["st-fav"],"desc":"Món nào được người chơi thả tim nhiều nhất","keys":"yêu thích tim","icon":{"img":"/public/res/ui/ach_ic_12.png","bg":"linear-gradient(160deg,#fbf0d5,#dcc394)","scale":0.92}},{"id":"moiban","name":"Mời Bạn","group":"sukien","tab":"player-stats","cards":["st-invite"],"desc":"Xem ai mời được những ai","keys":"mời bạn giới thiệu mã mời","icon":{"img":"/public/res/ui/xt_13.png","bg":"linear-gradient(160deg,#ee9bb4,#b75578)","scale":0.81}},{"id":"loi","name":"Nhật Ký Lỗi","group":"ngay","tab":"error-log","cards":null,"desc":"Lỗi người chơi gặp trên web, exe, điện thoại","keys":"bug lỗi sự cố mất quà","badge":"#errlog-nav-badge","icon":{"svg":"alert","bg":"linear-gradient(160deg,#e07a6e,#a53c3c)","scale":0.56}},{"id":"sukien","name":"Sự Kiện","group":"sukien","tab":"events","cards":null,"desc":"Mở, tắt, hẹn giờ sự kiện trong game","keys":"event giờ vàng km tướng x2 đua top lễ","icon":{"img":"/public/res/ui/dj_10029.png","bg":"linear-gradient(160deg,#a98ad6,#65479a)","scale":0.96}},{"id":"quasukien","name":"Quà Sự Kiện","group":"sukien","tab":"eventrewards","cards":["er-main"],"desc":"Sửa quà của từng sự kiện","keys":"phần thưởng bảng quà mốc nạp","icon":{"img":"/public/res/ui/dj_20059.png","bg":"linear-gradient(160deg,#4a5a8c,#27335a)","scale":0.9}},{"id":"quaduatop","name":"Quà Đua Top","group":"sukien","tab":"eventrewards","cards":["er-duatop"],"desc":"Quà top cấp, top lực chiến, top nạp","keys":"đua top hạng","icon":{"img":"/public/res/ui/ach_ic_7.png","bg":"linear-gradient(160deg,#f3cf74,#c08a2e)","scale":0.92}},{"id":"thongbao","name":"Thông Báo","group":"sukien","tab":"notices","cards":["nt-list"],"desc":"Tin trong mục Sự Kiện > Thông Báo của game","keys":"tin tức bản tin","icon":{"img":"/public/res/ui/gh_44.png","bg":"linear-gradient(160deg,#5cc0b8,#267a78)","scale":0.8}},{"id":"phatqua","name":"Phát Quà","group":"sukien","tab":"rewards","cards":["rw-gift"],"desc":"Gửi quà cho một người hoặc cả máy chủ","keys":"tặng bù quà vật phẩm","icon":{"img":"/public/res/ui/dj_20080.png","bg":"linear-gradient(160deg,#ee9bb4,#b75578)","scale":1.01}},{"id":"guithu","name":"Gửi Thư","group":"sukien","tab":"rewards","cards":["rw-mail"],"desc":"Gửi thư chữ vào hộp thư người chơi","keys":"mail email thư","icon":{"svg":"mail","bg":"linear-gradient(160deg,#5b9bd5,#2f5f96)","scale":0.56}},{"id":"dotqua","name":"Đợt Quà Đang Chạy","group":"sukien","tab":"rewards","cards":["rw-campaign"],"desc":"Các đợt quà toàn máy chủ đã tạo","keys":"chiến dịch thu hồi đợt quà","icon":{"img":"/public/res/ui/dj_20054.png","bg":"linear-gradient(160deg,#6cbf8a,#2f7d55)","scale":0.78}},{"id":"dinhgia","name":"Định Giá Quà","group":"sukien","tab":"rewards","cards":["rw-value"],"desc":"Tính một món quà đáng bao nhiêu KC","keys":"giá trị quy đổi","icon":{"img":"/public/res/ui/pay_kc_1.png","bg":"linear-gradient(160deg,#a98ad6,#65479a)","scale":0.94}},{"id":"giftcode","name":"Tạo Giftcode","group":"sukien","tab":"giftcodes","cards":["gc-new"],"desc":"Tạo mã đổi quà mới","keys":"code mã quà","icon":{"img":"/public/res/ui/dj_20002.png","bg":"linear-gradient(160deg,#5cc0b8,#267a78)","scale":1.03}},{"id":"dsgiftcode","name":"Danh Sách Giftcode","group":"sukien","tab":"giftcodes","cards":["gc-list"],"desc":"Xem, tắt, xoá mã đã tạo","keys":"code mã quà danh sách","icon":{"svg":"ticket","bg":"linear-gradient(160deg,#a9bd6a,#66792f)","scale":0.56}},{"id":"tinhnang","name":"Bật/Tắt Tính Năng","group":"sukien","tab":"modules","cards":null,"desc":"Hiện hoặc ẩn từng nút trong game","keys":"module nút sảnh gộp","icon":{"svg":"sliders","bg":"linear-gradient(160deg,#6cbf8a,#2f7d55)","scale":0.56}},{"id":"nguoichoi","name":"Người Chơi","group":"nguoi","tab":"players","cards":null,"desc":"Tìm người chơi, sửa mật khẩu, VIP, khoá, xoá","keys":"tài khoản mật khẩu vip khoá ban đổi tên","icon":{"img":"/public/res/ui/xt_13.png","bg":"linear-gradient(160deg,#8fd0e8,#4a93b8)","scale":0.81}},{"id":"lichsuacc","name":"Lịch Sử Acc","group":"nguoi","tab":"acc-history","cards":null,"desc":"Một tài khoản đã làm gì, nhận gì, tiêu gì","keys":"tra cứu nhật ký người chơi mất đồ","icon":{"img":"/public/res/ui/ev_sy_81.png","bg":"linear-gradient(160deg,#b9936c,#765234)","scale":0.78}},{"id":"hoantainguyen","name":"Hoàn Tài Nguyên","group":"nguoi","tab":"audit-backup","cards":["au-refund"],"desc":"Tra lần tái sinh, hoàn trả của người chơi","keys":"phân giải tái sinh hoàn trả sổ cái","icon":{"img":"/public/res/ui/xt_2.png","bg":"linear-gradient(160deg,#fbf0d5,#dcc394)","scale":0.83}},{"id":"conghoi","name":"Công Hội","group":"nguoi","tab":"guilds-rank","cards":["gd-list"],"desc":"Danh sách công hội, thành viên, chủ hội","keys":"bang hội guild","icon":{"img":"/public/res/ui/gh_103.png","bg":"linear-gradient(160deg,#fbf0d5,#dcc394)","scale":0.79}},{"id":"xephang","name":"Bảng Xếp Hạng","group":"nguoi","tab":"guilds-rank","cards":["gd-rank"],"desc":"Xem hạng và phát thưởng theo hạng","keys":"top rank lực chiến cấp","icon":{"img":"/public/res/ui/vipb_1.png","bg":"linear-gradient(160deg,#5b9bd5,#2f5f96)","scale":0.78}},{"id":"camchat","name":"Đang Bị Cấm Chat","group":"nguoi","tab":"notices","cards":["nt-muted"],"desc":"Ai đang bị cấm chat, bỏ cấm","keys":"mute","icon":{"svg":"mute","bg":"linear-gradient(160deg,#f0a35c,#bb5f2b)","scale":0.56}},{"id":"tucam","name":"Từ Cấm Trong Chat","group":"nguoi","tab":"notices","cards":["nt-words"],"desc":"Danh sách từ bị che hoặc chặn","keys":"lọc chat từ khoá","icon":{"svg":"ban","bg":"linear-gradient(160deg,#8d9bb0,#505d73)","scale":0.56}},{"id":"donnap","name":"Đơn Nạp","group":"tien","tab":"charges","cards":["ch-head","ch-orders"],"desc":"Mọi đơn nạp, duyệt tay, hoàn đơn","keys":"chuyển khoản đơn hàng duyệt","badge":"#chg-pending-pill","icon":{"svg":"clipboard","bg":"linear-gradient(160deg,#5cc0b8,#267a78)","scale":0.56}},{"id":"napbu","name":"Nạp Bù","group":"tien","tab":"charges","cards":["ch-manual"],"desc":"Cấp KC, VIP, thẻ tháng bằng tay","keys":"bù kim cương vip thẻ tháng svip","icon":{"img":"/public/res/ui/pay_kc_4.png","bg":"linear-gradient(160deg,#4a5a8c,#27335a)","scale":0.93}},{"id":"doanhthu","name":"Doanh Thu","group":"tien","tab":"charges","cards":["ch-revenue"],"desc":"Tiền nạp theo ngày, tuần, tháng và gói nào bán được","keys":"tiền biểu đồ","icon":{"img":"/public/res/ui/xshd_110.png","bg":"linear-gradient(160deg,#8fd0e8,#4a93b8)","scale":0.78}},{"id":"daigia","name":"Ai Mua Gì","group":"tien","tab":"charges","cards":["ch-top"],"desc":"Từng người nạp bao nhiêu, mua gói gì","keys":"đại gia","icon":{"img":"/public/res/ui/dj_10028.png","bg":"linear-gradient(160deg,#e07a6e,#a53c3c)","scale":1.06}},{"id":"vietqr","name":"Cài Đặt VietQR","group":"tien","tab":"charges","cards":["ch-config"],"desc":"Tài khoản ngân hàng, giá gói nạp","keys":"ngân hàng sepay payos giá gói","icon":{"svg":"grid","bg":"linear-gradient(160deg,#6cbf8a,#2f7d55)","scale":0.56}},{"id":"maychu","name":"Máy Chủ","group":"may","tab":"servers","cards":["sv-list"],"desc":"Tên, trạng thái, bảo trì từng máy chủ","keys":"server bảo trì","icon":{"svg":"server","bg":"linear-gradient(160deg,#4a5a8c,#27335a)","scale":0.56}},{"id":"taimay","name":"Theo Dõi Máy","group":"may","tab":"servers","cards":["sv-metrics"],"desc":"Máy chủ đang khoẻ không, dùng bao nhiêu dữ liệu","keys":"turso cpu ram dung lượng","icon":{"svg":"activity","bg":"linear-gradient(160deg,#5cc0b8,#267a78)","scale":0.56}},{"id":"cauhinh","name":"Cấu Hình Chung","group":"may","tab":"system","cards":["sys-main"],"desc":"Bảo trì, tỉ lệ, các công tắc chung","keys":"cài đặt bảo trì","icon":{"img":"/public/res/ui/xt_1.png","bg":"linear-gradient(160deg,#8d9bb0,#505d73)","scale":0.81}},{"id":"nhatky","name":"Nhật Ký Quản Trị","group":"may","tab":"audit-backup","cards":["au-log"],"desc":"Ai đã làm gì trong trang này","keys":"audit log","icon":{"img":"/public/res/ui/dj_50055.png","bg":"linear-gradient(160deg,#b9936c,#765234)","scale":0.95}},{"id":"saoluu","name":"Sao Lưu","group":"may","tab":"audit-backup","cards":["au-backup"],"desc":"Tải về và khôi phục cấu hình","keys":"backup json","icon":{"svg":"save","bg":"linear-gradient(160deg,#5b9bd5,#2f5f96)","scale":0.56}},{"id":"phutro","name":"Tài Khoản Phụ","group":"may","tab":"system","cards":["sys-staff"],"desc":"Cho người khác vào quản trị một phần","keys":"nhân viên phân quyền staff","icon":{"img":"/public/res/ui/ach_ic_15.png","bg":"linear-gradient(160deg,#a9bd6a,#66792f)","scale":0.93}},{"id":"otp","name":"Email OTP","group":"may","tab":"system","cards":["sys-email"],"desc":"Gửi mã đăng ký, quên mật khẩu","keys":"email smtp mã xác nhận","adv":true,"icon":{"svg":"lock","bg":"linear-gradient(160deg,#a98ad6,#65479a)","scale":0.56}},{"id":"accqa","name":"Acc Kiểm Thử","group":"may","tab":"audit-backup","cards":["au-qa"],"desc":"Tài khoản ẩn để thử trên máy chủ thật","keys":"qa test","adv":true,"icon":{"img":"/public/res/ui/ach_ic_17.png","bg":"linear-gradient(160deg,#8d9bb0,#505d73)","scale":0.83}},{"id":"ghiturso","name":"Tối Ưu Ghi Dữ Liệu","group":"may","tab":"servers","cards":["sv-flush"],"desc":"Nhịp ghi dữ liệu lên Turso","keys":"flush snapshot","adv":true,"icon":{"svg":"zap","bg":"linear-gradient(160deg,#f3cf74,#c08a2e)","scale":0.56}},{"id":"database","name":"Soi Database","group":"may","tab":"db-inspector","cards":null,"desc":"Tra dữ liệu gốc của một người chơi","keys":"sql bảng view","adv":true,"icon":{"svg":"database","bg":"linear-gradient(160deg,#4b5563,#252b36)","scale":0.56}},{"id":"chuyenmay","name":"Chuyển Dữ Liệu","group":"may","tab":"servers","cards":["sv-move"],"desc":"Dời dữ liệu sang kho mới","keys":"migrate","adv":true,"danger":true,"icon":{"svg":"arrow-lr","bg":"linear-gradient(160deg,#9c2b2b,#541010)","scale":0.56}},{"id":"gopmay","name":"Gộp Máy Chủ","group":"may","tab":"servers","cards":["sv-merge"],"desc":"Gộp hai máy chủ làm một, không hoàn tác được","keys":"merge","adv":true,"danger":true,"icon":{"svg":"shuffle","bg":"linear-gradient(160deg,#9c2b2b,#541010)","scale":0.56}},{"id":"reset","name":"Reset Máy Chủ","group":"may","tab":"system","cards":["sys-reset"],"desc":"Xoá sạch dữ liệu máy chủ, không hoàn tác được","keys":"xoá sạch","adv":true,"danger":true,"icon":{"svg":"trash","bg":"linear-gradient(160deg,#9c2b2b,#541010)","scale":0.56}}]};
   /* Màn chính dạng biểu tượng: vẽ ô, tìm kiếm, mở ô, thanh trên, thanh dưới điện thoại */
   (() => {
     const $ = (id) => document.getElementById(id);

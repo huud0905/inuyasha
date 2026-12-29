@@ -6121,6 +6121,7 @@ function normalizeChargeOrderRow(o) {
     IsFirstDouble: Boolean(o?.IsFirstDouble),
     VipBefore: mp.safeInt(o?.VipBefore, 0),
     VipAfter: mp.safeInt(o?.VipAfter, 0),
+    ...(o?.IsBattlePass ? { IsBattlePass: true } : {}),
     Status: status, // 0 = pending, 1 = confirmed, -1 = rejected
     Reconciled: Boolean(o?.Reconciled),
     ReconciledAt: mp.safeInt(o?.ReconciledAt, 0),
@@ -6138,20 +6139,8 @@ function getManualPackPrice(cfg, chargePoint) {
   return prod ? vietqr.resolveProductSpec(cfg, { productId: prod.ProductId }).PriceVnd : 0;
 }
 
-export function getChargeOrdersAdmin(conn, opts = {}) {
-  const empty = {
-    orders: [],
-    summary: {
-      totalOrders: 0,
-      pendingCount: 0,
-      confirmedCount: 0,
-      verifiedCount: 0,
-      rejectedCount: 0,
-      totalChargePoint: 0,
-      totalDiamondGranted: 0,
-    },
-  };
-  if (!conn) return empty;
+function collectChargeOrders(conn) {
+  if (!conn) return { allOrders: [], deletedIds: new Set() };
 
   const ledger = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "admin_charge_orders", () => ({ orders: [] }));
   const deletedIds = new Set(Array.isArray(ledger?.deletedOrderIds) ? ledger.deletedOrderIds : []);
@@ -6218,6 +6207,132 @@ export function getChargeOrdersAdmin(conn, opts = {}) {
   const allOrders = Array.from(byId.values()).sort(
     (a, b) => (b.ConfirmedAt || b.CreatedAt) - (a.ConfirmedAt || a.CreatedAt)
   );
+  return { allOrders, deletedIds };
+}
+
+export function getChargeSalesAdmin(conn) {
+  if (!conn) return { sales: [], archived: [] };
+  const { allOrders, deletedIds } = collectChargeOrders(conn);
+  const nameCache = new Map();
+  const getPName = (pid, fallback) => {
+    if (!pid) return fallback || "";
+    if (nameCache.has(pid)) return nameCache.get(pid);
+    let resolved = "";
+    try {
+      const pRow = mp.getPlayerRow(conn, pid);
+      if (pRow?.player_name) resolved = String(pRow.player_name);
+    } catch {
+      // ignore
+    }
+    if (!resolved) resolved = String(fallback || pid);
+    nameCache.set(pid, resolved);
+    return resolved;
+  };
+
+  const resolveProductLabel = (o) => {
+    if (o.IsBattlePass) return "Chiến Lệnh";
+    if (o.IsMonthCard) {
+      return o.ProductLabel ? String(o.ProductLabel) : `Thẻ Tháng #${mp.safeInt(o.CardId, 0)}`;
+    }
+    const cp = mp.safeInt(o.ChargePoint, 0);
+    const baseMatch = vietqr.CHARGE_PRODUCTS_BASE.find((p) => p.ChargePoint === cp);
+    if (baseMatch?.Label) return baseMatch.Label;
+    if (o.ProductLabel) return String(o.ProductLabel);
+    return `Gói ${cp} điểm nạp`;
+  };
+
+  const resolveVia = (o) => {
+    if (o.ManualGrant || String(o.OrderId || "").startsWith("ADM-")) return "Nạp bù";
+    const prov = String(o.Provider || "").toLowerCase();
+    if (prov.includes("sepay")) return "SePay";
+    if (prov.includes("payos")) return "PayOS";
+    return "Chuyển khoản";
+  };
+
+  const sales = [];
+  const knownOrderIds = new Set();
+  for (const o of allOrders) {
+    const oid = String(o.OrderId || "");
+    if (oid) knownOrderIds.add(oid);
+    if (o.Status !== 1) continue;
+    const rawVnd = o.OrderId.startsWith("ADM-") ? o.PaidVnd : (o.PaidVnd || o.AmountVnd || 0);
+    const vnd = Math.max(0, mp.safeInt(rawVnd, 0));
+    const t = mp.safeInt(o.ConfirmedAt || o.CreatedAt, 0);
+    const pid = String(o.PlayerId || "");
+    const name = getPName(pid, o.PlayerName);
+    const sid = mp.safeInt(o.ServerId, 1);
+    const product = resolveProductLabel(o);
+    const kc = mp.safeInt(o.TotalDiamond, 0);
+    const via = resolveVia(o);
+    sales.push({ id: oid, t, vnd, pid, name, sid, product, kc, via });
+  }
+
+  const archived = [];
+  try {
+    const rows = conn
+      .execute("SELECT player_id, data_json FROM player_feature_state WHERE feature = 'player_charge_events'")
+      .fetchall();
+    for (const r of rows) {
+      const pid = String(r.player_id || "");
+      if (!pid || mp.isBotPlayerId(pid)) continue;
+      let st = null;
+      try {
+        st = JSON.parse(r.data_json || "{}");
+      } catch {
+        continue;
+      }
+      const archMap = st?.ArchivedFirstChargePaidVnd;
+      if (!archMap || typeof archMap !== "object") continue;
+      let sumVnd = 0;
+      let count = 0;
+      for (const [oid, paid] of Object.entries(archMap)) {
+        const idStr = String(oid || "");
+        if (!idStr || deletedIds.has(idStr) || knownOrderIds.has(idStr)) continue;
+        const v = Math.max(0, mp.safeInt(paid, 0));
+        if (v > 0) {
+          sumVnd += v;
+          count += 1;
+        }
+      }
+      if (count > 0 && sumVnd > 0) {
+        let sid = 1;
+        try {
+          sid = mp.safeInt(mp.getPlayerServerId(conn, pid), 1);
+        } catch {
+          sid = 1;
+        }
+        archived.push({
+          pid,
+          name: getPName(pid, pid),
+          sid,
+          vnd: sumVnd,
+          count,
+        });
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  return { sales, archived };
+}
+
+export function getChargeOrdersAdmin(conn, opts = {}) {
+  const empty = {
+    orders: [],
+    summary: {
+      totalOrders: 0,
+      pendingCount: 0,
+      confirmedCount: 0,
+      verifiedCount: 0,
+      rejectedCount: 0,
+      totalChargePoint: 0,
+      totalDiamondGranted: 0,
+    },
+  };
+  if (!conn) return empty;
+
+  const { allOrders } = collectChargeOrders(conn);
 
   const summary = {
     totalOrders: allOrders.length,
