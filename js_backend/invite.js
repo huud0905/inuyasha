@@ -430,7 +430,7 @@ export function judgeAll(conn, selfId, nowSec) {
         continue;
       } else if (sameOwner(c, h)) {
         next = 3;
-      } else if (share(c.g, h.g)) {
+      } else if (serverOf(c.p) === serverOf(c.h) && share(c.g, h.g)) {
         next = 4;
       } else if (cur === 1) {
         next = 1;
@@ -441,7 +441,7 @@ export function judgeAll(conn, selfId, nowSec) {
           if (before.length >= MAX_FRIENDS) next = 5;
         }
       } else if (
-        accepted.some((o) => o.p !== c.p && (sameOwner(c, o) || share(o.g, c.g)))
+        accepted.some((o) => o.p !== c.p && (sameOwner(c, o) || (serverOf(o.p) === serverOf(c.p) && share(o.g, c.g))))
       ) {
         next = 7;
       } else {
@@ -618,7 +618,7 @@ export async function checkHere(src, conn, ask, home) {
       // người nhập trước chưa có dấu vết thì để bên hỏi chờ lượt sau, tránh nhập ba mã cùng lúc
       throw new Error("chưa nạp xong dấu vết");
     }
-    if (Array.isArray(e.G) && e.G.some((v) => g.includes(v))) return 7;
+    if (home && Array.isArray(e.G) && e.G.some((v) => g.includes(v))) return 7;
   }
 
   for (const r of own) {
@@ -626,7 +626,7 @@ export async function checkHere(src, conn, ask, home) {
     if (r.played && r.t <= t - NEW_HOURS * 3600) return 8;
   }
 
-  if (d.length > 0) {
+  if (home && d.length > 0) {
     const placeholders = d.map(() => "?").join(",");
     const rows = await accessLog.readRows(
       src,
@@ -940,7 +940,7 @@ export function dropPlayerInvite(conn, playerId) {
 }
 
 // Không tìm thấy người mời, người mời đủ bạn, quá nhiều bạn chung mạng, nhập mã của nhau: chưa được tính cho ai nên trong 24 giờ đầu được nhập mã khác
-const RETRY = new Set([2, 5, 6, CROSS]);
+const RETRY = new Set([2, 4, 5, 6, 7, CROSS]);
 
 // Từ chối mã của máy chủ không có thật hoặc thiếu apiUrl; S1 luôn tồn tại vì server.js có địa chỉ dự phòng
 function serverKnown(conn, id, selfId) {
