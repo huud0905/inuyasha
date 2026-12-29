@@ -142,6 +142,15 @@
       const addCluster = (apiUrl, id, name) => {
         const clean = normApi(apiUrl);
         if (!clean || !isTrustedApiOrigin(clean)) return;
+        // Một máy chủ có thể có nhiều địa chỉ (S1: Render và VPS): cùng số máy chủ thì chỉ giữ địa chỉ đầu, lấy thêm tên
+        const sid = Number(id) || 0;
+        if (sid && !map.has(clean)) {
+          for (const known of map.values()) {
+            if (!known.serverIds.has(sid)) continue;
+            if (name && !known.name) known.name = name;
+            return;
+          }
+        }
         if (!map.has(clean)) {
           map.set(clean, { apiUrl: clean, serverIds: new Set(), name: name || "" });
         }
