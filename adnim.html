@@ -5467,7 +5467,7 @@ input[type="date"], input[type="datetime-local"] {
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.374</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.375</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -7642,6 +7642,61 @@ input[type="date"], input[type="datetime-local"] {
                 </div>
                 <div id="ps-status" class="stat-sub" style="margin-bottom:12px;"></div>
                 <div id="ps-body"></div>
+            </div>
+            <div data-card="st-invite" class="card">
+                <div class="card-header">
+                    <h2>Mời Bạn</h2>
+                </div>
+                <div class="ux-hint"><span>Xem danh sách người chơi mời bạn, trạng thái tính thưởng và tiến độ nhận thưởng. Lần nhập mã bị từ chối ngay (không còn là người mới, mã sai) không được lưu nên không có ở đây.</span></div>
+                <div class="row-flex" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center;">
+                    <button class="btn btn-primary btn-sm" id="st-invite-refresh">Tải lại</button>
+                    <input type="text" id="st-invite-q" placeholder="Tìm theo tên..." style="flex:1;min-width:180px;">
+                    <select id="st-invite-filter" style="width:auto;min-width:130px;">
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="valid">Được tính</option>
+                        <option value="pending">Đang chờ</option>
+                        <option value="rejected">Bị loại</option>
+                    </select>
+                </div>
+                <div id="st-invite-status" style="margin-bottom:8px;font-size:13px;color:var(--muted);"></div>
+                <div id="st-invite-summary" style="margin-bottom:12px;font-size:13px;font-weight:600;"></div>
+
+                <h3 style="font-size:15px;margin:10px 0 6px 0;">Người mời</h3>
+                <div class="table-wrap" style="margin-bottom:16px;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Tên</th>
+                                <th>Máy chủ</th>
+                                <th>Bạn được tính / tối đa</th>
+                                <th>Đang chờ</th>
+                                <th>Bị loại</th>
+                                <th>Tổng bạn mới đã nạp</th>
+                            </tr>
+                        </thead>
+                        <tbody id="st-invite-hosts-body"></tbody>
+                    </table>
+                </div>
+
+                <h3 style="font-size:15px;margin:10px 0 6px 0;">Chi tiết</h3>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Người mời</th>
+                                <th>Bạn được mời</th>
+                                <th>Cấp</th>
+                                <th>Số ngày chơi</th>
+                                <th>Đã nạp (đ)</th>
+                                <th>Trạng thái</th>
+                                <th>Nhập mã lúc</th>
+                                <th>Người mời đã nhận mốc</th>
+                                <th>Bạn mới đã nhận mốc</th>
+                            </tr>
+                        </thead>
+                        <tbody id="st-invite-details-body"></tbody>
+                    </table>
+                </div>
             </div>
             <div data-card="st-fav" class="card">
                 <div class="card-header">
@@ -11886,6 +11941,275 @@ input[type="date"], input[type="datetime-local"] {
       }
 
       // Tải dữ liệu top yêu thích từ các cụm server
+      let INVITE_ADMIN_DATA = { rows: [], claims: {}, hostMax: {}, unresp: [] };
+      let INVITE_ADMIN_SELECTED_HOST = null;
+      let INVITE_ADMIN_BOUND = false;
+
+      function formatInviteTime(t) {
+          if (!t) return "-";
+          try {
+              const d = new Date(typeof t === "number" && t < 1e11 ? t * 1000 : t);
+              if (isNaN(d.getTime())) return esc(t);
+              return d.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+          } catch (e) {
+              return esc(t);
+          }
+      }
+
+      function formatInviteClaim(claimObj, gotLv, gotPay) {
+          const parts = [];
+          const lvs = claimObj?.lv || (Array.isArray(gotLv) ? gotLv : (gotLv ? [gotLv] : []));
+          const pays = claimObj?.pay || (Array.isArray(gotPay) ? gotPay : (gotPay ? [gotPay] : []));
+          if (lvs && lvs.length) parts.push("Mốc cấp số " + lvs.join(", "));
+          if (pays && pays.length) parts.push("Mốc nạp số " + pays.join(", "));
+          return parts.length ? parts.join(" | ") : "Chưa nhận";
+      }
+
+      function getInviteStateInfo(state, reason) {
+          if (state === 1) return { key: "valid", label: "Được tính" };
+          if (state === 0 || state === 2) return { key: "pending", label: "Đang chờ" };
+          const rText = reason ? " (" + esc(reason) + ")" : "";
+          return { key: "rejected", label: "Bị loại" + rText };
+      }
+
+      function bindInviteAdminEvents() {
+          if (INVITE_ADMIN_BOUND) return;
+          INVITE_ADMIN_BOUND = true;
+          const btnRef = document.getElementById("st-invite-refresh");
+          const qEl = document.getElementById("st-invite-q");
+          const filterEl = document.getElementById("st-invite-filter");
+          if (btnRef) btnRef.addEventListener("click", () => loadInviteAdmin());
+          if (qEl) qEl.addEventListener("input", () => renderInviteAdmin());
+          if (filterEl) filterEl.addEventListener("change", () => renderInviteAdmin());
+          document.getElementById("st-invite-hosts-body")?.addEventListener("click", (ev) => {
+              const tr = ev.target.closest("tr[data-invite-host]");
+              if (tr) toggleInviteHostFilter(tr.dataset.inviteHost);
+          });
+      }
+
+      function renderInviteAdmin() {
+          bindInviteAdminEvents();
+          const qEl = document.getElementById("st-invite-q");
+          const filterEl = document.getElementById("st-invite-filter");
+          const summaryEl = document.getElementById("st-invite-summary");
+          const statusEl = document.getElementById("st-invite-status");
+          const hostsBody = document.getElementById("st-invite-hosts-body");
+          const detailsBody = document.getElementById("st-invite-details-body");
+
+          const q = (qEl ? qEl.value : "").trim().toLowerCase();
+          const filterVal = filterEl ? filterEl.value : "";
+
+          if (statusEl) {
+              if (INVITE_ADMIN_DATA.unresp && INVITE_ADMIN_DATA.unresp.length) {
+                  statusEl.textContent = "Máy chủ không phản hồi: " + INVITE_ADMIN_DATA.unresp.join(", ");
+              } else {
+                  statusEl.textContent = "";
+              }
+          }
+
+          let rows = INVITE_ADMIN_DATA.rows || [];
+
+          // Lọc theo từ khóa tìm kiếm
+          if (q) {
+              rows = rows.filter(r =>
+                  String(r.name || "").toLowerCase().includes(q) ||
+                  String(r.hostName || "").toLowerCase().includes(q) ||
+                  String(r.guest || "").toLowerCase().includes(q) ||
+                  String(r.host || "").toLowerCase().includes(q)
+              );
+          }
+
+          // Lọc theo trạng thái
+          if (filterVal) {
+              rows = rows.filter(r => {
+                  const info = getInviteStateInfo(r.state, r.reason);
+                  return info.key === filterVal;
+              });
+          }
+
+          // Tổng số liệu
+          let validCount = 0, pendingCount = 0, rejectedCount = 0;
+          const hostsMap = {};
+
+          INVITE_ADMIN_DATA.rows.forEach(r => {
+              const hKey = r.host || "unknown";
+              if (!hostsMap[hKey]) {
+                  hostsMap[hKey] = {
+                      host: hKey,
+                      name: r.hostName || r.host || hKey,
+                      server: r.hostServer ? "S" + r.hostServer : "-",
+                      valid: 0,
+                      pending: 0,
+                      rejected: 0,
+                      paidTotal: 0,
+                      max: INVITE_ADMIN_DATA.hostMax[hKey] || 30
+                  };
+              }
+              const h = hostsMap[hKey];
+              if (r.state === 1) { h.valid++; }
+              else if (r.state === 0 || r.state === 2) { h.pending++; }
+              else if (r.state >= 3) { h.rejected++; }
+              h.paidTotal += (Number(r.paid) || 0);
+          });
+
+          rows.forEach(r => {
+              if (r.state === 1) validCount++;
+              else if (r.state === 0 || r.state === 2) pendingCount++;
+              else if (r.state >= 3) rejectedCount++;
+          });
+
+          const totalHosts = Object.keys(hostsMap).length;
+          if (summaryEl) {
+              summaryEl.textContent = `Tổng: ${rows.length} lời mời | Được tính: ${validCount} | Đang chờ: ${pendingCount} | Bị loại: ${rejectedCount} | Số người mời: ${totalHosts}`;
+          }
+
+          // Vẽ bảng Người mời
+          if (hostsBody) {
+              const hostList = Object.values(hostsMap);
+              if (!hostList.length) {
+                  hostsBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);">Không có dữ liệu người mời</td></tr>';
+              } else {
+                  let hHtml = "";
+                  hostList.forEach(h => {
+                      const isSelected = INVITE_ADMIN_SELECTED_HOST === h.host;
+                      const bgStyle = isSelected ? ' style="background:rgba(0,120,215,0.18);cursor:pointer;"' : ' style="cursor:pointer;"';
+                      hHtml += `<tr ${bgStyle} data-invite-host="${esc(h.host)}">`;
+                      hHtml += `<td><strong>${esc(h.name)}</strong></td>`;
+                      hHtml += `<td>${esc(h.server)}</td>`;
+                      hHtml += `<td>${h.valid} / ${h.max}</td>`;
+                      hHtml += `<td>${h.pending}</td>`;
+                      hHtml += `<td>${h.rejected}</td>`;
+                      hHtml += `<td>${h.paidTotal.toLocaleString("vi-VN")}</td>`;
+                      hHtml += `</tr>`;
+                  });
+                  hostsBody.innerHTML = hHtml;
+              }
+          }
+
+          // Bảng chi tiết
+          let detailRows = rows;
+          if (INVITE_ADMIN_SELECTED_HOST) {
+              detailRows = detailRows.filter(r => r.host === INVITE_ADMIN_SELECTED_HOST);
+          }
+
+          if (detailsBody) {
+              if (!detailRows.length) {
+                  detailsBody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);">Không có dữ liệu chi tiết</td></tr>';
+              } else {
+                  let dHtml = "";
+                  detailRows.forEach(r => {
+                      const hostServerStr = r.hostServer ? "S" + r.hostServer : "-";
+                      const guestServerStr = r.guestServer ? "S" + r.guestServer : "-";
+                      const stateInfo = getInviteStateInfo(r.state, r.reason);
+                      const hostClaimText = formatInviteClaim(INVITE_ADMIN_DATA.claims[r.guest]);
+                      const guestClaimText = formatInviteClaim(null, r.guestGot, r.guestPayGot);
+
+                      dHtml += "<tr>";
+                      dHtml += `<td>${esc(r.hostName || r.host)} (${esc(hostServerStr)})</td>`;
+                      dHtml += `<td>${esc(r.name || r.guest)} (${esc(guestServerStr)})</td>`;
+                      dHtml += `<td>${Number(r.lv) || 1}</td>`;
+                      dHtml += `<td>${Number(r.days) || 0}</td>`;
+                      dHtml += `<td>${(Number(r.paid) || 0).toLocaleString("vi-VN")}</td>`;
+                      dHtml += `<td>${esc(stateInfo.label)}</td>`;
+                      dHtml += `<td>${formatInviteTime(r.time)}</td>`;
+                      dHtml += `<td>${esc(hostClaimText)}</td>`;
+                      dHtml += `<td>${esc(guestClaimText)}</td>`;
+                      dHtml += "</tr>";
+                  });
+                  detailsBody.innerHTML = dHtml;
+              }
+          }
+      }
+
+      function toggleInviteHostFilter(hostId) {
+          if (INVITE_ADMIN_SELECTED_HOST === hostId) {
+              INVITE_ADMIN_SELECTED_HOST = null;
+          } else {
+              INVITE_ADMIN_SELECTED_HOST = hostId;
+          }
+          renderInviteAdmin();
+      }
+
+      async function loadInviteAdmin() {
+          const clusters = getKnownClusters();
+          const statusEl = document.getElementById("st-invite-status");
+          if (!clusters || !clusters.length) {
+              if (statusEl) statusEl.textContent = "Chưa kết nối máy chủ nào.";
+              return;
+          }
+
+          if (statusEl) statusEl.textContent = "Đang tải dữ liệu mời bạn...";
+
+          const promises = clusters.map(cl =>
+              apiAt(cl.url, "invites", { method: "GET" }).then(res => ({ cl, res }))
+          );
+
+          const results = await Promise.allSettled(promises);
+          const rowsMap = new Map();
+          const mergedClaims = {};
+          const hostMaxMap = {};
+          const unresp = [];
+
+          results.forEach((item, idx) => {
+              const cl = clusters[idx];
+              if (item.status === "fulfilled" && item.value && item.value.res && item.value.res.ok) {
+                  const res = item.value.res;
+                  const sId = res.serverId || cl.id || String(idx + 1);
+                  const maxVal = Number(res.max) || 30;
+
+                  if (Array.isArray(res.rows)) {
+                      res.rows.forEach(r => {
+                          if (!r.guest) return;
+                          if (!rowsMap.has(r.guest)) {
+                              rowsMap.set(r.guest, {
+                                  ...r,
+                                  guestServer: sId
+                              });
+                          }
+                          if (r.host) {
+                              hostMaxMap[r.host] = maxVal;
+                          }
+                      });
+                  }
+
+                  if (res.claims && typeof res.claims === "object") {
+                      Object.keys(res.claims).forEach(uId => {
+                          if (!mergedClaims[uId]) {
+                              mergedClaims[uId] = { lv: [], pay: [] };
+                          }
+                          const c = res.claims[uId];
+                          if (c && Array.isArray(c.lv)) {
+                              c.lv.forEach(v => {
+                                  if (!mergedClaims[uId].lv.includes(v)) mergedClaims[uId].lv.push(v);
+                              });
+                          }
+                          if (c && Array.isArray(c.pay)) {
+                              c.pay.forEach(v => {
+                                  if (!mergedClaims[uId].pay.includes(v)) mergedClaims[uId].pay.push(v);
+                              });
+                          }
+                      });
+                  }
+              } else {
+                  unresp.push(cl.label || cl.url);
+              }
+          });
+
+          // Lời mời bị loại có thể thiếu tên người mời: lấy từ lời mời khác của cùng người
+          const hostNames = {};
+          rowsMap.forEach(r => { if (r.hostName) hostNames[r.host] = r.hostName; });
+          rowsMap.forEach(r => { if (!r.hostName) r.hostName = hostNames[r.host] || ("Nhân vật " + String(r.host).slice(3).replace(/^0+/, "")); });
+
+          INVITE_ADMIN_DATA = {
+              rows: Array.from(rowsMap.values()),
+              claims: mergedClaims,
+              hostMax: hostMaxMap,
+              unresp
+          };
+
+          renderInviteAdmin();
+      }
+
       async function loadFavoriteTop() {
           const noteEl = $("ps-fav-note");
           const bodyEl = $("ps-fav-body");
@@ -11917,6 +12241,7 @@ input[type="date"], input[type="datetime-local"] {
 
       async function loadPlayerStats(fresh = false) {
           loadFavoriteTop();
+          loadInviteAdmin();
           const clusters = getKnownClusters();
           if (!clusters || !clusters.length) {
         PS_DATA = [];
@@ -24825,7 +25150,7 @@ input[type="date"], input[type="datetime-local"] {
 <script>
 (() => {
 "use strict";
-  const ADNIM_APPS = {"groups":[{"id":"ngay","name":"Hằng ngày"},{"id":"sukien","name":"Sự kiện & Quà"},{"id":"nguoi","name":"Người chơi"},{"id":"tien","name":"Nạp & Doanh thu"},{"id":"may","name":"Máy chủ & Hệ thống"}],"apps":[{"id":"tongquan","name":"Tổng Quan","group":"ngay","tab":"overview","cards":["ov-stats","ov-top"],"desc":"Số người chơi, sự kiện, top lực chiến hôm nay","keys":"thống kê top online","icon":{"img":"/public/res/ui/gh_50.png","bg":"linear-gradient(160deg,#8fd0e8,#4a93b8)","scale":0.78}},{"id":"chat","name":"Chat Thế Giới","group":"ngay","tab":"overview","cards":["ov-chat"],"desc":"Xem và trả lời chat, cấm chat ngay trên tin","keys":"tin nhắn chat cấm","icon":{"img":"/public/res/ui/xt_14.png","bg":"linear-gradient(160deg,#fbf0d5,#dcc394)","scale":0.79}},{"id":"loa","name":"Phát Loa","group":"ngay","tab":"overview","cards":["ov-loa"],"desc":"Gửi một dòng chữ chạy cho cả máy chủ","keys":"loa thông báo nhanh","icon":{"img":"/public/res/ui/dj_50015.png","bg":"linear-gradient(160deg,#f0a35c,#bb5f2b)","scale":1.15}},{"id":"solieu","name":"Số Liệu","group":"ngay","tab":"player-stats","cards":["st-main"],"desc":"Bao nhiêu người vào, ở lại, nạp mỗi ngày","keys":"giữ chân người mới biểu đồ","icon":{"svg":"chart","bg":"linear-gradient(160deg,#5b9bd5,#2f5f96)","scale":0.56}},{"id":"yeuthich","name":"Món Được Thích","group":"ngay","tab":"player-stats","cards":["st-fav"],"desc":"Món nào được người chơi thả tim nhiều nhất","keys":"yêu thích tim","icon":{"img":"/public/res/ui/ach_ic_12.png","bg":"linear-gradient(160deg,#fbf0d5,#dcc394)","scale":0.92}},{"id":"loi","name":"Nhật Ký Lỗi","group":"ngay","tab":"error-log","cards":null,"desc":"Lỗi người chơi gặp trên web, exe, điện thoại","keys":"bug lỗi sự cố mất quà","badge":"#errlog-nav-badge","icon":{"svg":"alert","bg":"linear-gradient(160deg,#e07a6e,#a53c3c)","scale":0.56}},{"id":"sukien","name":"Sự Kiện","group":"sukien","tab":"events","cards":null,"desc":"Mở, tắt, hẹn giờ sự kiện trong game","keys":"event giờ vàng km tướng x2 đua top lễ","icon":{"img":"/public/res/ui/dj_10029.png","bg":"linear-gradient(160deg,#a98ad6,#65479a)","scale":0.96}},{"id":"quasukien","name":"Quà Sự Kiện","group":"sukien","tab":"eventrewards","cards":["er-main"],"desc":"Sửa quà của từng sự kiện","keys":"phần thưởng bảng quà mốc nạp","icon":{"img":"/public/res/ui/dj_20059.png","bg":"linear-gradient(160deg,#4a5a8c,#27335a)","scale":0.9}},{"id":"quaduatop","name":"Quà Đua Top","group":"sukien","tab":"eventrewards","cards":["er-duatop"],"desc":"Quà top cấp, top lực chiến, top nạp","keys":"đua top hạng","icon":{"img":"/public/res/ui/ach_ic_7.png","bg":"linear-gradient(160deg,#f3cf74,#c08a2e)","scale":0.92}},{"id":"thongbao","name":"Thông Báo","group":"sukien","tab":"notices","cards":["nt-list"],"desc":"Tin trong mục Sự Kiện > Thông Báo của game","keys":"tin tức bản tin","icon":{"img":"/public/res/ui/gh_44.png","bg":"linear-gradient(160deg,#5cc0b8,#267a78)","scale":0.8}},{"id":"phatqua","name":"Phát Quà","group":"sukien","tab":"rewards","cards":["rw-gift"],"desc":"Gửi quà cho một người hoặc cả máy chủ","keys":"tặng bù quà vật phẩm","icon":{"img":"/public/res/ui/dj_20080.png","bg":"linear-gradient(160deg,#ee9bb4,#b75578)","scale":1.01}},{"id":"guithu","name":"Gửi Thư","group":"sukien","tab":"rewards","cards":["rw-mail"],"desc":"Gửi thư chữ vào hộp thư người chơi","keys":"mail email thư","icon":{"svg":"mail","bg":"linear-gradient(160deg,#5b9bd5,#2f5f96)","scale":0.56}},{"id":"dotqua","name":"Đợt Quà Đang Chạy","group":"sukien","tab":"rewards","cards":["rw-campaign"],"desc":"Các đợt quà toàn máy chủ đã tạo","keys":"chiến dịch thu hồi đợt quà","icon":{"img":"/public/res/ui/dj_20054.png","bg":"linear-gradient(160deg,#6cbf8a,#2f7d55)","scale":0.78}},{"id":"dinhgia","name":"Định Giá Quà","group":"sukien","tab":"rewards","cards":["rw-value"],"desc":"Tính một món quà đáng bao nhiêu KC","keys":"giá trị quy đổi","icon":{"img":"/public/res/ui/pay_kc_1.png","bg":"linear-gradient(160deg,#a98ad6,#65479a)","scale":0.94}},{"id":"giftcode","name":"Tạo Giftcode","group":"sukien","tab":"giftcodes","cards":["gc-new"],"desc":"Tạo mã đổi quà mới","keys":"code mã quà","icon":{"img":"/public/res/ui/dj_20002.png","bg":"linear-gradient(160deg,#5cc0b8,#267a78)","scale":1.03}},{"id":"dsgiftcode","name":"Danh Sách Giftcode","group":"sukien","tab":"giftcodes","cards":["gc-list"],"desc":"Xem, tắt, xoá mã đã tạo","keys":"code mã quà danh sách","icon":{"svg":"ticket","bg":"linear-gradient(160deg,#a9bd6a,#66792f)","scale":0.56}},{"id":"tinhnang","name":"Bật/Tắt Tính Năng","group":"sukien","tab":"modules","cards":null,"desc":"Hiện hoặc ẩn từng nút trong game","keys":"module nút sảnh gộp","icon":{"svg":"sliders","bg":"linear-gradient(160deg,#6cbf8a,#2f7d55)","scale":0.56}},{"id":"nguoichoi","name":"Người Chơi","group":"nguoi","tab":"players","cards":null,"desc":"Tìm người chơi, sửa mật khẩu, VIP, khoá, xoá","keys":"tài khoản mật khẩu vip khoá ban đổi tên","icon":{"img":"/public/res/ui/xt_13.png","bg":"linear-gradient(160deg,#8fd0e8,#4a93b8)","scale":0.81}},{"id":"lichsuacc","name":"Lịch Sử Acc","group":"nguoi","tab":"acc-history","cards":null,"desc":"Một tài khoản đã làm gì, nhận gì, tiêu gì","keys":"tra cứu nhật ký người chơi mất đồ","icon":{"img":"/public/res/ui/ev_sy_81.png","bg":"linear-gradient(160deg,#b9936c,#765234)","scale":0.78}},{"id":"hoantainguyen","name":"Hoàn Tài Nguyên","group":"nguoi","tab":"audit-backup","cards":["au-refund"],"desc":"Tra lần tái sinh, hoàn trả của người chơi","keys":"phân giải tái sinh hoàn trả sổ cái","icon":{"img":"/public/res/ui/xt_2.png","bg":"linear-gradient(160deg,#fbf0d5,#dcc394)","scale":0.83}},{"id":"conghoi","name":"Công Hội","group":"nguoi","tab":"guilds-rank","cards":["gd-list"],"desc":"Danh sách công hội, thành viên, chủ hội","keys":"bang hội guild","icon":{"img":"/public/res/ui/gh_103.png","bg":"linear-gradient(160deg,#fbf0d5,#dcc394)","scale":0.79}},{"id":"xephang","name":"Bảng Xếp Hạng","group":"nguoi","tab":"guilds-rank","cards":["gd-rank"],"desc":"Xem hạng và phát thưởng theo hạng","keys":"top rank lực chiến cấp","icon":{"img":"/public/res/ui/vipb_1.png","bg":"linear-gradient(160deg,#5b9bd5,#2f5f96)","scale":0.78}},{"id":"camchat","name":"Đang Bị Cấm Chat","group":"nguoi","tab":"notices","cards":["nt-muted"],"desc":"Ai đang bị cấm chat, bỏ cấm","keys":"mute","icon":{"svg":"mute","bg":"linear-gradient(160deg,#f0a35c,#bb5f2b)","scale":0.56}},{"id":"tucam","name":"Từ Cấm Trong Chat","group":"nguoi","tab":"notices","cards":["nt-words"],"desc":"Danh sách từ bị che hoặc chặn","keys":"lọc chat từ khoá","icon":{"svg":"ban","bg":"linear-gradient(160deg,#8d9bb0,#505d73)","scale":0.56}},{"id":"donnap","name":"Đơn Nạp","group":"tien","tab":"charges","cards":["ch-head","ch-orders"],"desc":"Mọi đơn nạp, duyệt tay, hoàn đơn","keys":"chuyển khoản đơn hàng duyệt","badge":"#chg-pending-pill","icon":{"svg":"clipboard","bg":"linear-gradient(160deg,#5cc0b8,#267a78)","scale":0.56}},{"id":"napbu","name":"Nạp Bù","group":"tien","tab":"charges","cards":["ch-manual"],"desc":"Cấp KC, VIP, thẻ tháng bằng tay","keys":"bù kim cương vip thẻ tháng svip","icon":{"img":"/public/res/ui/pay_kc_4.png","bg":"linear-gradient(160deg,#4a5a8c,#27335a)","scale":0.93}},{"id":"doanhthu","name":"Doanh Thu","group":"tien","tab":"charges","cards":["ch-revenue"],"desc":"Tiền nạp 7 ngày gần nhất","keys":"tiền biểu đồ","icon":{"img":"/public/res/ui/xshd_110.png","bg":"linear-gradient(160deg,#8fd0e8,#4a93b8)","scale":0.78}},{"id":"daigia","name":"Top Nạp","group":"tien","tab":"charges","cards":["ch-top"],"desc":"Ai nạp nhiều nhất, máy chủ nào nạp nhiều","keys":"đại gia","icon":{"img":"/public/res/ui/dj_10028.png","bg":"linear-gradient(160deg,#e07a6e,#a53c3c)","scale":1.06}},{"id":"vietqr","name":"Cài Đặt VietQR","group":"tien","tab":"charges","cards":["ch-config"],"desc":"Tài khoản ngân hàng, giá gói nạp","keys":"ngân hàng sepay payos giá gói","icon":{"svg":"grid","bg":"linear-gradient(160deg,#6cbf8a,#2f7d55)","scale":0.56}},{"id":"maychu","name":"Máy Chủ","group":"may","tab":"servers","cards":["sv-list"],"desc":"Tên, trạng thái, bảo trì từng máy chủ","keys":"server bảo trì","icon":{"svg":"server","bg":"linear-gradient(160deg,#4a5a8c,#27335a)","scale":0.56}},{"id":"taimay","name":"Theo Dõi Máy","group":"may","tab":"servers","cards":["sv-metrics"],"desc":"Máy chủ đang khoẻ không, dùng bao nhiêu dữ liệu","keys":"turso cpu ram dung lượng","icon":{"svg":"activity","bg":"linear-gradient(160deg,#5cc0b8,#267a78)","scale":0.56}},{"id":"cauhinh","name":"Cấu Hình Chung","group":"may","tab":"system","cards":["sys-main"],"desc":"Bảo trì, tỉ lệ, các công tắc chung","keys":"cài đặt bảo trì","icon":{"img":"/public/res/ui/xt_1.png","bg":"linear-gradient(160deg,#8d9bb0,#505d73)","scale":0.81}},{"id":"nhatky","name":"Nhật Ký Quản Trị","group":"may","tab":"audit-backup","cards":["au-log"],"desc":"Ai đã làm gì trong trang này","keys":"audit log","icon":{"img":"/public/res/ui/dj_50055.png","bg":"linear-gradient(160deg,#b9936c,#765234)","scale":0.95}},{"id":"saoluu","name":"Sao Lưu","group":"may","tab":"audit-backup","cards":["au-backup"],"desc":"Tải về và khôi phục cấu hình","keys":"backup json","icon":{"svg":"save","bg":"linear-gradient(160deg,#5b9bd5,#2f5f96)","scale":0.56}},{"id":"phutro","name":"Tài Khoản Phụ","group":"may","tab":"system","cards":["sys-staff"],"desc":"Cho người khác vào quản trị một phần","keys":"nhân viên phân quyền staff","icon":{"img":"/public/res/ui/ach_ic_15.png","bg":"linear-gradient(160deg,#a9bd6a,#66792f)","scale":0.93}},{"id":"otp","name":"Email OTP","group":"may","tab":"system","cards":["sys-email"],"desc":"Gửi mã đăng ký, quên mật khẩu","keys":"email smtp mã xác nhận","adv":true,"icon":{"svg":"lock","bg":"linear-gradient(160deg,#a98ad6,#65479a)","scale":0.56}},{"id":"accqa","name":"Acc Kiểm Thử","group":"may","tab":"audit-backup","cards":["au-qa"],"desc":"Tài khoản ẩn để thử trên máy chủ thật","keys":"qa test","adv":true,"icon":{"img":"/public/res/ui/ach_ic_17.png","bg":"linear-gradient(160deg,#8d9bb0,#505d73)","scale":0.83}},{"id":"ghiturso","name":"Tối Ưu Ghi Dữ Liệu","group":"may","tab":"servers","cards":["sv-flush"],"desc":"Nhịp ghi dữ liệu lên Turso","keys":"flush snapshot","adv":true,"icon":{"svg":"zap","bg":"linear-gradient(160deg,#f3cf74,#c08a2e)","scale":0.56}},{"id":"database","name":"Soi Database","group":"may","tab":"db-inspector","cards":null,"desc":"Tra dữ liệu gốc của một người chơi","keys":"sql bảng view","adv":true,"icon":{"svg":"database","bg":"linear-gradient(160deg,#4b5563,#252b36)","scale":0.56}},{"id":"chuyenmay","name":"Chuyển Dữ Liệu","group":"may","tab":"servers","cards":["sv-move"],"desc":"Dời dữ liệu sang kho mới","keys":"migrate","adv":true,"danger":true,"icon":{"svg":"arrow-lr","bg":"linear-gradient(160deg,#9c2b2b,#541010)","scale":0.56}},{"id":"gopmay","name":"Gộp Máy Chủ","group":"may","tab":"servers","cards":["sv-merge"],"desc":"Gộp hai máy chủ làm một, không hoàn tác được","keys":"merge","adv":true,"danger":true,"icon":{"svg":"shuffle","bg":"linear-gradient(160deg,#9c2b2b,#541010)","scale":0.56}},{"id":"reset","name":"Reset Máy Chủ","group":"may","tab":"system","cards":["sys-reset"],"desc":"Xoá sạch dữ liệu máy chủ, không hoàn tác được","keys":"xoá sạch","adv":true,"danger":true,"icon":{"svg":"trash","bg":"linear-gradient(160deg,#9c2b2b,#541010)","scale":0.56}}]};
+  const ADNIM_APPS = {"groups":[{"id":"ngay","name":"Hằng ngày"},{"id":"sukien","name":"Sự kiện & Quà"},{"id":"nguoi","name":"Người chơi"},{"id":"tien","name":"Nạp & Doanh thu"},{"id":"may","name":"Máy chủ & Hệ thống"}],"apps":[{"id":"tongquan","name":"Tổng Quan","group":"ngay","tab":"overview","cards":["ov-stats","ov-top"],"desc":"Số người chơi, sự kiện, top lực chiến hôm nay","keys":"thống kê top online","icon":{"img":"/public/res/ui/gh_50.png","bg":"linear-gradient(160deg,#8fd0e8,#4a93b8)","scale":0.78}},{"id":"chat","name":"Chat Thế Giới","group":"ngay","tab":"overview","cards":["ov-chat"],"desc":"Xem và trả lời chat, cấm chat ngay trên tin","keys":"tin nhắn chat cấm","icon":{"img":"/public/res/ui/xt_14.png","bg":"linear-gradient(160deg,#fbf0d5,#dcc394)","scale":0.79}},{"id":"loa","name":"Phát Loa","group":"ngay","tab":"overview","cards":["ov-loa"],"desc":"Gửi một dòng chữ chạy cho cả máy chủ","keys":"loa thông báo nhanh","icon":{"img":"/public/res/ui/dj_50015.png","bg":"linear-gradient(160deg,#f0a35c,#bb5f2b)","scale":1.15}},{"id":"solieu","name":"Số Liệu","group":"ngay","tab":"player-stats","cards":["st-main"],"desc":"Bao nhiêu người vào, ở lại, nạp mỗi ngày","keys":"giữ chân người mới biểu đồ","icon":{"svg":"chart","bg":"linear-gradient(160deg,#5b9bd5,#2f5f96)","scale":0.56}},{"id":"yeuthich","name":"Món Được Thích","group":"ngay","tab":"player-stats","cards":["st-fav"],"desc":"Món nào được người chơi thả tim nhiều nhất","keys":"yêu thích tim","icon":{"img":"/public/res/ui/ach_ic_12.png","bg":"linear-gradient(160deg,#fbf0d5,#dcc394)","scale":0.92}},{"id":"moiban","name":"Mời Bạn","group":"sukien","tab":"player-stats","cards":["st-invite"],"desc":"Xem ai mời được những ai","keys":"mời bạn giới thiệu mã mời","icon":{"img":"/public/res/ui/xt_13.png","bg":"linear-gradient(160deg,#ee9bb4,#b75578)","scale":0.81}},{"id":"loi","name":"Nhật Ký Lỗi","group":"ngay","tab":"error-log","cards":null,"desc":"Lỗi người chơi gặp trên web, exe, điện thoại","keys":"bug lỗi sự cố mất quà","badge":"#errlog-nav-badge","icon":{"svg":"alert","bg":"linear-gradient(160deg,#e07a6e,#a53c3c)","scale":0.56}},{"id":"sukien","name":"Sự Kiện","group":"sukien","tab":"events","cards":null,"desc":"Mở, tắt, hẹn giờ sự kiện trong game","keys":"event giờ vàng km tướng x2 đua top lễ","icon":{"img":"/public/res/ui/dj_10029.png","bg":"linear-gradient(160deg,#a98ad6,#65479a)","scale":0.96}},{"id":"quasukien","name":"Quà Sự Kiện","group":"sukien","tab":"eventrewards","cards":["er-main"],"desc":"Sửa quà của từng sự kiện","keys":"phần thưởng bảng quà mốc nạp","icon":{"img":"/public/res/ui/dj_20059.png","bg":"linear-gradient(160deg,#4a5a8c,#27335a)","scale":0.9}},{"id":"quaduatop","name":"Quà Đua Top","group":"sukien","tab":"eventrewards","cards":["er-duatop"],"desc":"Quà top cấp, top lực chiến, top nạp","keys":"đua top hạng","icon":{"img":"/public/res/ui/ach_ic_7.png","bg":"linear-gradient(160deg,#f3cf74,#c08a2e)","scale":0.92}},{"id":"thongbao","name":"Thông Báo","group":"sukien","tab":"notices","cards":["nt-list"],"desc":"Tin trong mục Sự Kiện > Thông Báo của game","keys":"tin tức bản tin","icon":{"img":"/public/res/ui/gh_44.png","bg":"linear-gradient(160deg,#5cc0b8,#267a78)","scale":0.8}},{"id":"phatqua","name":"Phát Quà","group":"sukien","tab":"rewards","cards":["rw-gift"],"desc":"Gửi quà cho một người hoặc cả máy chủ","keys":"tặng bù quà vật phẩm","icon":{"img":"/public/res/ui/dj_20080.png","bg":"linear-gradient(160deg,#ee9bb4,#b75578)","scale":1.01}},{"id":"guithu","name":"Gửi Thư","group":"sukien","tab":"rewards","cards":["rw-mail"],"desc":"Gửi thư chữ vào hộp thư người chơi","keys":"mail email thư","icon":{"svg":"mail","bg":"linear-gradient(160deg,#5b9bd5,#2f5f96)","scale":0.56}},{"id":"dotqua","name":"Đợt Quà Đang Chạy","group":"sukien","tab":"rewards","cards":["rw-campaign"],"desc":"Các đợt quà toàn máy chủ đã tạo","keys":"chiến dịch thu hồi đợt quà","icon":{"img":"/public/res/ui/dj_20054.png","bg":"linear-gradient(160deg,#6cbf8a,#2f7d55)","scale":0.78}},{"id":"dinhgia","name":"Định Giá Quà","group":"sukien","tab":"rewards","cards":["rw-value"],"desc":"Tính một món quà đáng bao nhiêu KC","keys":"giá trị quy đổi","icon":{"img":"/public/res/ui/pay_kc_1.png","bg":"linear-gradient(160deg,#a98ad6,#65479a)","scale":0.94}},{"id":"giftcode","name":"Tạo Giftcode","group":"sukien","tab":"giftcodes","cards":["gc-new"],"desc":"Tạo mã đổi quà mới","keys":"code mã quà","icon":{"img":"/public/res/ui/dj_20002.png","bg":"linear-gradient(160deg,#5cc0b8,#267a78)","scale":1.03}},{"id":"dsgiftcode","name":"Danh Sách Giftcode","group":"sukien","tab":"giftcodes","cards":["gc-list"],"desc":"Xem, tắt, xoá mã đã tạo","keys":"code mã quà danh sách","icon":{"svg":"ticket","bg":"linear-gradient(160deg,#a9bd6a,#66792f)","scale":0.56}},{"id":"tinhnang","name":"Bật/Tắt Tính Năng","group":"sukien","tab":"modules","cards":null,"desc":"Hiện hoặc ẩn từng nút trong game","keys":"module nút sảnh gộp","icon":{"svg":"sliders","bg":"linear-gradient(160deg,#6cbf8a,#2f7d55)","scale":0.56}},{"id":"nguoichoi","name":"Người Chơi","group":"nguoi","tab":"players","cards":null,"desc":"Tìm người chơi, sửa mật khẩu, VIP, khoá, xoá","keys":"tài khoản mật khẩu vip khoá ban đổi tên","icon":{"img":"/public/res/ui/xt_13.png","bg":"linear-gradient(160deg,#8fd0e8,#4a93b8)","scale":0.81}},{"id":"lichsuacc","name":"Lịch Sử Acc","group":"nguoi","tab":"acc-history","cards":null,"desc":"Một tài khoản đã làm gì, nhận gì, tiêu gì","keys":"tra cứu nhật ký người chơi mất đồ","icon":{"img":"/public/res/ui/ev_sy_81.png","bg":"linear-gradient(160deg,#b9936c,#765234)","scale":0.78}},{"id":"hoantainguyen","name":"Hoàn Tài Nguyên","group":"nguoi","tab":"audit-backup","cards":["au-refund"],"desc":"Tra lần tái sinh, hoàn trả của người chơi","keys":"phân giải tái sinh hoàn trả sổ cái","icon":{"img":"/public/res/ui/xt_2.png","bg":"linear-gradient(160deg,#fbf0d5,#dcc394)","scale":0.83}},{"id":"conghoi","name":"Công Hội","group":"nguoi","tab":"guilds-rank","cards":["gd-list"],"desc":"Danh sách công hội, thành viên, chủ hội","keys":"bang hội guild","icon":{"img":"/public/res/ui/gh_103.png","bg":"linear-gradient(160deg,#fbf0d5,#dcc394)","scale":0.79}},{"id":"xephang","name":"Bảng Xếp Hạng","group":"nguoi","tab":"guilds-rank","cards":["gd-rank"],"desc":"Xem hạng và phát thưởng theo hạng","keys":"top rank lực chiến cấp","icon":{"img":"/public/res/ui/vipb_1.png","bg":"linear-gradient(160deg,#5b9bd5,#2f5f96)","scale":0.78}},{"id":"camchat","name":"Đang Bị Cấm Chat","group":"nguoi","tab":"notices","cards":["nt-muted"],"desc":"Ai đang bị cấm chat, bỏ cấm","keys":"mute","icon":{"svg":"mute","bg":"linear-gradient(160deg,#f0a35c,#bb5f2b)","scale":0.56}},{"id":"tucam","name":"Từ Cấm Trong Chat","group":"nguoi","tab":"notices","cards":["nt-words"],"desc":"Danh sách từ bị che hoặc chặn","keys":"lọc chat từ khoá","icon":{"svg":"ban","bg":"linear-gradient(160deg,#8d9bb0,#505d73)","scale":0.56}},{"id":"donnap","name":"Đơn Nạp","group":"tien","tab":"charges","cards":["ch-head","ch-orders"],"desc":"Mọi đơn nạp, duyệt tay, hoàn đơn","keys":"chuyển khoản đơn hàng duyệt","badge":"#chg-pending-pill","icon":{"svg":"clipboard","bg":"linear-gradient(160deg,#5cc0b8,#267a78)","scale":0.56}},{"id":"napbu","name":"Nạp Bù","group":"tien","tab":"charges","cards":["ch-manual"],"desc":"Cấp KC, VIP, thẻ tháng bằng tay","keys":"bù kim cương vip thẻ tháng svip","icon":{"img":"/public/res/ui/pay_kc_4.png","bg":"linear-gradient(160deg,#4a5a8c,#27335a)","scale":0.93}},{"id":"doanhthu","name":"Doanh Thu","group":"tien","tab":"charges","cards":["ch-revenue"],"desc":"Tiền nạp 7 ngày gần nhất","keys":"tiền biểu đồ","icon":{"img":"/public/res/ui/xshd_110.png","bg":"linear-gradient(160deg,#8fd0e8,#4a93b8)","scale":0.78}},{"id":"daigia","name":"Top Nạp","group":"tien","tab":"charges","cards":["ch-top"],"desc":"Ai nạp nhiều nhất, máy chủ nào nạp nhiều","keys":"đại gia","icon":{"img":"/public/res/ui/dj_10028.png","bg":"linear-gradient(160deg,#e07a6e,#a53c3c)","scale":1.06}},{"id":"vietqr","name":"Cài Đặt VietQR","group":"tien","tab":"charges","cards":["ch-config"],"desc":"Tài khoản ngân hàng, giá gói nạp","keys":"ngân hàng sepay payos giá gói","icon":{"svg":"grid","bg":"linear-gradient(160deg,#6cbf8a,#2f7d55)","scale":0.56}},{"id":"maychu","name":"Máy Chủ","group":"may","tab":"servers","cards":["sv-list"],"desc":"Tên, trạng thái, bảo trì từng máy chủ","keys":"server bảo trì","icon":{"svg":"server","bg":"linear-gradient(160deg,#4a5a8c,#27335a)","scale":0.56}},{"id":"taimay","name":"Theo Dõi Máy","group":"may","tab":"servers","cards":["sv-metrics"],"desc":"Máy chủ đang khoẻ không, dùng bao nhiêu dữ liệu","keys":"turso cpu ram dung lượng","icon":{"svg":"activity","bg":"linear-gradient(160deg,#5cc0b8,#267a78)","scale":0.56}},{"id":"cauhinh","name":"Cấu Hình Chung","group":"may","tab":"system","cards":["sys-main"],"desc":"Bảo trì, tỉ lệ, các công tắc chung","keys":"cài đặt bảo trì","icon":{"img":"/public/res/ui/xt_1.png","bg":"linear-gradient(160deg,#8d9bb0,#505d73)","scale":0.81}},{"id":"nhatky","name":"Nhật Ký Quản Trị","group":"may","tab":"audit-backup","cards":["au-log"],"desc":"Ai đã làm gì trong trang này","keys":"audit log","icon":{"img":"/public/res/ui/dj_50055.png","bg":"linear-gradient(160deg,#b9936c,#765234)","scale":0.95}},{"id":"saoluu","name":"Sao Lưu","group":"may","tab":"audit-backup","cards":["au-backup"],"desc":"Tải về và khôi phục cấu hình","keys":"backup json","icon":{"svg":"save","bg":"linear-gradient(160deg,#5b9bd5,#2f5f96)","scale":0.56}},{"id":"phutro","name":"Tài Khoản Phụ","group":"may","tab":"system","cards":["sys-staff"],"desc":"Cho người khác vào quản trị một phần","keys":"nhân viên phân quyền staff","icon":{"img":"/public/res/ui/ach_ic_15.png","bg":"linear-gradient(160deg,#a9bd6a,#66792f)","scale":0.93}},{"id":"otp","name":"Email OTP","group":"may","tab":"system","cards":["sys-email"],"desc":"Gửi mã đăng ký, quên mật khẩu","keys":"email smtp mã xác nhận","adv":true,"icon":{"svg":"lock","bg":"linear-gradient(160deg,#a98ad6,#65479a)","scale":0.56}},{"id":"accqa","name":"Acc Kiểm Thử","group":"may","tab":"audit-backup","cards":["au-qa"],"desc":"Tài khoản ẩn để thử trên máy chủ thật","keys":"qa test","adv":true,"icon":{"img":"/public/res/ui/ach_ic_17.png","bg":"linear-gradient(160deg,#8d9bb0,#505d73)","scale":0.83}},{"id":"ghiturso","name":"Tối Ưu Ghi Dữ Liệu","group":"may","tab":"servers","cards":["sv-flush"],"desc":"Nhịp ghi dữ liệu lên Turso","keys":"flush snapshot","adv":true,"icon":{"svg":"zap","bg":"linear-gradient(160deg,#f3cf74,#c08a2e)","scale":0.56}},{"id":"database","name":"Soi Database","group":"may","tab":"db-inspector","cards":null,"desc":"Tra dữ liệu gốc của một người chơi","keys":"sql bảng view","adv":true,"icon":{"svg":"database","bg":"linear-gradient(160deg,#4b5563,#252b36)","scale":0.56}},{"id":"chuyenmay","name":"Chuyển Dữ Liệu","group":"may","tab":"servers","cards":["sv-move"],"desc":"Dời dữ liệu sang kho mới","keys":"migrate","adv":true,"danger":true,"icon":{"svg":"arrow-lr","bg":"linear-gradient(160deg,#9c2b2b,#541010)","scale":0.56}},{"id":"gopmay","name":"Gộp Máy Chủ","group":"may","tab":"servers","cards":["sv-merge"],"desc":"Gộp hai máy chủ làm một, không hoàn tác được","keys":"merge","adv":true,"danger":true,"icon":{"svg":"shuffle","bg":"linear-gradient(160deg,#9c2b2b,#541010)","scale":0.56}},{"id":"reset","name":"Reset Máy Chủ","group":"may","tab":"system","cards":["sys-reset"],"desc":"Xoá sạch dữ liệu máy chủ, không hoàn tác được","keys":"xoá sạch","adv":true,"danger":true,"icon":{"svg":"trash","bg":"linear-gradient(160deg,#9c2b2b,#541010)","scale":0.56}}]};
   /* Màn chính dạng biểu tượng: vẽ ô, tìm kiếm, mở ô, thanh trên, thanh dưới điện thoại */
   (() => {
     const $ = (id) => document.getElementById(id);

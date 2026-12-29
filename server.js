@@ -184,7 +184,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r876";
+const APP_VERSION = "r877";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -5878,6 +5878,14 @@ async function main() {
             if (sub === "player-stats" && req.method === "GET") {
               const result = await playerStatsMod.playerStats({ turso, getConn: () => db.getConnection(), days: Number(parsedUrl.searchParams.get("days")) || 30, fresh: parsedUrl.searchParams.get("fresh") === "1" });
               return { status: 200, data: result };
+            }
+            if (sub === "invites" && req.method === "GET") {
+              const conn = db.getConnection();
+              try {
+                return { status: 200, data: invite.adminInvites(conn, selfServerId(conn)) };
+              } finally {
+                conn.close();
+              }
             }
             if (sub === "favorites" && req.method === "GET") {
               const conn = db.getConnection();

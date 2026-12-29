@@ -32,7 +32,7 @@ export const STAFF_TABS = {
 // payment-config, restart, turso, snapshot, backup/import, audit/clear, qa-accounts POST, staff...) chỉ Admin token dùng được.
 const TAB_ROUTES = {
   overview: [["GET", "metrics"], ["GET", "chat/history"]],
-  "player-stats": [["GET", "player-stats"]],
+  "player-stats": [["GET", "player-stats"], ["GET", "invites"]],
   events: [["*", "events"], ["*", "events/copy"], ["*", "events/restore-use"], ["*", "events/phase-rewards"], ["GET", "catalog"]],
   eventrewards: [["*", "events/rewards"], ["*", "events/rewards/copy"], ["*", "events/phase-rewards"], ["*", "events/toprank"],
     ["*", "events/restore-use"], ["*", "events/copy"], ["GET", "catalog"]],

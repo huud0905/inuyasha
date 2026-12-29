@@ -962,6 +962,78 @@ function give(conn, playerId, text, ctx, claim) {
   return { list: hydrate_reward_groups(groups, avatar), avatar };
 }
 
+export function adminInvites(conn, selfId) {
+  const bk = book(conn);
+  const rows = [];
+  const hostIds = new Set();
+
+  for (const c of candidates(conn, selfId)) {
+    if (c.h && serverOf(c.h) === selfId) {
+      hostIds.add(c.h);
+    }
+  }
+
+  for (const [guestId, entry] of Object.entries(bk.B || {})) {
+    if (serverOf(guestId) !== selfId || !entry || !entry.H) continue;
+    if (serverOf(entry.H) === selfId) {
+      hostIds.add(entry.H);
+    }
+    const pRow = conn.execute(`SELECT player_name, lv FROM players WHERE player_id = ?`, [guestId]).fetchone();
+    let name = entry.N;
+    let lv = entry.L;
+    if (pRow) {
+      const n = pRow.player_name ?? pRow[0];
+      if (n) name = n;
+      const l = pRow.lv ?? pRow[1];
+      if (l != null) lv = l;
+    }
+    const gMine = mine(conn, guestId);
+    rows.push({
+      guest: guestId,
+      name,
+      lv,
+      days: guestDays(conn, guestId, entry),
+      paid: guestPaid(conn, guestId, entry),
+      time: entry.T,
+      host: entry.H,
+      // lời mời bị loại không lưu tên người mời; người mời ở máy này thì tra tên tại chỗ
+      hostName: entry.M || String(conn.execute(`SELECT player_name FROM players WHERE player_id = ?`, [entry.H]).fetchone()?.player_name || ""),
+      hostServer: entry.S,
+      state: entry.R,
+      reason: REASONS[entry.R] || "",
+      guestGot: gMine.G,
+      guestPayGot: gMine.P
+    });
+  }
+
+  const claims = {};
+  for (const h of hostIds) {
+    const m = mine(conn, h);
+    if (m.H && typeof m.H === "object") {
+      for (const [gId, arr] of Object.entries(m.H)) {
+        if (!claims[gId]) claims[gId] = { lv: [], pay: [] };
+        if (Array.isArray(arr)) claims[gId].lv.push(...arr);
+      }
+    }
+    if (m.Q && typeof m.Q === "object") {
+      for (const [gId, arr] of Object.entries(m.Q)) {
+        if (!claims[gId]) claims[gId] = { lv: [], pay: [] };
+        if (Array.isArray(arr)) claims[gId].pay.push(...arr);
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    serverId: selfId,
+    max: MAX_FRIENDS,
+    from: INVITE_FROM,
+    to: INVITE_TO,
+    rows,
+    claims
+  };
+}
+
 export function handle_invite_rpc(conn, player_id, key, args, ctx) {
   if (typeof key !== "string" || !key.startsWith("invite.")) return null;
   if (!player_id) return err("Chưa đăng nhập");
