@@ -159,6 +159,7 @@ function defaultConfig() {
     accountNo: "",
     accountName: "",
     sepayApiKey: "",
+    sepayApiToken: "",
     payosClientId: "",
     payosApiKey: "",
     payosChecksumKey: "",
@@ -201,6 +202,7 @@ export function getPaymentConfig(conn) {
   base.bankName = bank.name;
 
   base.sepayApiKey = String(process.env.SEPAY_API_KEY || base.sepayApiKey || "").trim();
+  base.sepayApiToken = String(process.env.SEPAY_API_TOKEN || base.sepayApiToken || "").trim();
   base.payosClientId = String(process.env.PAYOS_CLIENT_ID || base.payosClientId || "").trim();
   base.payosApiKey = String(process.env.PAYOS_API_KEY || base.payosApiKey || "").trim();
   base.payosChecksumKey = String(process.env.PAYOS_CHECKSUM_KEY || base.payosChecksumKey || "").trim();
@@ -245,6 +247,8 @@ export function getAdminPaymentConfig(conn) {
     bankConfigured: Boolean(cfg.accountNo && cfg.bankBin),
     sepayConfigured: Boolean(cfg.sepayApiKey),
     sepayApiKeyMasked: maskSecret(cfg.sepayApiKey),
+    sepayTokenConfigured: Boolean(cfg.sepayApiToken),
+    sepayApiTokenMasked: maskSecret(cfg.sepayApiToken),
     sepayEnvManaged: Boolean(process.env.SEPAY_API_KEY),
     payosConfigured: Boolean(cfg.payosClientId && cfg.payosApiKey && cfg.payosChecksumKey),
     payosClientIdMasked: maskSecret(cfg.payosClientId),
@@ -345,6 +349,10 @@ export function savePaymentConfig(conn, patch = {}) {
     next.sepayApiKey = String(patch.sepayApiKey).trim();
   }
   if (patch.clearSepayApiKey) next.sepayApiKey = "";
+  if (patch.sepayApiToken !== undefined && String(patch.sepayApiToken).trim() !== "" && !String(patch.sepayApiToken).includes("****")) {
+    next.sepayApiToken = String(patch.sepayApiToken).trim();
+  }
+  if (patch.clearSepayApiToken) next.sepayApiToken = "";
   if (patch.payosClientId !== undefined && String(patch.payosClientId).trim() !== "" && !String(patch.payosClientId).includes("****")) {
     next.payosClientId = String(patch.payosClientId).trim();
   }
@@ -956,7 +964,7 @@ async function createPayOSLinkIfConfigured(cfg, order) {
     };
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 5000);
-    const res = await fetch("https://api-merchant.payos.vn/v2/payment-requests", {
+    const res = await fetch(`${process.env.INU_PAYOS_API_BASE || "https://api-merchant.payos.vn"}/v2/payment-requests`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -1421,6 +1429,18 @@ export async function createVietQROrder(conn, opts) {
   const created = createVietQROrderSync(conn, opts);
   const enriched = await attachPayOSLinkToOrder(conn, created.OrderId);
   return enriched || created;
+}
+
+export function listPollableOrders(conn) {
+  const ledger = loadGlobalLedger(conn);
+  return ledger.orders.filter(
+    (o) =>
+      o &&
+      safeInt(o.Status, 0) === 0 &&
+      String(o.PlayerId || "").trim() !== "" &&
+      String(o.ProductId || "") !== "unmatched" &&
+      !o.RevokedAt
+  );
 }
 
 export function findOrderByCodeOrId(conn, { orderId, payCode, payosOrderCode, payableOnly = false }) {

@@ -164,6 +164,7 @@ import * as playerStatsMod from "./js_backend/player_stats.js";
 import * as worldBoss from "./js_backend/world_boss.js";
 import * as favorites from "./js_backend/favorites.js";
 import * as invite from "./js_backend/invite.js";
+import { pollPendingPayments } from "./js_backend/payment_poll.js";
 import * as playerProfile from "./js_backend/player_profile.js";
 import * as mailOtp from "./js_backend/mail_otp_engine.js";
 import {
@@ -185,7 +186,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r879";
+const APP_VERSION = "r880";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3878,6 +3879,76 @@ async function main() {
   const _inviteTimer = setInterval(runInviteTick, Number(process.env.INU_INVITE_TICK_MS) || 30_000);
   if (typeof _inviteTimer.unref === "function") _inviteTimer.unref();
   setTimeout(runInviteTick, 12_000).unref?.();
+
+  const _payPollState = new Map();
+  let _payPollInFlight = false;
+
+  async function runPaymentPollTick() {
+    if (_payPollInFlight || shuttingDown || leasePaused || leaseStandby || resetting) return;
+    if (turso && !tursoHydrated) return;
+    _payPollInFlight = true;
+    let reqDb;
+    try {
+      reqDb = makeRequestDb(db.getConnection());
+      const conn = reqDb.conn;
+      const cfg = vietqr.getPaymentConfig(conn);
+      const hasSepay = Boolean(cfg.sepayApiToken);
+      const hasPayos = Boolean(cfg.payosClientId && cfg.payosApiKey);
+      if (!hasSepay && !hasPayos) return;
+
+      async function preparePlayer(pid) {
+        if (!pid || shuttingDown || leasePaused || resetting) return false;
+        if (clusterBalancer && clusterBalancer.loanedOutGuests.has(pid)) {
+          let recallRes = null;
+          try {
+            recallRes = await clusterBalancer.recallLoanedPlayer(pid);
+          } catch (recallErr) {
+            console.warn("[PaymentPoll] Recall loaned player error:", pid, recallErr?.message || recallErr);
+          }
+          if (recallRes?.recalled !== true) return false;
+        }
+        if (snapshotStore && snapshotStore.isEnabled()) {
+          try {
+            await snapshotStore.ensurePlayerLoaded(pid);
+          } catch (err) {
+            console.warn("[PaymentPoll] ensurePlayerLoaded error:", pid, err?.message || err);
+            return false;
+          }
+        }
+        return true;
+      }
+
+      await pollPendingPayments({
+        conn,
+        cfg,
+        // Chỉ dò đơn tạo từ lúc có tính năng này: đơn cũ có thể đã được admin nạp bù bằng tay
+        listPending: () => vietqr.listPollableOrders(conn).filter((o) => Number(o.CreatedAt) >= 1798544933),
+        fulfill: async (options) => {
+          if (shuttingDown || leasePaused || resetting) return { ok: false };
+          const res = vietqr.fulfillChargeOrder(conn, options);
+          // Ghi ngay, không chờ hết lượt dò
+          await reqDb.flushWritesFast(4000);
+          if (res?.ok && !res.alreadyConfirmed && !res.duplicateTx && !res.underpaid && !res.rejectedOrder) {
+            console.log(`[VietQR] Tự dò ${options.provider}: đã cộng đơn ${options.payCode}`);
+          }
+          return res;
+        },
+        preparePlayer,
+        now: Math.floor(Date.now() / 1000),
+        state: _payPollState,
+      });
+
+      if (!turso || reqDb.hasWrites()) await reqDb.flushWritesFast();
+    } catch (err) {
+      console.warn("[PaymentPoll] Tick warning:", err?.message || err);
+    } finally {
+      _payPollInFlight = false;
+      reqDb?.cleanup();
+    }
+  }
+
+  const _payPollTimer = setInterval(runPaymentPollTick, Number(process.env.INU_PAY_POLL_MS) || 60000);
+  if (typeof _payPollTimer.unref === "function") _payPollTimer.unref();
 
   const _worldBossTimer = setInterval(runWorldBossTick, 4_000);
   if (typeof _worldBossTimer.unref === "function") _worldBossTimer.unref();

@@ -5467,7 +5467,7 @@ input[type="date"], input[type="datetime-local"] {
         <span class="brand-title"><svg class="ico" aria-hidden="true"><use href="#i-swords"/></svg> INUYASHA<span class="brand-full">&nbsp;ADMIN</span></span>
         <span class="mobile-tab-pill" id="mobile-tab-title">Tổng Quan</span>
         <span class="badge ok adv-only" id="hdr-db">turso-do-ram</span>
-        <span class="badge warn adv-only" id="hdr-ver">v1.0.377</span>
+        <span class="badge warn adv-only" id="hdr-ver">v1.0.378</span>
       </div>
       <div class="topbar-actions">
         <select id="hdr-cluster-select" title="Chọn máy chủ để quản trị" style="max-width:205px;height:34px;padding:0 8px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-sub);color:var(--text);"></select>
@@ -7326,6 +7326,8 @@ input[type="date"], input[type="datetime-local"] {
                     <div class="field">
                       <label>Mã khoá SePay <span id="vqr-sepay-hint" style="color:var(--muted);font-weight:400;"></span></label>
                       <input type="password" id="vqr-sepay-key" placeholder="Nhập SePay API Key...">
+                      <label style="margin-top:8px;">Mã truy vấn SePay (API Token) <span style="color:var(--muted);font-weight:400;">· để tự dò đơn chưa được báo tiền</span></label>
+                      <input type="password" id="vqr-sepay-token" placeholder="Chưa có: chỉ tự dò PayOS">
                       <div class="chg-webhook-box">
                         <span style="color:var(--muted);font-weight:700;">SePay:</span>
                         <code id="vqr-sepay-url">https://inuyasha-server.onrender.com/api/pay/sepay-webhook</code>
@@ -22173,6 +22175,10 @@ input[type="date"], input[type="datetime-local"] {
           $("vqr-sepay-key").value = "";
           $("vqr-sepay-key").placeholder = cfg.sepayConfigured ? `Đã cấu hình (${cfg.sepayApiKeyMasked}) — để trống để giữ nguyên` : "Nhập SePay API Key...";
         }
+        if ($("vqr-sepay-token")) {
+          $("vqr-sepay-token").value = "";
+          $("vqr-sepay-token").placeholder = cfg.sepayTokenConfigured ? `Đã cấu hình (${cfg.sepayApiTokenMasked}) — để trống để giữ nguyên` : "Chưa có: chỉ tự dò PayOS";
+        }
         if ($("vqr-sepay-hint")) $("vqr-sepay-hint").textContent = cfg.sepayEnvManaged ? "(ENV Render)" : "";
         if ($("vqr-payos-cid")) $("vqr-payos-cid").placeholder = cfg.payosClientIdMasked ? `Client ID (${cfg.payosClientIdMasked})` : "Client ID";
         if ($("vqr-payos-key")) $("vqr-payos-key").placeholder = cfg.payosApiKeyMasked ? `API Key (${cfg.payosApiKeyMasked})` : "API Key";
@@ -22278,6 +22284,8 @@ input[type="date"], input[type="datetime-local"] {
         };
         const sk = ($("vqr-sepay-key")?.value || "").trim();
         if (sk) body.sepayApiKey = sk;
+        const st = ($("vqr-sepay-token")?.value || "").trim();
+        if (st) body.sepayApiToken = st;
         const cid = ($("vqr-payos-cid")?.value || "").trim();
         const pk = ($("vqr-payos-key")?.value || "").trim();
         const chk = ($("vqr-payos-chk")?.value || "").trim();
