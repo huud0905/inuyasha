@@ -639,6 +639,9 @@ function getNodeMaxAttempts(node_id) {
 
 // Thẻ trận ải đang chờ judge (Lua thật) phán quyết, theo từng người chơi: { ch_id, node_id, star }
 const _storyJudgeTags = new Map();
+// Ải thua chưa thắng lại cần RandNum mới để không lặp lại đúng trận thua cố định
+const _storyLost = new Map();
+const storyKey = (node_id, star) => `${node_id}_${Math.max(1, Math.min(3, star || 1))}`;
 
 // Trích xuất cấu trúc storyFightInfo dùng chung giữa battle.getfightinfo và ensureStoryJudgeForClaim
 function buildStoryFightInfo(conn, player_id, ch_id, node_id, star_lv) {
@@ -653,7 +656,9 @@ function buildStoryFightInfo(conn, player_id, ch_id, node_id, star_lv) {
           { Fsp: allyFsp, Fap: allyFap },
           { Fsp: enemyFsp, Fap: enemyFap },
         ],
-        RandNum: 12345,
+        RandNum: _storyLost.get(String(player_id))?.has(storyKey(node_id, star_lv))
+          ? Math.floor(Math.random() * 1000000000) + 1
+          : 12345,
         IsPVP: false,
         Pets: buildBattlePetsArray(conn, player_id, null, heros),
       },
@@ -845,6 +850,10 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
   }
 
   if (!is_win) {
+    const lostPid = String(player_id);
+    let lostSet = _storyLost.get(lostPid);
+    if (!lostSet) _storyLost.set(lostPid, (lostSet = new Set()));
+    lostSet.add(storyKey(node_id, raw_star));
     return formatRpcResponse({
       IsSuccess: "False",
       ...(serverRejected ? { ServerVerified: "Lose" } : {}),
@@ -862,6 +871,12 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
       },
       IsTriggerTrader: false,
     });
+  }
+
+  const wonSet = _storyLost.get(String(player_id));
+  if (wonSet) {
+    wonSet.delete(storyKey(node_id, raw_star));
+    if (wonSet.size === 0) _storyLost.delete(String(player_id));
   }
 
   // Enforce VIT >= 5 (keep Lv <= 3 tutorial safe and Unlimited Mode free)

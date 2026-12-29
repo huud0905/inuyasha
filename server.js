@@ -72,6 +72,7 @@ import * as resourceLedger from "./js_backend/resource_ledger.js";
 import * as playerHistory from "./js_backend/player_history.js";
 import * as accessLog from "./js_backend/access_log.js";
 import { clientIpStats, getTrustedClientIp } from "./js_backend/client_ip.js";
+import { overLimit, sendsOtp } from "./js_backend/auth_rate.js";
 import * as errorLog from "./js_backend/error_log.js";
 import { installConsoleJournal } from "./js_backend/console_journal.js";
 import * as runState from "./js_backend/run_state.js";
@@ -184,7 +185,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r878";
+const APP_VERSION = "r879";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -7698,6 +7699,11 @@ async function main() {
         return sendJson(res, data, statusCode);
       };
 
+      const authLimited = () => {
+        const ip = getTrustedClientIp(req);
+        return overLimit("auth:" + ip, 45, 15000) || (sendsOtp(pathLower) && overLimit("otp:" + ip, 20, 600000));
+      };
+
       if (req.method === "POST") {
         const reqClientIp = getTrustedClientIp(req);
         if (
@@ -7706,28 +7712,9 @@ async function main() {
           pathLower.startsWith("/api/portal/") ||
           pathLower === "/api/pay/login"
         ) {
-          globalThis._inuAuthIpRateLimits = globalThis._inuAuthIpRateLimits || new Map();
-          const rlMap = globalThis._inuAuthIpRateLimits;
-          const nowMs = Date.now();
-          if (rlMap.size > 4000) {
-            for (const [k, v] of rlMap.entries()) {
-              if (nowMs > v.resetAt) rlMap.delete(k);
-            }
-            // Hard cap: spoofed X-Forwarded-For floods must never grow RAM unbounded (Map keeps insertion order).
-            while (rlMap.size > 20000) {
-              const oldestKey = rlMap.keys().next().value;
-              if (oldestKey === undefined) break;
-              rlMap.delete(oldestKey);
-            }
-          }
-          let bucket = rlMap.get(reqClientIp);
-          if (!bucket || nowMs > bucket.resetAt) {
-            bucket = { count: 0, resetAt: nowMs + 15000 };
-            rlMap.set(reqClientIp, bucket);
-          }
-          bucket.count += 1;
-          if (bucket.count > 45) {
-            return sendJson(res, { ok: false, Status: -1, error: "Quá nhiều yêu cầu, vui lòng thử lại sau giây lát!" }, 429);
+          if (authLimited()) {
+            const msg = "Quá nhiều yêu cầu, vui lòng thử lại sau giây lát!";
+            return sendJson(res, { ok: false, State: -1110014, Status: -1, Message: msg, error: msg }, 429);
           }
         }
         const bodyStr = await readBody(req);
@@ -9558,7 +9545,20 @@ async function main() {
         if (pathLower.startsWith("/api/sdk/") || pathLower.startsWith("/sdk/")) {
           const parts = pathLower.split("/").filter(Boolean);
           const action = parts[parts.length - 1] || "";
-          return await handleSdkHttpRoute(action, queryToDict(parsedUrl.searchParams), "");
+          const query = queryToDict(parsedUrl.searchParams);
+          const peerSig = typeof req.headers["x-inu-peer-sig"] === "string" ? req.headers["x-inu-peer-sig"] : "";
+          const peerAccount = String(query.account || "");
+          // Bỏ qua giới hạn cho tra cứu exists có chữ ký hợp lệ từ server cùng cụm.
+          const trustedPeerExists =
+            action === "exists" &&
+            /^[0-9a-f]{24}$/.test(peerSig) &&
+            crypto.timingSafeEqual(Buffer.from(peerSig, "hex"), Buffer.from(signPeerAccountQuery(peerAccount), "hex"));
+          if (!trustedPeerExists && authLimited()) {
+            const msg = "Quá nhiều yêu cầu, vui lòng thử lại sau giây lát!";
+            // Client game chỉ đọc Message khi HTTP 200.
+            return sendJson(res, { ok: false, State: -1110014, Status: -1, Message: msg, error: msg }, 200);
+          }
+          return await handleSdkHttpRoute(action, query, "");
         }
 
         return await handleStatic(req, res, urlPath);

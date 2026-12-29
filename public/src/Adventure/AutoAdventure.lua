@@ -16,11 +16,6 @@ local autoFlag = false
 --当前搜索星数
 local curStarLv = 1
 local failedNodes = {} -- 记录本次自动战斗中在某个星级失败过的节点
-local function markFailedFight( fightInfo )
-    if fightInfo and fightInfo.nodeInfo and fightInfo.nodeInfo.NodeModelId then
-        failedNodes[tostring(fightInfo.nodeInfo.NodeModelId) .. "_" .. tostring(fightInfo.startCount or 0)] = true
-    end
-end
 --最大搜索星数
 local maxStarLv
 
@@ -42,6 +37,33 @@ local ifBoss
 local ifTrader
 --是否是噩梦副本的自动推图
 local isNightmare
+local MAX_RETRY = 2
+local lostTimes = {}
+local retryInfo = nil
+
+local function resetFailed()
+    failedNodes = {}
+    lostTimes = {}
+    retryInfo = nil
+end
+
+local function markFailedFight( fightInfo )
+    if fightInfo and fightInfo.nodeInfo and fightInfo.nodeInfo.NodeModelId then
+        local key = tostring(fightInfo.nodeInfo.NodeModelId) .. "_" .. tostring(fightInfo.startCount or 0)
+        if isNightmare then
+            failedNodes[key] = true
+            return
+        end
+        -- Thua chưa quá MAX_RETRY lần thì đánh lại ải đó
+        lostTimes[key] = (lostTimes[key] or 0) + 1
+        if lostTimes[key] <= MAX_RETRY then
+            retryInfo = fightInfo
+        else
+            failedNodes[key] = true
+            retryInfo = nil
+        end
+    end
+end
 
 --[[
     初始化自动战斗功能
@@ -71,6 +93,8 @@ function AutoAdventure:init( isWinFight,dropBoxButton,addCall,parent, onCallback
     end
 
     self.parent = parent
+    self.mUnmarkedLoss = (isWinFight == false)
+    if isWinFight then retryInfo = nil end
     self.addCall = addCall
     self.onCallback = onCallback
     --创建checkbox
@@ -140,7 +164,7 @@ function AutoAdventure:init( isWinFight,dropBoxButton,addCall,parent, onCallback
                 --第一次初始化 curstart lv 为 1星
                 if firstInit then
                     curStarLv = 1
-                    failedNodes = {}
+                    resetFailed()
                     --maxChapter = 1
                     --需要从当前的章节开始
                     local fightInfo = clone(BattleDataCache:getFightInfo())
@@ -162,6 +186,7 @@ function AutoAdventure:init( isWinFight,dropBoxButton,addCall,parent, onCallback
                     if not isWinFight then
                         local fightInfo = clone(BattleDataCache:getFightInfo())
                         markFailedFight(fightInfo)
+                        self.mUnmarkedLoss = false
                     end
                 end
 
@@ -276,7 +301,7 @@ function AutoAdventure:runAutoFight()
     if firstInit then
         --初始化数据
         curStarLv = 1
-        failedNodes = {}
+        resetFailed()
         --maxChapter = 1
         --需要从当前的章节开始
         local fightInfo = clone(BattleDataCache:getFightInfo())
@@ -295,6 +320,10 @@ function AutoAdventure:runAutoFight()
         end
 
         firstInit = false
+    elseif self.mUnmarkedLoss then
+        -- Ghi nhận trận thua khi bấm tiếp tục
+        markFailedFight(clone(BattleDataCache:getFightInfo()))
+        self.mUnmarkedLoss = false
     end
 
     --找到需要挑战的信息
@@ -882,7 +911,7 @@ function AutoAdventure:popupPanel( parent,onCloseCallback,chapterID)
                         needLookBack = true
                     end
                     curStarLv = 1
-                    failedNodes = {}
+                    resetFailed()
                     --maxChapter = 1
                 end
 
@@ -1090,6 +1119,30 @@ function AutoAdventure:getNeedChallengeInfo(allowSameNode)
     --查找每个章节
     local chapterList = BattleDataCache:readChapterList()
     if not chapterList then return nil end
+
+    -- Ưu tiên đánh lại ải vừa thua
+    local again = retryInfo
+    retryInfo = nil
+    if not isNightmare and again and again.chapter and again.nodeInfo and again.nodeInfo.NodeModelId and again.startCount then
+        local temp, nodelist = BattleDataCache:readBattleNodes(again.chapter.ChapterModelId)
+        if nodelist then
+            local node = nil
+            for _, v in pairs(nodelist) do
+                if v.NodeModelId == again.nodeInfo.NodeModelId then
+                    node = v
+                    break
+                end
+            end
+            if node then
+                node.ModelData = clone(BattleNodeModel.items[node.NodeModelId])
+                local info = {chapter = again.chapter, nodeInfo = node, startCount = again.startCount}
+                if (node.StarCount or 0) < again.startCount and AutoAdventure:infoAvailable(info, true) then
+                    return info
+                end
+            end
+        end
+    end
+
     local totalChapters = table.maxn(chapterList)
     if maxChapter < 1 or maxChapter > totalChapters then
         maxChapter = 1
@@ -1163,7 +1216,9 @@ function AutoAdventure:getNeedChallengeInfo(allowSameNode)
 
     -- Fallback: allow retrying the current node at next star level / remaining count instead of stopping
     if not allowSameNode then
-        failedNodes = {}
+        found = findInRange(1, 1, true)
+        if found then return found end
+        resetFailed()
         found = findInRange(1, 1, true)
         if found then return found end
     end
@@ -1278,7 +1333,7 @@ function AutoAdventure:seniorAutoBattle( parent, chapterID )
             needLookBack = true
         end
         curStarLv = 1
-        failedNodes = {}
+        resetFailed()
         --maxChapter = 1
 
     end

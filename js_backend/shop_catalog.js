@@ -38,7 +38,7 @@ export function syncRenameCardPrice(rows) {
     return rows;
 }
 
-// Các vật phẩm cũ không còn tác dụng, không cho bán trong shop
+// Lệnh Đình Chiến: bấm thẳng nút Đình Chiến chỉ tốn 20 KC nên không bán trong shop
 const NO_SELL_GOODS = new Set([16050004]);
 
 // Các món thêm, mỗi ngày mua có giới hạn. Sửa giá trong adnim, bảng "shop.goods"

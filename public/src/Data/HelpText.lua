@@ -102,9 +102,9 @@ local HelpText = {
         "3. Hết sự kiện, quà tự gửi vào Khu Quà ngoài sảnh. Bạn không cần bấm nhận ở đây.",
     },
     TimedActivityRankLayer = {
-        "1. Nạp tiền thì được điểm. Mỗi máy chủ có bảng xếp hạng riêng.",
-        "2. Tiêu điểm ở Shop Tích Điểm không làm bạn tụt hạng.",
-        "3. Có từ 100 điểm và đang đứng ở hạng có quà thì nút nhận sáng lên. Mỗi người nhận một lần.",
+        "1. Nạp tiền trong lúc sự kiện mở thì được điểm. Mỗi máy chủ có bảng xếp hạng riêng.",
+        "2. Tiêu điểm ở Shop Tích Điểm không làm bạn tụt hạng. Bằng điểm thì ai đạt trước đứng trên.",
+        "3. Hết sự kiện, ai đứng ở hạng có quà và có từ 100 điểm thì được gửi quà vào Khu Quà.",
     },
     TimedMountExchangeLayer = {
         "1. Cứ tiêu 10 Kim Cương ở bất cứ đâu trong game thì được 1 điểm.",
@@ -240,6 +240,7 @@ local HelpText = {
         "3. Sao kiếm được ở đây dùng để Ngộ Đạo trong mục Tu Luyện, giúp cả đội mạnh lên.",
         "4. Ải đã qua có thể đánh lại nhiều lần để gom đồ.",
         "5. Thể Lực tự hồi 1 điểm mỗi 6 phút khi chưa đầy.",
+        "6. Bật Auto mà thua một ải thì game đánh lại ải đó thêm 2 lần, vẫn thua mới sang ải khác. Thua không mất Thể Lực.",
     },
     AdventureElite = {
         "1. Mỗi ngày có hai đợt, lúc 0 giờ và 18 giờ. Mỗi đợt được bù lại thành 3 lượt.",
@@ -305,8 +306,12 @@ local HelpText = {
     GrabTreasureScene = {
         "1. Gom đủ mảnh thì ghép được Bảo Vật: Thú Cưỡi và Sách.",
         "2. Mỗi lần Tầm Bảo tốn 2 Hoạt Lực. Thắng thì nhận Vàng, EXP và có cơ hội được mảnh.",
-        "3. Đối thủ càng mạnh hơn bạn thì càng khó thắng.",
-        "4. Tự Động Tìm Báu đánh nhiều lần liền. Hợp Nhanh ghép hết số mảnh đang đủ.",
+        "3. Đối thủ có nút Cướp Mảnh đang giữ đúng mảnh bạn tìm. Cướp được thì họ mất 1 mảnh.",
+        "4. Đối thủ tên Bóng chỉ là hình bóng của người chơi khác, đánh không ai mất mảnh.",
+        "5. Mỗi ngày một người mất nhiều nhất 3 mảnh, và không bị cùng một người cướp hai lần. Từ 0 đến 8 giờ không ai bị cướp.",
+        "6. Bấm Đình Chiến thì 2 giờ không ai cướp được mảnh của bạn, dùng nhiều lần thì cộng thêm giờ. Đi cướp người khác thì mất Đình Chiến.",
+        "7. Đối thủ càng mạnh hơn bạn thì càng khó thắng.",
+        "8. Tự Động Tìm Báu đánh nhiều lần liền. Hợp Nhanh ghép hết số mảnh đang đủ.",
     },
     ArenaHomeScene = {
         "1. Đánh người xếp trên mình. Thắng thì bạn lấy hạng của họ, họ xuống hạng của bạn.",

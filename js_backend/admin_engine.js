@@ -650,7 +650,7 @@ export function normalizeEventPhases(list) {
 }
 
 // Sự kiện có quà xếp hạng, hết đợt máy chủ tự trả
-export const RANK_PAYOUT_SUBS = new Set([4410, 4421, 4422]);
+export const RANK_PAYOUT_SUBS = new Set([4410, 4421, 4422, 4430, 6313, 6413]);
 
 export function pruneExpiredAdminEvents(conn, nowSec = nowTs(), onExpire = null) {
   if (!conn) return { removed: 0, list: [] };

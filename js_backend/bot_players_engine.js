@@ -7,6 +7,7 @@ import * as apk_config_engine from "./apk_config_engine.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
+import * as steal from "./treasure_steal.js";
 
 const _HERO_CONFIG = "HeroModel.json";
 const _DEBRIS_CONFIG = "TreasureDebrisModel.json";
@@ -552,6 +553,13 @@ export function resolve_treasure_debris_shards(treasureModelId) {
 export function get_treasure_loot_targets(conn, playerId, treasureId = 0, debrisId = 0) {
   const row = conn.execute("SELECT lv FROM players WHERE player_id = ?", [playerId]).fetchone();
   const playerLv = Number(row ? (row.lv !== undefined ? row.lv : row[0]) : 20);
+  const now = nowTs();
+  const shardId = Math.trunc(Number(debrisId || 0));
+
+  // Có mã mảnh mới tìm chủ thật và ghi nhớ danh sách
+  const ownerPool = shardId > 0 ? (steal.findOwners(conn, playerId, shardId, now) || []) : [];
+  const allOwnerIds = new Set(ownerPool.map((r) => String(r.player_id !== undefined ? r.player_id : r[0])));
+
   const candidates = conn
     .execute(
       `
@@ -564,16 +572,46 @@ export function get_treasure_loot_targets(conn, playerId, treasureId = 0, debris
       `,
       [playerId, playerLv],
     )
-    .fetchall();
+    .fetchall() || [];
 
-  if (!candidates || candidates.length === 0) {
+  const shadowPool = candidates.filter(
+    (r) => !allOwnerIds.has(String(r.player_id !== undefined ? r.player_id : r[0])),
+  );
+  // Chừa chỗ cuối cho bóng (IsRobot 0) nếu còn ứng viên bóng
+  const maxOwners = shadowPool.length > 0 ? 5 : 6;
+  const shownOwners = ownerPool.slice(0, maxOwners);
+  if (shardId > 0) {
+    steal.rememberList(
+      playerId,
+      shardId,
+      shownOwners.map((r) => String(r.player_id !== undefined ? r.player_id : r[0])),
+      now,
+    );
+  }
+
+  const shadowNeed = Math.max(0, 6 - shownOwners.length);
+  let selectedShadows = [];
+  if (shadowPool.length > 0 && shadowNeed > 0) {
+    // Rotate deterministically on repeated requests so refresh exposes other opponents.
+    const offset = Math.floor(now / 2) % shadowPool.length;
+    const rotated = shadowPool.slice(offset).concat(shadowPool.slice(0, offset));
+    selectedShadows = rotated.slice(0, shadowNeed);
+  }
+
+  if (shownOwners.length === 0 && selectedShadows.length === 0) {
     return [];
   }
 
-  // Rotate deterministically on repeated requests so refresh exposes other opponents.
-  const offset = Math.floor(nowTs() / 2) % candidates.length;
-  const rotated = candidates.slice(offset).concat(candidates.slice(0, offset));
-  const selected = rotated.slice(0, 6);
+  let ownedQty = 0;
+  if (shardId > 0) {
+    for (const item of get_treasure_debris_list(conn, playerId)) {
+      if (Number(item.TreasureDebrisModelId || 0) === shardId) {
+        ownedQty = Number(item.Num || 0);
+        break;
+      }
+    }
+  }
+  const realLootPro = Math.min(5, 2 + Math.max(0, ownedQty));
 
   const heroModels = _hero_models();
   const validIds = new Set(Object.keys(heroModels).map((k) => Number(k)));
@@ -582,9 +620,7 @@ export function get_treasure_loot_targets(conn, playerId, treasureId = 0, debris
     : (validIds.size > 0 ? Math.min(...validIds) : 12011005);
 
   const lootProEnums = [1, 1, 2, 2, 3, 3];
-  const result = [];
-  for (let idx = 0; idx < selected.length; idx += 1) {
-    const r = selected[idx];
+  const makeEntry = (r, idx, isRobot, isReal, lootProEnum) => {
     const targetId = String(r.player_id !== undefined ? r.player_id : r[0]);
     const rawName = r.player_name !== undefined ? r.player_name : r[1];
     const rawLv = r.lv !== undefined ? r.lv : r[2];
@@ -595,19 +631,30 @@ export function get_treasure_loot_targets(conn, playerId, treasureId = 0, debris
     if (validIds.size > 0 && !validIds.has(heroId)) {
       heroId = fallbackHero;
     }
-    const name = String(rawName || `Bot_${idx}`);
+    const baseName = String(rawName || `Bot_${idx}`);
     const level = Math.max(1, Number(rawLv || 20));
     const fap = Math.max(1000, Number(rawFap || 15000));
-    result.push({
+    return {
       LootPlayerId: targetId,
-      Name: name,
+      Name: isReal ? baseName : `Bóng ${baseName}`,
       Lv: level,
       FAP: fap,
       HeroModelId: heroId,
       PVPInterLv: 0,
-      IsRobot: idx < 5 ? 1 : 0,
-      LootProEnum: lootProEnums[idx],
-    });
+      IsRobot: isRobot,
+      LootProEnum: lootProEnum,
+      Real: isReal,
+    };
+  };
+
+  const result = [];
+  for (const r of shownOwners) {
+    result.push(makeEntry(r, result.length, 0, 1, realLootPro));
+  }
+  for (let i = 0; i < selectedShadows.length; i += 1) {
+    const isLast = i === selectedShadows.length - 1;
+    const idx = result.length;
+    result.push(makeEntry(selectedShadows[i], idx, isLast ? 0 : 1, 0, isLast ? realLootPro : lootProEnums[idx]));
   }
   return result;
 }
@@ -1361,6 +1408,15 @@ export function perform_treasure_loot(
     return [{ __error: "Thể lực không đủ để cướp bảo vật!" }, null];
   }
 
+  const real = modeNorm === "single" && !unlimited && targetId && steal.wasListed(playerId, targetId, selectedDebris, nowTs());
+  if (real) {
+    if (!steal.canLose(conn, targetId, playerId, selectedDebris, nowTs())) {
+      return [{ IfTargetCanLoot: 0 }, null];
+    }
+    // Cướp thật thì tự hủy miễn chiến của mình
+    steal.clearTruce(conn, playerId, nowTs());
+  }
+
   const myFap = unlimited ? 0 : _player_value(conn, playerId, "fap");
   let winChance = 1;
   if (!unlimited && modeNorm !== "onekey" && targetId) {
@@ -1407,7 +1463,15 @@ export function perform_treasure_loot(
     wonRuns = 1;
     // Diminishing drop rate as player already owns more of this rare shard
     const dropProb = Math.max(0.15, 0.75 / (1.0 + ownedQty));
-    const lootSuccess = Math.random() < dropProb ? 1 : 0;
+    let lootSuccess = Math.random() < dropProb ? 1 : 0;
+    if (lootSuccess && real) {
+      const attRow = conn.execute("SELECT player_name FROM players WHERE player_id = ?", [playerId]).fetchone();
+      const attackerName = String(attRow ? (attRow.player_name ?? attRow[0] ?? "") : "");
+      // Không lấy được mảnh từ nạn nhân thì coi như cướp hụt
+      if (!steal.takeShard(conn, playerId, attackerName, targetId, selectedDebris, nowTs())) {
+        lootSuccess = 0;
+      }
+    }
     let cards;
     if (lootSuccess) {
       grant_treasure_debris(conn, playerId, selectedDebris, 1);
@@ -1430,6 +1494,7 @@ export function perform_treasure_loot(
       IfTargetCanLoot: 1,
       IsWinFight: 1,
       IsWinLootSuccess: lootSuccess,
+      IsReal: real ? 1 : 0,
       BaseGetGameResourceList: [
         {
           PlayerAttr: [

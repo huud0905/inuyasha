@@ -22,13 +22,11 @@ function TimedActivityRankLayer:ctor(params)
     self.model = {
         des = TR("参加游戏里对应的游戏的模块,就可以获取相应的积分。根据积分进行排名,\n根据排名进行发放奖励。积分每达到%d分,就可以领取一次奖励。"),
         rewardScore = 0,
-        ticket = 0,
         point = 0,
         rank = 0,
         lessScore = 0,
         timeout = 0,  
         list = nil,
-        request = "GetReward",
     }
     self:initUI()
     self:requestSync()
@@ -135,43 +133,16 @@ function TimedActivityRankLayer:initUI()
         timeValue:setString(formatTime(time))
     end
 
-    --领取按钮
-    self.mObtainBtn = ui.newButton({
-        normalImage = "c_7.png",
-        text = TR("领取"),
-        fontSize = 25,
-        size = cc.size(120, 50),
-        textColor = ColorList.ccBtnText,
-        outlineColor = ColorList.ccOutline,
-        outlineSize = 2,
-        position = cc.p(520, posY),
-        clickAction = function()
-            if self.model.ticket == 0 then 
-                ui.showFlashView{text = TR("没有可领取的奖励")}
-            else
-                self:requestObtain()
-            end
-        end,
+    local autoMailLabel = ui.newLabel({
+        text        = "Hết sự kiện, quà tự gửi vào Khu Quà",
+        needOutLine = true,
+        font        = _FONT_PANGWA,
+        size        = 20,
+        color       = ColorList.ccWhite,
+        dimensions  = cc.size(270, 0),
     })
-    self.handler.obtain = function(ticket)
-        self.mObtainBtn:loadTextureNormal(ticket > 0 and "c_7.png" or "c_84.png")
-        self.mObtainBtn:loadTexturePressed(ticket > 0 and "c_7.png" or "c_84.png")
-    end
-    parent:addChild(self.mObtainBtn)
-
-    --抽奖券
-    local ticketLable = ui.createLabelWithBg({
-        bgFilename = "xshd_90.png",
-        labelStr = string.format("%d", self.model.ticket),
-        offset = 20,
-        alignType = ui.TEXT_ALIGN_RIGHT,
-        needShadow = true,
-    })
-    ticketLable:setPosition(cc.p(620, posY))
-    self.handler.ticket = function(ticket)
-        ticketLable:setString(string.format("%d", ticket))
-    end
-    parent:addChild(ticketLable)
+    autoMailLabel:align(display.LEFT_CENTER, 440, posY)
+    parent:addChild(autoMailLabel)
 
     --帮助
     local helpBtn = ui.newButton({
@@ -334,37 +305,15 @@ function TimedActivityRankLayer:handleSync(ok, content)
     end
 
     self.model.rewardScore = content["RewardScore"] or 0
-    self.model.ticket = content["CanRewardCount"] or 0
     self.model.lessScore = content["LessScore"] or 0
     self.model.rank = content["Rank"] or 0
     self.model.point = content["Score"] or 0
     self.model.list = content["RankList"] or {}
 
-    self.handler.ticket(self.model.ticket)
     --self.handler.des(self.model.rewardScore)
-    self.handler.obtain(self.model.ticket)
     self.handler.rank(self.model.rank)
     self.handler.point(self.model.point)
     self.handler.list(self.model.list)
-end
-
---请求领取
-function TimedActivityRankLayer:requestObtain()
-    self.params.parent:newRequest({
-        module   = "TimedScoreRank",
-        method   = self.model.request,
-        data     = {self.params.enumId},
-        callback = self.handleObtain,
-        context  = self,
-    })
-end
-
---领取回复
-function TimedActivityRankLayer:handleObtain(ok, content)
-    if not ok then return end
-    self.params.updateHandler()
-    Ctrl.showRewardList(content)
-    self:requestSync()
 end
 
 return TimedActivityRankLayer

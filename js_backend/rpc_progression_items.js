@@ -11,6 +11,7 @@ import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as bot_players_engine from "./bot_players_engine.js";
+import { readNews } from "./treasure_steal.js";
 import {
   load_feature_state,
   save_feature_state,
@@ -1813,7 +1814,13 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
         TreasureInfo: granted.TreasureInfo,
       }, granted);
     }
-    return ok({ IsTreasureDebrisNotEnough: 0, TreasureInfo: [] }, avatar);
+    // Đồng bộ lại mảnh bảo vật phòng trường hợp mảnh vừa bị cướp
+    return ok(
+      { IsTreasureDebrisNotEnough: 0, TreasureInfo: [] },
+      shards.length > 0
+        ? { ...(avatar || {}), TreasureDebrisInfo: bot_players_engine.get_treasure_debris_avatar_map(conn, player_id, shards) }
+        : avatar,
+    );
   }
 
   if (key === "treasureloot.treasuredebristargetlist") {
@@ -1853,11 +1860,36 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
     "treasurelootprotect.gettreasurelootprotectinfo",
     "treasurelootprotect.treasurelootprotect",
   ].includes(key)) {
-    // Tầm Bảo không mất mảnh khi bị đánh nên không thu phí Đình Chiến.
+    const state = _state(conn, player_id, "treasurelootprotect", emptyState);
     if (key.endsWith("treasurelootprotect")) {
-      return err("Tầm Bảo không ai lấy được mảnh của bạn nên không cần Đình Chiến");
+      const cfg = Object.values(apk_config_engine._load_items("TreasureLootConfig.json") || {})[0] || {};
+      let avatar = {};
+      if (!temp_unlimited_config.is_unlimited()) {
+        const [paidResource, resourceAvatar] = spend_resource_str(
+          conn, player_id, String(cfg.protectUseResource || "1605,16050004,1"), ctx
+        );
+        if (paidResource) {
+          avatar = resourceAvatar;
+        } else {
+          const [paidDiamond, diamondAvatar] = spend_currency(
+            conn, player_id, "diamond", Number(cfg.protectUseDiamond) || 20
+          );
+          if (!paidDiamond) return err("Không đủ vật phẩm hoặc Kim Cương để bật miễn chiến");
+          avatar = diamondAvatar;
+        }
+      }
+      state.EndTime = Math.max(nowTs(), _int(state.EndTime)) + (Number(cfg.perProtectTime) || 7200);
+      _save(conn, player_id, "treasurelootprotect", state);
+      return ok({ EndTime: _int(state.EndTime) }, avatar);
     }
-    return ok({ EndTime: 0 });
+    if (_int(arg(data, 0, 0)) === 1) {
+      const { News, Ids } = readNews(conn, player_id);
+      const avatar = Ids.length > 0
+        ? { TreasureDebrisInfo: bot_players_engine.get_treasure_debris_avatar_map(conn, player_id, Ids) }
+        : undefined;
+      return ok({ EndTime: _int(state.EndTime), News }, avatar);
+    }
+    return ok({ EndTime: _int(state.EndTime) });
   }
 
   if (module === "warfarespirit" && ["addspirittest", "spiritlvup", "spiritlvupmax", "spiritsell"].includes(method)) {

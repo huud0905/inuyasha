@@ -194,7 +194,7 @@ function GrabListScene:createCellNode(itemInfo)
     node:addChild(heroCard)
 
     --抢夺按钮
-    local button = ui.newButton({
+    local buttonParams = {
         normalImage   = "c_7.png",
         text = TR("寻宝"),
         fontSize = 28,
@@ -219,14 +219,15 @@ function GrabListScene:createCellNode(itemInfo)
                 self:requestCapture()
                 return
             end
-            if self.isProtect then
+            -- Chỉ cảnh báo miễn chiến với người thật
+            if self.isProtect and itemInfo.Real == 1 then
                 local messageBox = require("Common.MessageBoxLayer").new({
                     bgImage = "c_43.png",
                     title = TR("寻宝"),
                     closeBtnImage = "c_15.png",
                     leftBtnTitle = TR("取消"),
                     rightBtnTitle = TR("确定"),
-                    content = TR("你处于免战状态，寻宝玩家将清除所有免战时间，确定要寻宝吗？"),
+                    content = "Bạn đang Đình Chiến. Đi cướp mảnh thì mất hết thời gian Đình Chiến còn lại. Vẫn cướp chứ?",
                     rightBtnCallback =function(target)
                         target:removeFromParent()
                         self:requestCapture()
@@ -238,7 +239,10 @@ function GrabListScene:createCellNode(itemInfo)
             end
         end,
         position = cc.p(bgSize.width * 0.75, bgSize.height * 0.2),
-    })
+    }
+    buttonParams.text = itemInfo.Real == 1 and "Cướp Mảnh" or TR("寻宝")
+    buttonParams.fontSize = itemInfo.Real == 1 and 24 or 28
+    local button = ui.newButton(buttonParams)
     node:addChild(button)
     table.insert(self.mGrobBtnList, button)
     --- 添加到掠夺按钮列表中，用于新手引导
@@ -307,6 +311,11 @@ function GrabListScene:createCellNode(itemInfo)
     if itemInfo.IsRobot == 1 then
         nameLable:setColor(ColorList.ccGreen)
     end
+    -- Đánh dấu người thật và giới hạn độ rộng tên
+    if itemInfo.Real == 1 then
+        nameLable:setColor(cc.c3b(255, 110, 70))
+    end
+    nameLable:setScale(math.min(1, 185 / math.max(1, nameLable:getContentSize().width)))
     node:addChild(nameLable)
 
 
@@ -452,7 +461,14 @@ function GrabListScene:responseCapture(event)
     if event and event.Status == 0 then
         if event.Value.IfTargetCanLoot == 0 then
             ui.showFlashView({parent = cc.Director:getInstance():getRunningScene(), text = TR("该玩家碎片已经被寻宝！")})
+            if not grabData.target and self.mListNode and not tolua.isnull(self.mListNode) then
+                self:requestTargetList()
+            end
             return
+        end
+
+        if grabData.infor and grabData.infor.Real == 1 then
+            self.time = 0
         end
 
         if not (event.Value and event.Value.FightInfo) then

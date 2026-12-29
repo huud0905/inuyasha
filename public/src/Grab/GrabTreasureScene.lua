@@ -331,6 +331,158 @@ function GrabTreasureScene:createStaticBg(target)
     self.mBaseNode = cc.Node:create()
     self.mParentSprite:addChild(self.mBaseNode)
 
+    --免战按钮
+    local btInfo = {
+        {
+            normalImage   = "db_4.png",
+            scaleX = 0.7,
+            scaleY = 0.7,
+            clickAction = function()
+                local tempLayer = require("Common.CommonPopLayer").new({
+                    Title = TR("免战"),
+                    DIYCallback = function(target,BgSprite,mBgSize)  -- DIY 函数
+
+                        require("Config.TreasureLootConfig")
+                        local useTable = TreasureLootConfig.items[1]
+                        local material = splitStrBySep(useTable.protectUseResource, ",")
+
+                        --消耗
+                        local buttons = {
+                            {
+                                normalImage = "c_7.png",
+                                anchorPoint = cc.p(0.5, 0.5),
+                                text = TR("确定"),
+                                fontSize = 26,
+                                scale  = 0.9,
+                                textColor = ColorList.ccBtnText,
+                                outlineColor = ColorList.ccOutline,
+                                clickAction = function()
+                                    if NetworkResData:getGoodsCountByModelId(tonumber(material[2])) >= tonumber(material[3]) then
+                                        self:requestLootProtect(1,target)
+                                    else
+                                        if  NetworkResData:getPlayerAttr(ResourcetypeSub.eDiamond) >= useTable.protectUseDiamond then
+                                            self:requestLootProtect(2,target)
+                                        else
+                                         --todo
+                                            ui.showFlashView({parent = self, text = TR("钻石数量不足！")})
+                                            --注销对话框
+                                            target:removeFromParent()
+                                        end
+                                    end
+                                end,
+                                position = cc.p(mBgSize.width * 0.7, mBgSize.height * 0.15),
+                            },
+                            {
+                                normalImage = "c_7.png",
+                                text = TR("取消"),
+                                fontSize = 26,
+                                scale  = 0.9,
+                                textColor = ColorList.ccBtnText,
+                                outlineColor = ColorList.ccOutline,
+                                anchorPoint = cc.p(0.5, 0.5),
+                                clickAction = function()
+                                    --注销对话框
+                                    target:removeFromParent()
+                                end,
+                                position = cc.p(mBgSize.width * 0.3, mBgSize.height * 0.15),
+                            },
+                        }
+                        for i, var in ipairs(buttons) do
+                            local pButton = ui.newButton(var)
+                            BgSprite:addChild(pButton)
+                        end
+
+                        --消耗
+                        local useLable  = ui.newLabel({
+                            text = TR("消耗"),
+                            size = 24,
+                            color = ColorList.ccBlack,
+                            outlineColor = nil,
+                            outlineSize = 0,
+                        })
+                        useLable:setPosition(cc.p( mBgSize.width * 0.18, mBgSize.height * 0.58))
+                        useLable:setAnchorPoint(cc.p(0, 0.5))
+                        BgSprite:addChild(useLable)
+
+                        local count = NetworkResData:getGoodsCountByModelId(tonumber(material[2]))
+                        local card = createCardNode({resourceTypeSub = material[1],  modelId = material[2], num = count, cardShowAttrs = {}})
+                        card:setPosition(cc.p(mBgSize.width * 0.38, mBgSize.height * 0.58))
+                        BgSprite:addChild(card)
+
+                        --具体的数值
+                        local battleValue = ui.newLabel({
+                            text = string.format("{6c0101}X%d{000000}"..TR("或").."{%s}{6c0101}x%d", material[3], GetPlayerAttrImage(ResourcetypeSub.eDiamond) ,useTable.protectUseDiamond),
+                            size = 24,
+                            color = ColorList.ccBlack,
+                            outlineColor = nil,
+                            outlineSize = 0,
+                        })
+                        battleValue:setPosition(cc.p(mBgSize.width * 0.46, mBgSize.height * 0.58))
+                        battleValue:setAnchorPoint(cc.p(0, 0.5))
+                        BgSprite:addChild(battleValue)
+
+                        --拥有
+                        local useLable  = ui.newLabel({
+                            text = TR("拥有"),
+                            size = 24,
+                            color = ColorList.ccBlack,
+                            outlineColor = nil,
+                            outlineSize = 0,
+                        })
+                        useLable:setPosition(cc.p( mBgSize.width * 0.18, mBgSize.height * 0.42))
+                        useLable:setAnchorPoint(cc.p(0, 0.5))
+                        BgSprite:addChild(useLable)
+
+                        local card = createCardNode({resourceTypeSub = material[1],  modelId = material[2], num = count, cardShowAttrs = {}})
+                        card:setPosition(cc.p(mBgSize.width * 0.38, mBgSize.height * 0.42))
+                        BgSprite:addChild(card)
+
+                        --具体的数值
+                        local battleValue = ui.newLabel({
+                            text = string.format("{6c0101}X%d", NetworkResData:getGoodsCountByModelId(tonumber(material[2]))),
+                            size = 26,
+                            color = ColorList.ccBlack,
+                            outlineColor = nil,
+                            outlineSize = 0,
+                        })
+                        battleValue:setPosition(cc.p(mBgSize.width * 0.46, mBgSize.height * 0.42))
+                        battleValue:setAnchorPoint(cc.p(0, 0.5))
+                        BgSprite:addChild(battleValue)
+
+                        local  waringLable = ui.newLabel({
+                            text = string.format(TR("单次可免战").."{6c0101}%d{000000}"..TR("小时,可叠加"),useTable.perProtectTime / 3600),
+                            size = 24,
+                            color = ColorList.ccBlack,
+                            outlineColor = nil,
+                            outlineSize = 0,
+                        })
+                        waringLable:setPosition(cc.p(mBgSize.width * 0.5, mBgSize.height * 0.85))
+                        waringLable:setAnchorPoint(cc.p(0.5, 0.5))
+                        BgSprite:addChild(waringLable)
+
+                        local  tishiLable = ui.newLabel({
+                            text = TR("免战期间内寻宝其他玩家将解除免战"),
+                            size = 24,
+                            color = ColorList.ccBlack,
+                            outlineColor = nil,
+                            outlineSize = 0,
+                        })
+                        tishiLable:setPosition(cc.p(mBgSize.width * 0.5, mBgSize.height * 0.78))
+                        tishiLable:setAnchorPoint(cc.p(0.5, 0.5))
+                        BgSprite:addChild(tishiLable)
+                    end
+                })
+                tempLayer:setPosition(cc.p(0, 0))
+                cc.Director:getInstance():getRunningScene():addChild(tempLayer)
+            end,
+            position = cc.p(220, 500),
+        },
+    }
+
+    for i, var in ipairs(btInfo) do
+        local pButton = ui.newButton(var)
+        self.mParentSprite:addChild(pButton)
+    end
 end
 
 function GrabTreasureScene:protectTime()
@@ -364,7 +516,7 @@ end
 --请求免战时间网络函数(刚开始进入界面的时候调用)
 function GrabTreasureScene:requestProtectTime()
     LoadingWait:begin(self)
-    HttpRequest("TreasureLootProtect","GetTreasureLootProtectInfo", {}, handler(self, self.responseProtectTime))
+    HttpRequest("TreasureLootProtect","GetTreasureLootProtectInfo", {1}, handler(self, self.responseProtectTime))
 end
 
 function GrabTreasureScene:responseProtectTime(event)
@@ -380,7 +532,49 @@ function GrabTreasureScene:responseProtectTime(event)
             self.mMianLayer:removeFromParent()
             self.mMianLayer = nil
         end
+        if type(event.Value.News) == "table" and #event.Value.News > 0 then
+            self:refreshUi()
+            self:showStolen(event.Value.News)
+        end
     end
+end
+
+-- Hiện thông báo mảnh bị cướp từ lần xem trước
+function GrabTreasureScene:showStolen(news)
+    local list = {}
+    for i = 1, #news do
+        list[i] = news[i]
+    end
+    table.sort(list, function(a, b)
+        return (a.T or 0) > (b.T or 0)
+    end)
+
+    local lines = {}
+    local limit = math.min(#list, 4)
+    for i = 1, limit do
+        local item = list[i]
+        local name = item.N or "Ai đó"
+        local model = item.D and TreasureDebrisModel.items[item.D]
+        local shardName = model and model.name or "mảnh"
+        local timeStr = item.T and os.date("!%H:%M %d/%m", item.T + 25200) or "--:--"
+        lines[#lines + 1] = string.format("%s cướp 1 %s lúc %s", name, shardName, timeStr)
+    end
+    if #list > 4 then
+        lines[#lines + 1] = string.format("và %d mảnh nữa", #list - 4)
+    end
+    lines[#lines + 1] = "Bấm Đình Chiến để 2 giờ không bị cướp."
+
+    local messageBox = require("Common.MessageBoxLayer").new({
+        bgImage = "c_43.png",
+        title = "Bị Cướp Mảnh",
+        closeBtnImage = "c_15.png",
+        middleBtnTitle = TR("确定"),
+        content = table.concat(lines, "\n"),
+        middleBtnCallback = function(target)
+            target:removeFromParent()
+        end,
+    })
+    self:addChild(messageBox)
 end
 
 --[[

@@ -13,7 +13,7 @@ import * as mp from "./multiplayer_store.js";
 import { kc2027On } from "./kc_2027.js";
 import * as recruit_runs from "./recruit_runs.js";
 import * as vietqr from "./vietqr_engine.js";
-import { boughtWithoutDouble, markDoubleUsed, maxSinglePaidVnd, maxSinglePaidVndInWindow, paidTotalVnd, paidTotalVndInWindow, restoreFirstDoubleUsed, singlePaidAmountsVnd, singlePaidAmountsVndInWindow, tierVnd, trimFirstChargeOrderHistory, usedDoubleProducts, vipFromVnd, vipProgressVnd } from "./first_charge.js";
+import { boughtWithoutDouble, confirmedPaidVnd, markDoubleUsed, maxSinglePaidVnd, maxSinglePaidVndInWindow, paidTotalVnd, paidTotalVndInWindow, restoreFirstDoubleUsed, singlePaidAmountsVnd, singlePaidAmountsVndInWindow, tierVnd, trimFirstChargeOrderHistory, usedDoubleProducts, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import {
   ok,
   err,
@@ -232,6 +232,21 @@ export function record_timed_diamond_spend(conn, player_id, diamondSpent = 0, no
 const _TIMED_RANK_CACHE = new Map();
 const _TIMED_RANK_TTL_SEC = 60;
 
+// Điểm tích luỹ từ các đơn đã thanh toán trong khung giờ sự kiện
+function scoreInWindow(state, startTs, endTs) {
+  const history = Array.isArray(state?.OrderHistory) ? state.OrderHistory : [];
+  let val = 0;
+  let at = 0;
+  for (const order of history) {
+    if (confirmedPaidVnd(order) <= 0) continue;
+    const time = _int(order.ConfirmedAt, 0) || _int(order.CreatedAt, 0);
+    if (time < startTs || time > endTs) continue;
+    val += Math.max(10, _int(order.ChargePoint, 0) * 10);
+    if (time > at) at = time;
+  }
+  return { val, at };
+}
+
 function _getTimedRankList(conn, kind, sid, winStart, winEnd, now, noCache = false) {
   if (!conn || !winStart) return [];
   const cacheKey = `${kind}:${sid}:${winStart}:${winEnd}`;
@@ -241,7 +256,7 @@ function _getTimedRankList(conn, kind, sid, winStart, winEnd, now, noCache = fal
       return hit.list;
     }
   }
-  const feature = kind === "charge" ? "player_charge_events" : "rank_use";
+  const feature = kind === "use" ? "rank_use" : "player_charge_events";
   const rows = conn.execute(
     `SELECT pfs.player_id, pfs.data_json
      FROM player_feature_state pfs
@@ -261,14 +276,20 @@ function _getTimedRankList(conn, kind, sid, winStart, winEnd, now, noCache = fal
       continue;
     }
     if (!st || typeof st !== "object") continue;
-    const val = kind === "charge"
-      ? paidTotalVndInWindow(st, winStart, winEnd)
-      : (_int(st.Start, 0) === winStart ? Math.max(0, _int(st.Num, 0)) : 0);
+    let val = 0;
+    let at = 0;
+    if (kind === "charge") {
+      val = paidTotalVndInWindow(st, winStart, winEnd);
+    } else if (kind === "score") {
+      ({ val, at } = scoreInWindow(st, winStart, winEnd));
+    } else {
+      val = _int(st.Start, 0) === winStart ? Math.max(0, _int(st.Num, 0)) : 0;
+    }
     if (val > 0) {
-      list.push({ pid, val });
+      list.push({ pid, val, at });
     }
   }
-  list.sort((a, b) => (b.val - a.val) || (a.pid < b.pid ? -1 : a.pid > b.pid ? 1 : 0));
+  list.sort((a, b) => (b.val - a.val) || (a.at - b.at) || (a.pid < b.pid ? -1 : a.pid > b.pid ? 1 : 0));
   if (!noCache) {
     if (_TIMED_RANK_CACHE.size >= 64) {
       for (const [k, v] of _TIMED_RANK_CACHE) {
@@ -319,10 +340,25 @@ function xssbRunScores(conn, sid, start, forPay = false) {
   return list;
 }
 
+const SCORE_RANK_SUBS = [4430, 6313, 6413];
+const SCORE_RANK_MIN = 100;
+
+function scoreRankTiers(table) {
+  if (!table || typeof table !== "object") return [];
+  const pairs = Array.isArray(table)
+    ? table.map((v, i) => [i + 1, v])
+    : Object.entries(table).map(([k, v]) => [_int(k, 0), v]);
+  return pairs
+    .filter(([num, res]) => num > 0 && typeof res === "string")
+    .map(([Num, ResourceList]) => ({ Num, NeedMinNum: SCORE_RANK_MIN, ResourceList }))
+    .sort((a, b) => a.Num - b.Num);
+}
+
 // bảng quà đúng như người chơi thấy trong đợt (kể cả quà riêng của đợt), vì lúc trả thì đợt đã hết
 function rankTiersAt(conn, key, endTs) {
   const own = activePhaseRewardValue(conn, key, 0, endTs);
   const table = own !== undefined ? own : rewardTable(conn, key, {}, admin_engine.getEventServerContext());
+  if (key === "chargescore.rank") return scoreRankTiers(table);
   return Array.isArray(table) ? table : [];
 }
 
@@ -399,10 +435,13 @@ export function settle_timed_rank_event(conn, ev, now = Math.floor(Date.now() / 
   if (!conn || !ev) return { delivered: 0 };
   const moduleSub = mp.safeInt(ev.moduleSub, 0);
   if (moduleSub === 4410) return settle_xssb_rank(conn, ev, Math.floor(Number(now)) || nowTs());
-  if (moduleSub !== 4421 && moduleSub !== 4422) return { delivered: 0 };
+  const isScore = SCORE_RANK_SUBS.includes(moduleSub);
+  if (moduleSub !== 4421 && moduleSub !== 4422 && !isScore) return { delivered: 0 };
   const settleNow = Number.isFinite(Number(now)) ? Math.floor(Number(now)) : Math.floor(Date.now() / 1000);
-  const kind = moduleSub === 4421 ? "charge" : "use";
-  const eventLabel = kind === "charge" ? "Đua Top Nạp" : "Đua Top Tiêu Phí";
+  const kind = moduleSub === 4421 ? "charge" : isScore ? "score" : "use";
+  const eventLabel = kind === "charge" ? "Đua Top Nạp" : kind === "score" ? "Đua Top Tích Điểm" : "Đua Top Tiêu Phí";
+  const rewardKey = kind === "charge" ? "rank.charge" : kind === "score" ? "chargescore.rank" : "rank.use";
+  const unitLabel = kind === "charge" ? "VND nạp" : kind === "score" ? "điểm" : "Kim Cương tiêu";
 
   const endTs = admin_engine.parseDateTimeToSec(ev.endDate);
   if (endTs <= 0) return { delivered: 0 };
@@ -410,7 +449,7 @@ export function settle_timed_rank_event(conn, ev, now = Math.floor(Date.now() / 
   if (startTs <= 0) startTs = Math.max(0, endTs - 7 * 86400);
   if (startTs <= 0) return { delivered: 0 };
 
-  const tiersRaw = rankTiersAt(conn, kind === "charge" ? "rank.charge" : "rank.use", endTs);
+  const tiersRaw = rankTiersAt(conn, rewardKey, endTs);
   const tiers = (Array.isArray(tiersRaw) ? [...tiersRaw] : [])
     .sort((a, b) => _int(a?.Num, 0) - _int(b?.Num, 0));
 
@@ -459,7 +498,7 @@ export function settle_timed_rank_event(conn, ev, now = Math.floor(Date.now() / 
         admin_engine.sendRewardMail(conn, {
           target: pid,
           title: `Quà ${eventLabel} - Hạng ${rank}`,
-          content: `Chúc mừng bạn đạt Hạng ${rank} sự kiện ${eventLabel} với ${val} ${kind === "charge" ? "VND nạp" : "Kim Cương tiêu"}!`,
+          content: `Chúc mừng bạn đạt Hạng ${rank} sự kiện ${eventLabel} với ${val} ${unitLabel}!`,
           resources,
         });
         paid.keys[payKey] = settleNow;
@@ -2963,77 +3002,75 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
 
   // TimedScoreRank (TimedActivityRankLayer -> GetInfo / GetReward).
   if (key.startsWith("timedscorerank.")) {
-    const feature = "timed_charge_score";
+    if (key !== "timedscorerank.getinfo") {
+      return err("Quà sẽ tự gửi vào Khu Quà khi sự kiện kết thúc");
+    }
     const sid = mp.getPlayerServerId(conn, player_id);
-    let state = _state(conn, player_id, feature, { Score: 0, RankScore: 0, Bought: {}, RankRewardClaimed: false });
-    const rankShared = mp.loadSharedState(conn, mp.serverScope(sid), "shared_timed_score_rank", () => ({ scores: {} }));
-    const rawScores = rankShared.scores && typeof rankShared.scores === "object" ? Object.values(rankShared.scores) : [];
-    // Upgraded Top 1-5 leaderboard rewards matching new VND pricing (1M = 60k KC)
-    const rewardStrings = Object.values(rewardTable(conn, "chargescore.rank", { _reward_entry }));
-    const seenPids = new Set();
-    const entries = [];
-    for (const r of rawScores) {
-      if (!r || typeof r !== "object") continue;
-      const rPid = String(r.PlayerId || "").trim();
-      if (rPid && seenPids.has(rPid)) continue;
-      if (rPid) seenPids.add(rPid);
-      let rName = String(r.PlayerName || "").trim();
-      if (!rName && rPid) {
-        const dbP = conn.execute("SELECT player_name FROM players WHERE player_id = ? LIMIT 1", [rPid]).fetchone();
-        rName = String(dbP?.player_name ?? dbP?.[0] ?? "").trim();
-      }
-      entries.push({
-        PlayerId: rPid,
-        PlayerName: rName || "Chiến Binh",
-        Score: _int(r.Score, 0),
-      });
-    }
-    const bots = [
-      { PlayerId: "bot-sr-1", PlayerName: "Sesshomaru", Score: 3000 },
-      { PlayerId: "bot-sr-2", PlayerName: "Kikyo", Score: 2000 },
-      { PlayerId: "bot-sr-3", PlayerName: "Naraku", Score: 1200 },
-    ];
-    for (const b of bots) {
-      if (entries.length >= 5) break;
-      if (!entries.some((e) => e.PlayerId === b.PlayerId)) entries.push(b);
-    }
-    entries.sort((a, b) => b.Score - a.Score);
-    const myScore = Math.max(_int(state.EarnedScore, 0), _int(state.RankScore, 0), _int(state.Score, 0));
-    let myRank = 0;
-    entries.forEach((e, idx) => {
-      if (e.PlayerId === String(player_id)) myRank = idx + 1;
-    });
-    const hasRankReward = myRank > 0 && myRank <= rewardStrings.length;
-    if (myRank === 0 && myScore > 0) {
-      myRank = entries.length + 1;
-    }
     const reqActId = _int(_arg(args, 0, 0), 0);
-    const rankEnd = admin_engine.getActiveEventEndTime(conn, { activityId: reqActId, moduleSubs: [4430, 6313, 6413] }, end_time);
-    const rewardThreshold = 100;
-    const canRewardCount = hasRankReward && myScore >= rewardThreshold && !state.RankRewardClaimed ? 1 : 0;
+    const win = admin_engine.getActiveEventWindow(conn, { activityId: reqActId, moduleSubs: SCORE_RANK_SUBS }, end_time);
+    const tiers = scoreRankTiers(rewardTable(conn, "chargescore.rank", { _reward_entry }, admin_engine.getEventServerContext()));
+    const ranked = win.start > 0 ? _getTimedRankList(conn, "score", sid, win.start, win.end, nowTs()) : [];
 
-    if (key === "timedscorerank.getinfo") {
-      return ok({
-        EndDate: rankEnd,
-        RewardScore: rewardThreshold,
-        CanRewardCount: canRewardCount,
-        LessScore: rewardThreshold,
-        Rank: myRank,
-        Score: myScore,
-        RankList: entries.slice(0, 10).map((e, idx) => ({
-          Rank: idx + 1,
-          PlayerName: e.PlayerName,
-          Score: e.Score,
-          RewardList: rewardStrings[idx] ?? "",
-        })),
-      });
+    // Đọc thẳng trạng thái nạp để không ghi bản ghi rỗng khi xem bảng
+    let myScore = 0;
+    if (win.start > 0) {
+      const ownRow = conn.execute(
+        "SELECT data_json FROM player_feature_state WHERE player_id = ? AND feature = ? LIMIT 1",
+        [String(player_id), "player_charge_events"]
+      ).fetchone();
+      let ownState = null;
+      try {
+        const raw = ownRow?.data_json ?? ownRow?.[0];
+        ownState = typeof raw === "string" ? JSON.parse(raw) : raw;
+      } catch {
+        ownState = null;
+      }
+      myScore = scoreInWindow(ownState, win.start, win.end).val;
     }
-    if (canRewardCount <= 0) {
-      return err("Không đủ điều kiện hoặc đã nhận thưởng BXH điểm");
+
+    const myIdx = ranked.findIndex((e) => e.pid === String(player_id));
+    const myRank = myIdx >= 0 ? myIdx + 1 : 0;
+
+    const topPids = ranked.slice(0, tiers.length).map((e) => e.pid);
+    const nameMap = new Map();
+    if (topPids.length > 0) {
+      const placeholders = topPids.map(() => "?").join(",");
+      const nameRows = conn.execute(
+        `SELECT player_id, player_name FROM players WHERE player_id IN (${placeholders})`,
+        topPids
+      ).fetchall() || [];
+      for (const nr of nameRows) {
+        const pid = String(nr.player_id ?? nr[0] ?? "");
+        const pname = String(nr.player_name ?? nr[1] ?? "").trim();
+        if (pid && pname) nameMap.set(pid, pname);
+      }
     }
-    state.RankRewardClaimed = true;
-    return _claim_res(feature, state, _parse_res_triple_str(rewardStrings[myRank - 1]), {
+
+    const rankList = tiers.map((tier, idx) => {
+      const entry = ranked[idx];
+      if (!entry) {
+        return {
+          Rank: tier.Num,
+          PlayerName: "Chưa có ai",
+          RewardList: tier.ResourceList,
+        };
+      }
+      return {
+        Rank: tier.Num,
+        PlayerName: nameMap.get(entry.pid) || "Chiến Binh",
+        Score: entry.val,
+        RewardList: tier.ResourceList,
+      };
+    });
+
+    return ok({
+      EndDate: win.end,
+      RewardScore: SCORE_RANK_MIN,
       CanRewardCount: 0,
+      LessScore: SCORE_RANK_MIN,
+      Rank: myRank,
+      Score: myScore,
+      RankList: rankList,
     });
   }
 

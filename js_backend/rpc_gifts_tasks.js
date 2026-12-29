@@ -516,7 +516,7 @@ export function record_daily_task_progress(
 
   // ID 3: 5 lần Đoạt Bảo
   if (key === "treasureloot.treasureloot") {
-    add(3, 1);
+    if (val.IfTargetCanLoot !== 0) add(3, 1);
   } else if (key === "treasureloot.treasurelootforcount") {
     const cnt = Array.isArray(val.ChoiceGameResource) && val.ChoiceGameResource.length > 0
       ? val.ChoiceGameResource.length
