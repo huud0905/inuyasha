@@ -55,4 +55,20 @@ Name: "{autodesktop}\InuYasha"; Filename: "{app}\InuYasha.exe"; WorkingDir: "{ap
 
 [Run]
 Filename: "{app}\InuYasha.exe"; WorkingDir: "{app}"; Description: "Launch InuYasha now"; Flags: nowait postinstall skipifsilent
-Filename: "{app}\InuYasha.exe"; WorkingDir: "{app}"; Flags: nowait skipifnotsilent
+Filename: "{app}\InuYasha.exe"; WorkingDir: "{app}"; Flags: nowait skipifnotsilent; Check: ShouldRelaunch
+
+[Code]
+function ShouldRelaunch: Boolean;
+var
+  I: Integer;
+begin
+  Result := True;
+  for I := 1 to ParamCount do
+  begin
+    if CompareText(ParamStr(I), '/NOLAUNCH') = 0 then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
+end;

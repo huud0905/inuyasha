@@ -56,6 +56,13 @@ std::atomic<bool> g_promptOpen{false};
 std::thread g_workerThread;
 
 std::mutex g_activeHandlesMutex;
+
+std::mutex g_pendingMutex;
+std::wstring g_pendingPackagePath;
+std::wstring g_pendingAppDir;
+std::wstring g_pendingExeName;
+std::wstring g_pendingTempDir;
+bool g_pendingUseInnoSetup{false};
 HINTERNET g_activeSession = nullptr;
 HINTERNET g_activeConnect = nullptr;
 HINTERNET g_activeRequest = nullptr;
@@ -823,11 +830,13 @@ void RequestCleanGameExit() {
     ExitProcess(0);
 }
 
-bool LaunchInnoSetupUpdate(const std::wstring& setupPath, const std::wstring& workingDir) {
+bool LaunchInnoSetupUpdate(const std::wstring& setupPath, const std::wstring& workingDir, bool onExit = false) {
     // /SILENT shows a small progress bar without wizard prompts;
     // /CLOSEAPPLICATIONS closes any lingering process; /NORESTART prevents reboot;
     // installer.iss [Run] with skipifnotsilent automatically relaunches InuYasha.exe.
-    const wchar_t* params = L"/SILENT /CLOSEAPPLICATIONS /NORESTART";
+    const wchar_t* params = onExit
+        ? L"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOCLOSEAPPLICATIONS /NOLAUNCH"
+        : L"/SILENT /CLOSEAPPLICATIONS /NORESTART";
     HINSTANCE res = ShellExecuteW(
         nullptr,
         L"open",
@@ -842,7 +851,8 @@ bool LaunchPortableZipUpdate(
     const std::wstring& zipPath,
     const std::wstring& appDir,
     const std::wstring& exeName,
-    const std::wstring& tempDir) {
+    const std::wstring& tempDir,
+    bool onExit = false) {
     const std::wstring scriptPath = tempDir + L"\\apply_portable_update.ps1";
 
     // Write UTF-8 with BOM so Windows PowerShell 5.1 reads Unicode paths safely.
@@ -851,7 +861,8 @@ bool LaunchPortableZipUpdate(
         "  [int]$TargetPid,\r\n"
         "  [string]$ZipPath,\r\n"
         "  [string]$AppDir,\r\n"
-        "  [string]$ExeName\r\n"
+        "  [string]$ExeName,\r\n"
+        "  [int]$NoRelaunch = 0\r\n"
         ")\r\n"
         "$ErrorActionPreference = 'Stop'\r\n"
         "for ($i = 0; $i -lt 60; $i++) {\r\n"
@@ -881,7 +892,7 @@ bool LaunchPortableZipUpdate(
         "}\r\n"
         "try { Remove-Item -LiteralPath $extractDir -Recurse -Force -ErrorAction SilentlyContinue } catch {}\r\n"
         "$targetExe = Join-Path $AppDir $ExeName\r\n"
-        "if (Test-Path -LiteralPath $targetExe) {\r\n"
+        "if ($NoRelaunch -eq 0 -and (Test-Path -LiteralPath $targetExe)) {\r\n"
         "  Start-Process -FilePath $targetExe -WorkingDirectory $AppDir\r\n"
         "}\r\n";
 
@@ -911,6 +922,9 @@ bool LaunchPortableZipUpdate(
         L" -ZipPath \"" + zipPath + L"\"" +
         L" -AppDir \"" + appDir + L"\"" +
         L" -ExeName \"" + exeName + L"\"";
+    if (onExit) {
+        cmd += L" -NoRelaunch 1";
+    }
 
     std::vector<wchar_t> cmdBuf(cmd.begin(), cmd.end());
     cmdBuf.push_back(L'\0');
@@ -1051,6 +1065,15 @@ void UpdateWorkerMain() {
             }
         }
 
+        {
+            std::lock_guard<std::mutex> lock(g_pendingMutex);
+            g_pendingPackagePath = finalPath;
+            g_pendingAppDir = appDir;
+            g_pendingExeName = exeName;
+            g_pendingTempDir = tempDir;
+            g_pendingUseInnoSetup = useInnoSetup;
+        }
+
         if (g_stopRequested.load()) return;
 
         // 5. Prompt the user once the verified package is ready on disk.
@@ -1062,7 +1085,7 @@ void UpdateWorkerMain() {
             msg += L"\nN\u1ED9i dung c\u1EADp nh\u1EADt:\n" + Utf8ToWide(rel.notes) + L"\n";
         }
         msg += L"\nB\u1EA1n c\u00F3 mu\u1ED1n c\u00E0i \u0111\u1EB7t v\u00E0 kh\u1EDFi \u0111\u1ED9ng l\u1EA1i game ngay b\u00E2y gi\u1EDD kh\u00F4ng?\n"
-               L"(Ch\u1ECDn \"No\" \u0111\u1EC3 ti\u1EBFp t\u1EE5c ch\u01A1i, game s\u1EBD h\u1ECFi l\u1EA1i \u1EDF l\u1EA7n m\u1EDF sau.)";
+               L"(Ch\u1ECDn \"No\" \u0111\u1EC3 ti\u1EBFp t\u1EE5c ch\u01A1i; b\u1EA3n c\u1EADp nh\u1EADt s\u1EBD t\u1EF1 \u0111\u1ED9ng c\u00E0i \u0111\u1EB7t khi b\u1EA1n tho\u00E1t game.)";
 
         // Pass nullptr owner HWND to avoid cross-thread input queue deadlocks.
         g_promptOpen.store(true);
@@ -1077,12 +1100,21 @@ void UpdateWorkerMain() {
             return;
         }
 
+        {
+            std::lock_guard<std::mutex> lock(g_pendingMutex);
+            g_pendingPackagePath.clear();
+            g_pendingAppDir.clear();
+            g_pendingExeName.clear();
+            g_pendingTempDir.clear();
+            g_pendingUseInnoSetup = false;
+        }
+
         // 6. Launch installer / portable updater and exit cleanly.
         bool launched = false;
         if (useInnoSetup) {
-            launched = LaunchInnoSetupUpdate(finalPath, tempDir);
+            launched = LaunchInnoSetupUpdate(finalPath, tempDir, false);
         } else {
-            launched = LaunchPortableZipUpdate(finalPath, appDir, exeName, tempDir);
+            launched = LaunchPortableZipUpdate(finalPath, appDir, exeName, tempDir, false);
         }
 
         if (launched) {
@@ -1132,6 +1164,34 @@ void StopBackgroundUpdateCheck() {
             }
         }
     }
+
+    std::wstring pendingPackagePath;
+    std::wstring pendingAppDir;
+    std::wstring pendingExeName;
+    std::wstring pendingTempDir;
+    bool pendingUseInno = false;
+    {
+        std::lock_guard<std::mutex> lock(g_pendingMutex);
+        pendingPackagePath = std::move(g_pendingPackagePath);
+        pendingAppDir = std::move(g_pendingAppDir);
+        pendingExeName = std::move(g_pendingExeName);
+        pendingTempDir = std::move(g_pendingTempDir);
+        pendingUseInno = g_pendingUseInnoSetup;
+        g_pendingPackagePath.clear();
+        g_pendingAppDir.clear();
+        g_pendingExeName.clear();
+        g_pendingTempDir.clear();
+        g_pendingUseInnoSetup = false;
+    }
+
+    if (!pendingPackagePath.empty()) {
+        if (pendingUseInno) {
+            LaunchInnoSetupUpdate(pendingPackagePath, pendingTempDir, true);
+        } else {
+            LaunchPortableZipUpdate(pendingPackagePath, pendingAppDir, pendingExeName, pendingTempDir, true);
+        }
+    }
+
     g_started.store(false);
 }
 
