@@ -12,6 +12,102 @@
   let _feedTab = "all";
   let _lbTab = "fap";
 
+  function parseUtc7Date(str) {
+    if (!str || typeof str !== "string") return null;
+    const trimmed = str.trim();
+    if (!trimmed) return null;
+    const iso = trimmed.replace(" ", "T") + (/[Z+-]\d{2}:?\d{2}$/.test(trimmed) ? "" : "+07:00");
+    const ms = Date.parse(iso);
+    return isNaN(ms) ? null : ms;
+  }
+
+  function formatEventDates(ev, isStory = false) {
+    if (ev.permanent) {
+      return isStory ? "Mở thường trực" : "Mở thường trực trên toàn cụm";
+    }
+    const startMs = parseUtc7Date(ev.startDate);
+    const endMs = parseUtc7Date(ev.endDate);
+
+    if (!startMs && !endMs) {
+      const raw = [ev.startDate, ev.endDate].filter(Boolean).join(" – ");
+      return raw ? escHtml(raw) : "";
+    }
+
+    const nowMs = Date.now();
+    const currentYearUtc7 = new Date(nowMs + 7 * 3600 * 1000).getUTCFullYear();
+
+    function getDateInfo(ms) {
+      if (!ms) return null;
+      const d = new Date(ms + 7 * 3600 * 1000);
+      return {
+        day: String(d.getUTCDate()).padStart(2, "0"),
+        month: String(d.getUTCMonth() + 1).padStart(2, "0"),
+        year: d.getUTCFullYear()
+      };
+    }
+
+    const sInfo = getDateInfo(startMs);
+    const eInfo = getDateInfo(endMs);
+
+    let rangeStr = "";
+    if (sInfo && eInfo) {
+      const needYear = (sInfo.year !== eInfo.year) || (eInfo.year !== currentYearUtc7);
+      if (needYear) {
+        rangeStr = `${sInfo.day}/${sInfo.month}/${sInfo.year} – ${eInfo.day}/${eInfo.month}/${eInfo.year}`;
+      } else {
+        rangeStr = `${sInfo.day}/${sInfo.month} – ${eInfo.day}/${eInfo.month}`;
+      }
+    } else if (sInfo) {
+      rangeStr = sInfo.year !== currentYearUtc7 ? `${sInfo.day}/${sInfo.month}/${sInfo.year}` : `${sInfo.day}/${sInfo.month}`;
+    } else if (eInfo) {
+      rangeStr = eInfo.year !== currentYearUtc7 ? `${eInfo.day}/${eInfo.month}/${eInfo.year}` : `${eInfo.day}/${eInfo.month}`;
+    }
+
+    let relStr = "";
+    if (startMs && nowMs < startMs) {
+      const diffMs = startMs - nowMs;
+      if (diffMs >= 86400000) {
+        relStr = `mở sau ${Math.floor(diffMs / 86400000)} ngày`;
+      } else if (diffMs >= 3600000) {
+        relStr = `mở sau ${Math.floor(diffMs / 3600000)} giờ`;
+      } else {
+        relStr = `mở sau ${Math.max(1, Math.floor(diffMs / 60000))} phút`;
+      }
+    } else if (endMs && nowMs > endMs) {
+      relStr = "đã kết thúc";
+    } else if (endMs) {
+      const diffMs = endMs - nowMs;
+      if (diffMs >= 86400000) {
+        relStr = `còn ${Math.floor(diffMs / 86400000)} ngày`;
+      } else if (diffMs >= 3600000) {
+        relStr = `còn ${Math.floor(diffMs / 3600000)} giờ`;
+      } else {
+        relStr = `còn ${Math.max(1, Math.floor(diffMs / 60000))} phút`;
+      }
+    }
+
+    if (isStory) {
+      if (rangeStr && relStr) return `${escHtml(rangeStr)}<br>${escHtml(relStr)}`;
+      return escHtml(rangeStr || relStr);
+    } else {
+      if (rangeStr && relStr) return `${escHtml(rangeStr)} · ${escHtml(relStr)}`;
+      return escHtml(rangeStr || relStr);
+    }
+  }
+
+  function formatGcExpiry(endDateStr) {
+    if (!endDateStr) return "";
+    const endMs = parseUtc7Date(endDateStr);
+    if (!endMs) return endDateStr;
+    const d = new Date(endMs + 7 * 3600 * 1000);
+    const day = String(d.getUTCDate()).padStart(2, "0");
+    const month = String(d.getUTCMonth() + 1).padStart(2, "0");
+    const year = d.getUTCFullYear();
+    const nowMs = Date.now();
+    const currentYearUtc7 = new Date(nowMs + 7 * 3600 * 1000).getUTCFullYear();
+    return year === currentYearUtc7 ? `${day}/${month}` : `${day}/${month}/${year}`;
+  }
+
   function applySmartOsLabel() {
     const ua = navigator.userAgent || "";
     const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -43,13 +139,13 @@
     const themes = ["is-gold", "is-shikon", "is-emerald"];
     activeEvs.forEach((ev, idx) => {
       const label = ev.status === "upcoming" ? "Sắp mở" : "Đang diễn ra";
-      const timeText = ev.permanent ? "Mở thường trực" : `${ev.startDate || ""} → ${ev.endDate || ""}`;
+      const timeHtml = formatEventDates(ev, true);
       cards.push(`
         <a class="fb-story-card ${themes[idx % themes.length]}" href="/su-kien">
           <span class="fb-story-badge">${escHtml(label)}</span>
           <div class="fb-story-bottom">
             <strong>${escHtml(ev.name || ev.title || "Sự kiện")}</strong>
-            <small>${escHtml(timeText)}</small>
+            <small>${timeHtml}</small>
           </div>
         </a>`);
     });
@@ -103,13 +199,15 @@
         const cls = r === 1 ? "rank-1" : r === 2 ? "rank-2" : r === 3 ? "rank-3" : "";
         const val = mode === "lv" ? `Lv.${fmtNum(p.lv)}` : fmtNum(p.fap);
         const sub = mode === "lv" ? `LC ${fmtNum(p.fap)}` : `Lv.${fmtNum(p.lv)}`;
+        const sCode = p.serverName ? p.serverName.split(" - ")[0] : "S" + p.serverId;
+        const sFull = p.serverName || "S" + p.serverId;
         return `
-          <div class="fb-lb-row">
+          <div class="fb-lb-row" title="${escHtml(sFull)}">
             <div class="fb-lb-left">
               <span class="rank-medal ${cls}">${r}</span>
               <div style="min-width:0;">
                 <div class="fb-lb-name">${escHtml(p.playerName)}</div>
-                <div class="fb-lb-sub">${escHtml(p.serverName || "S" + p.serverId)} • ${sub}</div>
+                <div class="fb-lb-sub">${escHtml(sCode)} • ${sub}</div>
               </div>
             </div>
             <strong class="fb-lb-val">${val}</strong>
@@ -186,15 +284,33 @@
           return `
             <div class="fb-card fb-post">
               <h3 class="fb-post-title">🎁 Giftcode</h3>
-              <ul>
-                ${item.data.map((g) => `
-                  <li>
-                    <strong>${escHtml(g.code)}</strong> · ${escHtml(g.name)}${g.minVip > 0 ? ` · VIP ${escHtml(g.minVip)} trở lên` : ""}
-                    <button type="button" class="fb-post-btn" data-copy-gc="${escHtml(g.code)}">Sao chép</button>
-                    <div>Hạn dùng: ${escHtml(g.endDate)} (UTC+7)${g.remaining >= 0 ? ` · Còn ${fmtNum(g.remaining)} lượt` : ""}</div>
-                    <div>${g.rewards.map((r) => `${escHtml(r.name || (r.ResourceTypeSub + ":" + r.ModelId))} ×${fmtNum(r.Num)}`).join(", ")}</div>
-                  </li>`).join("")}
-              </ul>
+              <div class="gc-grid">
+                ${item.data.map((g) => {
+                  const codeStr = String(g.code || "").trim();
+                  const nameStr = String(g.name || "").trim();
+                  const showName = nameStr && (!codeStr || !nameStr.toLowerCase().includes(codeStr.toLowerCase()));
+                  const expFormatted = formatGcExpiry(g.endDate);
+                  const expText = expFormatted ? `Hạn dùng đến ${escHtml(expFormatted)}` : "";
+                  const remText = g.remaining >= 0 ? `còn ${fmtNum(g.remaining)} lượt` : "";
+                  const vipText = g.minVip > 0 ? `VIP ${escHtml(g.minVip)} trở lên` : "";
+                  const mutedText = [vipText, expText, remText].filter(Boolean).join(" · ");
+                  const rewardsHtml = (g.rewards || []).map((r) => {
+                    const rName = r.name || (r.ResourceTypeSub + ":" + r.ModelId);
+                    return `<span class="gc-chip">${escHtml(rName)} ×${fmtNum(r.Num)}</span>`;
+                  }).join("");
+
+                  return `
+                    <div class="gc-card">
+                      <div class="gc-head">
+                        <span class="gc-code">${escHtml(g.code)}</span>
+                        <button type="button" class="fb-post-btn gc-copy-btn" data-copy-gc="${escHtml(g.code)}">Sao chép</button>
+                      </div>
+                      ${showName ? `<div class="gc-name">${escHtml(nameStr)}</div>` : ""}
+                      ${rewardsHtml ? `<div class="gc-rewards">${rewardsHtml}</div>` : ""}
+                      ${mutedText ? `<div class="gc-expiry">${mutedText}</div>` : ""}
+                    </div>`;
+                }).join("")}
+              </div>
             </div>`;
         }
         if (item.kind === "notice") {
@@ -224,9 +340,7 @@
           ev.status === "upcoming"
             ? '<span class="badge badge-warn">Sắp mở</span>'
             : '<span class="badge badge-ok">Đang diễn ra</span>';
-        const timeStr = ev.permanent
-          ? "Mở thường trực trên toàn cụm"
-          : `Thời gian: ${escHtml(ev.startDate || "")} → ${escHtml(ev.endDate || "")}`;
+        const timeStr = formatEventDates(ev, false);
         return `
           <article class="fb-card fb-post">
             <div class="fb-post-head">
@@ -325,21 +439,21 @@
 
     function renderList() {
       const { standings, tiers } = selected.campaign;
-      const rows = (standings?.[tab] || []).slice(0, 10);
+      const rows = (standings?.[tab] || []).slice(0, 5);
       const rewards = tiers?.[tab] || [];
       list.innerHTML = rows.map(({ rank, giftRank, name, value }) => {
         const cls = rank === 1 ? "rank-1" : rank === 2 ? "rank-2" : rank === 3 ? "rank-3" : "";
         const val = tab === "level" ? `Lv ${fmtNum(value)}` : tab === "fap" ? fmtNum(value) : "";
         const gift = giftRank ?? rank; // Top Nạp: hạng quà thật sau khi xét mức nạp tối thiểu
         const tier = rewards.find(({ from, to }) => from <= gift && gift <= to);
+        const titleAttr = tier?.extra?.length ? ` title="${escHtml(tier.extra.join(" · "))}"` : "";
         return `
-          <div class="fb-lb-row">
+          <div class="fb-lb-row"${titleAttr}>
             <div class="fb-lb-left">
               <span class="rank-medal ${cls}">#${escHtml(rank)}</span>
               <div style="min-width:0;">
                 <div class="fb-lb-name">${escHtml(name)}</div>
                 ${val ? `<div class="fb-lb-sub">${escHtml(val)}</div>` : ""}
-                ${tier?.extra?.length ? `<div class="fb-lb-sub">+ ${escHtml(tier.extra.join(" · "))}</div>` : ""}
               </div>
             </div>
             ${tier && tier.kc > 0 ? `<strong class="fb-lb-val" style="padding:2px 6px;border-radius:8px;background:var(--bg-card);">+${escHtml(fmtNum(tier.kc))} KC</strong>` : ""}
