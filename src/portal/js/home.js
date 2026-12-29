@@ -431,10 +431,23 @@
 
     function updateCountdown() {
       const remaining = selected.campaign.endSec * 1000 - Date.now();
+      if (remaining <= 0) {
+        countdown.textContent = "Đã hết giờ · chờ trao quà";
+        return;
+      }
       const hours = Math.floor(remaining / 3600000);
-      countdown.textContent = remaining <= 0
-        ? "Đã hết giờ · chờ trao quà"
-        : `Còn ${Math.floor(hours / 24)}d ${hours % 24}h`;
+      const days = Math.floor(hours / 24);
+      if (days >= 1) {
+        const remHours = hours % 24;
+        countdown.textContent = remHours > 0
+          ? `Còn ${days} ngày ${remHours} giờ`
+          : `Còn ${days} ngày`;
+      } else if (hours >= 1) {
+        countdown.textContent = `Còn ${hours} giờ`;
+      } else {
+        const minutes = Math.max(1, Math.floor(remaining / 60000));
+        countdown.textContent = `Còn ${minutes} phút`;
+      }
     }
 
     function renderList() {

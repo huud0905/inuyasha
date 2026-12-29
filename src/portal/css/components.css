@@ -3086,8 +3086,12 @@
   color: var(--text-muted);
 }
 
+/* Cột phải dài hơn màn hình: cuộn hết cột rồi ghim đáy, không để trống */
 .fb-rail-right {
-  position: static;
+  position: sticky;
+  top: auto;
+  bottom: 16px;
+  align-self: end;
   max-height: none;
   overflow: visible;
 }
