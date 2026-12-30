@@ -623,8 +623,7 @@ function GodDomainStrongholdLayer:fightBtnClicked(playerId)
             tuoguan     = display.tuoguan,
             skill       = display.skill,
             callback    = function(result)
-                -- 根据本地结果设置下胜利或者失败
-                info.IsWinFight = (info.Result.IsWin == true and 1 or 0)
+                -- Thắng thua (info.IsWinFight) do máy chủ chấm; trận vừa xem chạy trên bản sao nên info không có Result
                 -- 弹出结算界面
                 local layer = require("Grab.FightBalanceLayer").new({
                     type            = BattleType.eGodDomain,

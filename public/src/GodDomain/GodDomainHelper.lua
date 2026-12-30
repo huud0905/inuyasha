@@ -329,22 +329,7 @@ function GodDomainHelper:battleInfoCallback(data)
     self:resetCache()
     self.battleResultData = nil
 
-    -- 需要处理下, 把玩家的主动技能处理进去
-    for i, v in ipairs(data.Info) do
-        local tempTable = {}
-        for _, buffId in ipairs(v.SkillIds) do
-            local tempBuffModel = GoddomainChipbuffModel.items[buffId] 
-            if tempBuffModel.buffFireType == 1 then
-                table.insert(tempTable, {
-                    SkillId     = buffId,
-                    CdTime      = 0,
-                    ValidTime   = 0,
-                })
-            end
-        end
-        data.Info[i].ActiveSkillsInfo = tempTable
-        data.Info[i].ReceiveActiveSkillInfo = {}
-    end
+    self:fillPlayerSkills(data.Info)
     self:splitAllPlayerData(data.Info)
 
     -- 初始化资源点状态
@@ -356,6 +341,25 @@ function GodDomainHelper:battleInfoCallback(data)
 
     -- 通知进入战场页面
     Notification:postNotification(GodDomainHelper.Events.eGodDomainEnterBattle)
+end
+
+-- Kỹ năng chủ động của từng người, màn bản đồ cần cả khi vào trận đang diễn ra.
+function GodDomainHelper:fillPlayerSkills(playerData)
+    for i, v in ipairs(playerData) do
+        local tempTable = {}
+        for _, buffId in ipairs(v.SkillIds or {}) do
+            local tempBuffModel = GoddomainChipbuffModel.items[buffId] 
+            if tempBuffModel and tempBuffModel.buffFireType == 1 then
+                table.insert(tempTable, {
+                    SkillId     = buffId,
+                    CdTime      = 0,
+                    ValidTime   = 0,
+                })
+            end
+        end
+        playerData[i].ActiveSkillsInfo = tempTable
+        playerData[i].ReceiveActiveSkillInfo = {}
+    end
 end
 
 -- 推送类型:玩家二次登陆后,向玩家推送战场中的所有信息
@@ -409,6 +413,7 @@ function GodDomainHelper:loginAgainInfoCallback(data)
 
     self.battleResultData = nil
     local dataInfo = data.Info
+    self:fillPlayerSkills(dataInfo.AllPlayerInfo)
     self:splitAllPlayerData(dataInfo.AllPlayerInfo)
 
     -- 当前资源点信息，如存在

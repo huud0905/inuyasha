@@ -5861,10 +5861,9 @@ export function getTopRankingsAdmin(conn, opts = {}, maxLimit = 200) {
       if (!p) continue;
       try {
         const parsed = JSON.parse(sr.data_json || "{}");
-        const score = mp.safeInt(parsed?.Score, 0);
         const glory = mp.safeInt(parsed?.Glory, 0);
         const wins = mp.safeInt(parsed?.WinNum, 0);
-        const total = score > 0 ? score : glory;
+        const total = glory;
         if (total <= 0 && wins <= 0) continue;
         ranked.push({ ...p, score: total, extraLabel: `Vinh dự ${glory} / ${wins} thắng` });
       } catch {
