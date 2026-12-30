@@ -3459,6 +3459,12 @@ const usesSceneStencil = (node) => Boolean(node.stencil) &&
 const isStencilReady = (stencilDisplay) =>
   !(stencilDisplay?._sceneSpine && !stencilDisplay._sceneSpine._spineData);
 
+// Nhãn phiên bản: trước 0h 1/1/2027 (giờ VN, GMT+7) vẫn theo số rN, từ mốc đó là v2.0.0.
+const APP_LABEL_V2_FROM_MS = Date.UTC(2026, 11, 31, 17, 0, 0);
+function appVersionLabel(rev) {
+  if (Date.now() >= APP_LABEL_V2_FROM_MS) return 'v2.0.0';
+  return `v1.0.${Math.max(0, Number(rev) - 498)}`;
+}
 const activeRtMasks = new Set();
 const RT_MASK_RESOLUTION = 0.5;
 const EMPTY_RT_CLEAR_CONTAINER = new PIXI.Container();
@@ -4358,7 +4364,7 @@ async function start() {
   const BUILT_CLIENT_VERSION = 'r890';
   try {
     const verBadge = document.getElementById('app-version-badge');
-    if (verBadge) verBadge.textContent = `v1.0.${Math.max(0, Number(BUILT_CLIENT_VERSION.slice(1)) - 498)}`;
+    if (verBadge) verBadge.textContent = appVersionLabel(BUILT_CLIENT_VERSION.slice(1));
     window.__INU_APP_VERSION__ = BUILT_CLIENT_VERSION;
   } catch { /* ignore */ }
 
