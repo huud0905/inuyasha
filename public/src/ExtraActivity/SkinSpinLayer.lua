@@ -1,6 +1,6 @@
 --[[
     文件名：SkinSpinLayer.lua
-    描述：Vòng Quay Skin: băng thẻ chạy ngang rồi dừng ở skin trúng
+    描述：Vòng Quay Skin: một skin làm giải lớn, băng thẻ chạy ngang rồi dừng ở món trúng
 --]]
 
 require("Common.figure")
@@ -44,29 +44,34 @@ local function newBar(parent, x, y, w, h, color, alpha, zorder)
     return bar
 end
 
--- Thẻ skin, gốc toạ độ ở giữa thẻ; card.show(id) đổi sang skin khác
-local function newCard(id)
+-- Hình một món, co cho vừa khung size. Hình chưa tải xong trên web có cỡ 0 hoặc 1 thì tính là 90
+local function fitImage(sprite, size)
+    local real = sprite:getContentSize()
+    local side = math.max(real.width, real.height)
+    sprite:setScale(size / (side >= 8 and side or 90))
+end
+
+-- Thẻ quà, gốc toạ độ ở giữa thẻ; card.show(row) đổi sang món khác
+local function newCard(row)
     local card = cc.Node:create()
     local bg = ui.newScale9Sprite("c_1.png")
     bg:setContentSize(cc.size(CARD_W, CARD_H))
     card:addChild(bg)
-    local head = cc.Sprite:create("tx_11.png")
-    head:setScale(1.5)
-    head:setPosition(cc.p(0, 24))
-    card:addChild(head, 1)
+    local image = cc.Sprite:create("c_1.png")
+    image:setPosition(cc.p(0, 24))
+    card:addChild(image, 1)
     newBar(card, -CARD_W / 2 + 9, -CARD_H / 2 + 9, CARD_W - 18, 48, cc.c3b(10, 8, 24), 190, 1)
     local name = newText(card, "", 0, -CARD_H / 2 + 33, 18, nil, CARD_W - 20)
 
-    function card.show(newId)
-        local item = SkinSpin.item(newId)
-        if card.id == newId or not item then return end
-        card.id = newId
-        local color = SkinSpin.TIERS[item.tier].color
-        bg:setColor(color)
-        head:setTexture(item.head)
-        name:setString(item.name)
+    function card.show(newRow)
+        if card.row == newRow then return end
+        card.row = newRow
+        bg:setColor(SkinSpin.COLORS[newRow.tier])
+        image:setTexture(newRow.item.image)
+        fitImage(image, newRow.item.figure and 111 or 100)
+        name:setString(SkinSpin.title(newRow.item))
     end
-    card.show(id)
+    card.show(row)
     return card
 end
 
@@ -149,9 +154,10 @@ function SkinSpinLayer:onInfo(info)
     end
     self.mInfo = info
     self.mDiamondLabel = newPrice(self.mBgSprite, 130, 594, myDiamond())
-    self.mTimeLabel = newText(self.mBgSprite, "", 190, 72, 20, cc.c3b(200, 210, 240))
+    self.mTimeLabel = newText(self.mBgSprite, "", 860, 594, 20, cc.c3b(200, 210, 240))
     self:createReel()
-    self:createPool()
+    self:createSkin()
+    self:createBaits()
     self:createButtons()
     self:refreshTop()
 
@@ -184,6 +190,7 @@ function SkinSpinLayer:refreshTop()
         text = string.format("Còn %02d:%02d:%02d", math.floor(left / 3600), math.floor(left % 3600 / 60), math.floor(left % 60))
     end
     self.mTimeLabel:setString(text)
+    self:refreshShard()
 end
 
 function SkinSpinLayer:createReel()
@@ -199,7 +206,7 @@ function SkinSpinLayer:createReel()
 
     self.mCards = {}
     for i = 1, NODE_COUNT do
-        local card = newCard(self:idAt(i - 1))
+        local card = newCard(self:rowAt(i - 1))
         card.index = i - 1
         reel:addChild(card)
         self.mCards[i] = card
@@ -224,8 +231,8 @@ function SkinSpinLayer:createReel()
     self:layoutReel()
 end
 
--- Skin ở vị trí thứ index trên băng; chưa có thì lấp theo đúng tỉ lệ
-function SkinSpinLayer:idAt(index)
+-- Món ở vị trí thứ index trên băng; chưa có thì lấp theo đúng tỉ lệ
+function SkinSpinLayer:rowAt(index)
     if not self.mSeq[index] then
         self.mSeq[index] = SkinSpin.filler()
     end
@@ -238,7 +245,7 @@ function SkinSpinLayer:layoutReel()
     for index = first, first + NODE_COUNT - 1 do
         local card = self.mCards[index % NODE_COUNT + 1]
         card.index = index
-        card.show(self:idAt(index))
+        card.show(self:rowAt(index))
         local dx = index * STEP - self.mOffset
         card:setPosition(cc.p(CENTER_X + dx, REEL_H / 2))
         local near = math.max(0, 1 - math.abs(dx) / STEP)
@@ -284,11 +291,11 @@ function SkinSpinLayer:step(dt)
     performWithDelay(self, spin.done, 0.5)
 end
 
--- Cho băng chạy và dừng ở skin id
-function SkinSpinLayer:spinTo(id, done)
+-- Cho băng chạy và dừng ở món row
+function SkinSpinLayer:spinTo(row, done)
     local index = math.floor(self.mOffset / STEP) + (self.mFast and 14 or 42)
     for i = index + 1, index + NODE_COUNT do self.mSeq[i] = nil end
-    self.mSeq[index] = id
+    self.mSeq[index] = row
     self.mSpin = {
         index = index,
         from = self.mOffset,
@@ -299,58 +306,98 @@ function SkinSpinLayer:spinTo(id, done)
     }
 end
 
-function SkinSpinLayer:createPool()
-    -- Bậc và tỉ lệ
-    local width = 1010 / #SkinSpin.TIERS
-    for i, tier in ipairs(SkinSpin.TIERS) do
-        local x = 63 + (i - 0.5) * width
-        newBar(self.mBgSprite, x - 92, 272, 184, 30, cc.c3b(10, 6, 26), 170, 1)
-        newBar(self.mBgSprite, x - 92, 272, 6, 30, tier.color, 255, 2)
-        newText(self.mBgSprite, tier.name .. "  " .. SkinSpin.tierRate(i) .. "%", x + 2, 287, 19, tier.color)
+-- Skin của đợt này đứng bên trái, kèm tỉ lệ và số mảnh đang có
+function SkinSpinLayer:createSkin()
+    for _, row in ipairs(SkinSpin.mPool) do
+        if row.item.figure then self.mSkinRow = row end
     end
+    local row = self.mSkinRow
+    if not row then return end
+    local color = SkinSpin.COLORS[row.tier]
+    newBar(self.mBgSprite, 28, 22, 272, 292, cc.c3b(10, 6, 26), 170, 1)
+    newBar(self.mBgSprite, 28, 310, 272, 4, color, 255, 2)
+    ui.newEffect({
+        parent = self.mBgSprite,
+        effectName = "effect_ui_renwutupo_beijingguang",
+        animation = "guang",
+        position = cc.p(164, 206),
+        scale = 0.42,
+        loop = true,
+    }):setLocalZOrder(1)
+    local holder = cc.Node:create()
+    holder:setPosition(cc.p(164, 118))
+    self.mBgSprite:addChild(holder, 2)
+    figure.createFigure({ figureName = row.item.figure, parent = holder, position = cc.p(0, 0), scale = 0.46 })
+    local button = ui.newButton({
+        normalImage = "null.png",
+        size = cc.size(260, 190),
+        position = cc.p(164, 212),
+        clickAction = function()
+            if not self.mBusy then self:showWin(row) end
+        end,
+    })
+    self.mBgSprite:addChild(button, 3)
+    newText(self.mBgSprite, row.item.name, 164, 96, 25, color)
+    newText(self.mBgSprite, "Tỉ lệ " .. SkinSpin.rateText(row.rate), 164, 68, 19)
+    self.mShardLabel = newText(self.mBgSprite, "", 164, 42, 19, cc.c3b(150, 255, 150))
+end
 
+function SkinSpinLayer:refreshShard()
+    if not self.mShardLabel then return end
+    if SkinSpin.ownsSkin(self.mSkinRow.item.id) then
+        self.mShardLabel:setString("Đã có skin này")
+    else
+        local have, need = SkinSpin.shardCount(tonumber(self.mInfo.ShardId) or 0)
+        self.mShardLabel:setString(string.format("Mảnh %d/%d", have, need) .. (have >= need and ", ghép ở Túi" or ""))
+    end
+end
+
+-- Các quà mồi, món hiếm đứng trước; bấm vào xem tên
+function SkinSpinLayer:createBaits()
+    local baits = {}
+    for _, row in ipairs(SkinSpin.mPool) do
+        if row ~= self.mSkinRow then table.insert(baits, row) end
+    end
+    table.sort(baits, function(a, b)
+        if a.tier ~= b.tier then return a.tier > b.tier end
+        return a.res < b.res
+    end)
+    local cellW = math.max(72, math.min(98, 794 / math.max(1, #baits)))
     local list = ccui.ListView:create()
     list:setDirection(ccui.ScrollViewDir.horizontal)
     list:setBounceEnabled(true)
-    list:setContentSize(cc.size(1080, 104))
-    list:setPosition(cc.p(28, 156))
+    list:setContentSize(cc.size(796, 126))
+    list:setPosition(cc.p(316, 176))
     self.mBgSprite:addChild(list, 2)
-    -- Bậc hiếm nhất đứng trước
-    self.mOwnLabels = {}
-    for tier = #SkinSpin.TIERS, 1, -1 do
-        for _, row in ipairs(SkinSpin.mPool) do
-            if row.tier == tier then
-                local id = row.id
-                local cell = ccui.Layout:create()
-                cell:setContentSize(cc.size(95, 104))
-                local button = ui.newButton({
-                    normalImage = "c_1.png",
-                    position = cc.p(47, 52),
-                    clickAction = function()
-                        if not self.mBusy then self:showSkin(id) end
-                    end,
-                })
-                button:setColor(SkinSpin.TIERS[tier].color)
-                local head = cc.Sprite:create(SkinSpin.item(id).head)
-                if head then button:getExtendNode2():addChild(head) end
-                cell:addChild(button)
-                self.mOwnLabels[id] = newText(cell, "", 47, 18, 16, cc.c3b(150, 255, 150))
-                list:pushBackCustomItem(cell)
-            end
+    for _, row in ipairs(baits) do
+        local cell = ccui.Layout:create()
+        cell:setContentSize(cc.size(cellW, 126))
+        local button = ui.newButton({
+            normalImage = "c_1.png",
+            position = cc.p(cellW / 2, 78),
+            clickAction = function()
+                ui.showFlashView({ text = SkinSpin.title(row.item) .. ", tỉ lệ " .. SkinSpin.rateText(row.rate) })
+            end,
+        })
+        button:setScale((cellW - 6) / 90)
+        button:setColor(SkinSpin.COLORS[row.tier])
+        local image = cc.Sprite:create(row.item.image)
+        if image then
+            fitImage(image, 74)
+            button:getExtendNode2():addChild(image)
         end
-    end
-    self:refreshOwned()
-end
-
-function SkinSpinLayer:refreshOwned()
-    for id, label in pairs(self.mOwnLabels) do
-        label:setString(SkinSpin.ownCount(id) > 0 and "Đã có" or "")
+        if row.item.num > 1 then
+            newText(button:getExtendNode2(), "x" .. row.item.num, 16, -31, 20)
+        end
+        cell:addChild(button)
+        newText(cell, SkinSpin.rateText(row.rate), cellW / 2, 26, 18, SkinSpin.COLORS[row.tier])
+        list:pushBackCustomItem(cell)
     end
 end
 
 function SkinSpinLayer:createButtons()
-    self:createSpinButton(self.mBgSprite, "Quay 1 Lần", 448, 1)
-    self:createSpinButton(self.mBgSprite, "Quay 10 Lần", 688, 10)
+    self:createSpinButton(self.mBgSprite, "Quay 1 Lần", 500, 1)
+    self:createSpinButton(self.mBgSprite, "Quay 10 Lần", 740, 10)
 
     local fast
     fast = ui.newButton({
@@ -359,7 +406,7 @@ function SkinSpinLayer:createButtons()
         text = "Quay nhanh: Tắt",
         fontSize = 21,
         textColor = cc.c3b(200, 210, 240),
-        position = cc.p(960, 72),
+        position = cc.p(980, 72),
         clickAction = function()
             self.mFast = not self.mFast
             fast.mTitleLabel:setString(self.mFast and "Quay nhanh: Bật" or "Quay nhanh: Tắt")
@@ -406,12 +453,12 @@ function SkinSpinLayer:start(count)
         local value = response and response.Status == 0 and response.Value
         local results = {}
         for _, one in ipairs(type(value) == "table" and value.Results or {}) do
-            local id = tonumber(one.Id)
-            if id and SkinSpin.item(id) then
-                table.insert(results, { id = id, shard = tonumber(one.Shard) or 0 })
+            local item, tier = SkinSpin.item(one.Res), tonumber(one.Tier)
+            if item and SkinSpin.COLORS[tier or 0] then
+                table.insert(results, { res = one.Res, tier = tier, item = item, shard = tonumber(one.Shard) or 0 })
             end
         end
-        self:refreshTop()
+        self.mDiamondLabel:setString(FormatLargeNumbersWithDots(tostring(myDiamond())))
         if #results == 0 then
             finish()
             return
@@ -419,13 +466,13 @@ function SkinSpinLayer:start(count)
         -- Quay 10 lần: băng dừng ở món hiếm nhất, sau đó hiện đủ 10 món
         local best = results[1]
         for _, one in ipairs(results) do
-            if SkinSpin.item(one.id).tier > SkinSpin.item(best.id).tier then best = one end
+            if one.tier > best.tier then best = one end
         end
-        self:spinTo(best.id, function()
+        self:spinTo(best, function()
             finish()
-            self:refreshOwned()
+            self:refreshTop()
             if #results == 1 then
-                self:showSkin(best.id, best)
+                self:showWin(best, true)
             else
                 self:showMany(results)
             end
@@ -433,48 +480,60 @@ function SkinSpinLayer:start(count)
     end)
 end
 
--- Skin đứng giữa màn hình. win: kết quả vừa quay trúng, không có là xem trước
-function SkinSpinLayer:showSkin(id, win)
-    local item = SkinSpin.item(id)
-    if not item then return end
-    local tier = SkinSpin.TIERS[item.tier]
+-- Một món đứng giữa màn hình. isWin: vừa quay trúng, không thì là xem trước skin
+function SkinSpinLayer:showWin(row, isWin)
+    local item = row.item
+    local color = SkinSpin.COLORS[row.tier]
     local cover = newCover(self.mBgSprite, 244)
 
-    if win then
+    if isWin then
         ui.newEffect({
             parent = cover,
             effectName = "effect_ui_renwutupo_beijingguang",
             animation = "guang",
             position = cc.p(CENTER_X, 410),
+            scale = item.figure and 1 or 0.7,
             loop = true,
         })
+        playEffect(row.tier >= 4 and "sound_chouka2.mp3" or "sound_kaibaoxiang.mp3")
+    end
+    if isWin and item.figure then
         local flash = cc.LayerColor:create(cc.c4b(255, 255, 255, 220), 3000, 2000)
         flash:setPosition(cc.p(-900, -600))
         cover:addChild(flash, 9)
         flash:runAction(cc.Sequence:create({ cc.FadeOut:create(0.35), cc.RemoveSelf:create() }))
-        playEffect(item.tier >= 4 and "sound_chouka2.mp3" or "sound_kaibaoxiang.mp3")
     end
 
     local holder = cc.Node:create()
-    holder:setPosition(cc.p(CENTER_X, 266))
     cover:addChild(holder, 1)
-    figure.createFigure({ figureName = item.figure, parent = holder, position = cc.p(0, 0), scale = 0.85 })
+    if item.figure then
+        holder:setPosition(cc.p(CENTER_X, 266))
+        figure.createFigure({ figureName = item.figure, parent = holder, position = cc.p(0, 0), scale = 0.85 })
+    else
+        holder:setPosition(cc.p(CENTER_X, 400))
+        local image = cc.Sprite:create(item.image)
+        if image then
+            fitImage(image, 170)
+            holder:addChild(image)
+        end
+    end
     holder:setScale(0.3)
     holder:runAction(cc.EaseBackOut:create(cc.ScaleTo:create(0.4, 1)))
 
-    newText(cover, tier.name, CENTER_X, 232, 22, tier.color)
-    newText(cover, item.name, CENTER_X, 192, 40, tier.color)
-    local note, color = "", cc.c3b(150, 255, 150)
-    if win then
-        note = win.shard > 0 and ("Đã có skin này, đổi thành " .. win.shard .. " mảnh") or "Skin mới!"
-        if win.shard > 0 then color = cc.c3b(200, 205, 225) end
-    elseif SkinSpin.ownCount(id) > 0 then
-        note = "Đã có skin này"
+    newText(cover, SkinSpin.title(item), CENTER_X, 200, 38, color)
+    local note = ""
+    if isWin and item.figure then
+        note = row.shard > 0 and ("Đã có skin này, đổi thành " .. row.shard .. " mảnh") or "Bạn đã trúng skin!"
+    elseif isWin and item.id == tonumber(self.mInfo.ShardId) then
+        local have, need = SkinSpin.shardCount(item.id)
+        note = string.format("Đang có %d/%d mảnh, đủ thì ghép ở Túi", have, need)
+    elseif not isWin then
+        note = "Tỉ lệ " .. SkinSpin.rateText(row.rate)
     end
-    newText(cover, note, CENTER_X, 154, 22, color)
+    newText(cover, note, CENTER_X, 158, 22, cc.c3b(150, 255, 150))
 
     local function close() cover:removeFromParent() end
-    if win then
+    if isWin then
         self:createSpinButton(cover, "Quay Tiếp", 448, 1, close)
         newGreenButton(cover, "Đóng", 688, 72, close)
     else
@@ -486,18 +545,16 @@ function SkinSpinLayer:showMany(results)
     local cover = newCover(self.mBgSprite, 244)
     newText(cover, "KẾT QUẢ " .. #results .. " LẦN QUAY", CENTER_X, 594, 36, cc.c3b(255, 225, 130))
     for i, one in ipairs(results) do
-        local card = newCard(one.id)
+        local card = newCard(one)
         local col, row = (i - 1) % 5, math.floor((i - 1) / 5)
         card:setPosition(cc.p(CENTER_X + (col - 2) * 172, 466 - row * 204))
         card:setScale(0)
         cover:addChild(card, 1)
-        newBar(card, -CARD_W / 2 + 9, CARD_H / 2 - 35, CARD_W - 18, 26, cc.c3b(10, 8, 24), 170, 1)
         if one.shard > 0 then
+            newBar(card, -CARD_W / 2 + 9, CARD_H / 2 - 35, CARD_W - 18, 26, cc.c3b(10, 8, 24), 170, 1)
             newText(card, "+" .. one.shard .. " mảnh", 0, CARD_H / 2 - 22, 18, cc.c3b(225, 228, 240))
-        else
-            newText(card, "MỚI", 0, CARD_H / 2 - 22, 18, cc.c3b(150, 255, 150))
         end
-        local tier = SkinSpin.item(one.id).tier
+        local tier = one.tier
         card:runAction(cc.Sequence:create({
             cc.DelayTime:create(0.13 * i),
             cc.CallFunc:create(function()

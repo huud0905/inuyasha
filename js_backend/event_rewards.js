@@ -259,15 +259,20 @@ function normalize(value, template, key, path, budget, runtime = template, field
         !Number.isFinite(rows.reduce((sum, row) => sum + row.weight, 0))) {
       throw new RangeError(`${path}: tổng trọng số vượt giới hạn`);
     }
+    // Vòng Quay Skin: đúng một skin, còn lại là quà mồi (vật phẩm, mảnh skin, Vàng), không nhận Kim Cương
     if (path === key && key === "skinspin.pool") {
-      const seen = new Set();
+      let skins = 0;
       for (const row of rows) {
-        if (!/^(1901,1901\d{4}|2901,2901\d{4}),1$/.test(row.Res)) throw new RangeError(`${path}: mỗi dòng phải là một skin, dạng 1901,1901xxxx,1 hoặc 2901,2901xxxx,1`);
-        if (seen.has(row.Res)) throw new RangeError(`${path}: skin ${row.Res} bị ghi hai lần`);
-        seen.add(row.Res);
-        if (!Number.isInteger(row.Tier) || row.Tier < 1 || row.Tier > 5) throw new RangeError(`${path}: Tier là bậc từ 1 đến 5`);
-        if (!Number.isInteger(row.Weight) || row.Weight < 1 || row.Weight > 1_000_000) throw new RangeError(`${path}: Weight là số nguyên từ 1 đến 1.000.000`);
+        if (/^(1901,1901\d{4}|2901,2901\d{4}),/.test(row.Res)) {
+          skins += 1;
+          if (!row.Res.endsWith(",1") || row.Res.includes("||")) throw new RangeError(`${path}: skin chỉ để số lượng 1`);
+        } else if (!/^(1112,0|(16\d\d|1508),\2\d{4}),[1-9]\d{0,8}$/.test(row.Res)) {
+          throw new RangeError(`${path}: quà mồi chỉ nhận một vật phẩm, mảnh skin hoặc Vàng, không nhận Kim Cương`);
+        }
+        if (!Number.isInteger(row.Tier) || row.Tier < 1 || row.Tier > 5) throw new RangeError(`${path}: Bậc là số từ 1 đến 5`);
+        if (!Number.isInteger(row.Weight) || row.Weight < 1 || row.Weight > 1_000_000) throw new RangeError(`${path}: Trọng số là số nguyên từ 1 đến 1.000.000`);
       }
+      if (skins !== 1) throw new RangeError(`${path}: phải có đúng một skin, đang có ${skins}`);
     }
     if (path === key && key === "skinspin.price") {
       if (rows.map((row) => row.Times).sort((a, b) => a - b).join() !== "1,10") throw new RangeError(`${path}: phải có đúng hai dòng, Times 1 và Times 10`);

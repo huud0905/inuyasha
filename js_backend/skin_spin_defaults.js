@@ -1,17 +1,20 @@
-// Bảng mặc định của Vòng Quay Skin, sửa được trong adnim
-// Weight cộng lại là 10000, 100 = 1%
-const TIERS = [
-  { weight: 550, ids: [19010001, 19010002, 19010005, 19010006, 19010007, 19010008, 19010009, 19010010, 19010013, 19010014] },
-  { weight: 450, ids: [19010003, 19010004, 19010011, 19010012, 19010015, 19010016] },
-  { weight: 200, ids: [29010001, 29010002, 29010003, 29010004, 29010005, 29010006] },
-  { weight: 50, ids: [29010007, 29010008, 29010009, 29010010, 29010011, 29010012, 29010013, 29010014, 29010015, 29010016] },
-  { weight: 33, ids: [29010017, 29010018] },
-  { tier: 5, weight: 34, ids: [29010019] },
+// Bảng mặc định của Vòng Quay Skin, sửa được trong adnim.
+// Đúng một dòng là skin (giải lớn, Tier 5), còn lại là quà mồi. Weight cộng lại là 10000, 100 = 1%.
+// Mảnh skin ghi mã nào cũng được, máy chủ tự đổi sang mảnh của skin đang mở.
+export const SKIN_SPIN_POOL = [
+  { Res: "2901,29010017,1", Tier: 5, Weight: 100 }, // Kim Hỏa Tân Niên
+  { Res: "1508,15080017,50", Tier: 4, Weight: 150 },
+  { Res: "1606,16060015,1", Tier: 4, Weight: 100 }, // Quà Tướng Cam (C)
+  { Res: "1508,15080017,15", Tier: 3, Weight: 600 },
+  { Res: "1603,16030005,1", Tier: 3, Weight: 450 }, // Quà Đá Hồn 5
+  { Res: "1508,15080017,5", Tier: 2, Weight: 1400 },
+  { Res: "1602,16020021,1", Tier: 2, Weight: 600 }, // Đá Trang Bị Tím
+  { Res: "1602,16020044,1", Tier: 2, Weight: 600 }, // Túi Đá Lv5
+  { Res: "1605,16050001,50", Tier: 1, Weight: 1600 }, // Đá Đột Phá
+  { Res: "1605,16050065,30", Tier: 1, Weight: 1600 }, // Đan Chuyển Sinh
+  { Res: "1605,16050034,20", Tier: 1, Weight: 1400 }, // Đá Tẩy Luyện
+  { Res: "1605,16050096,20", Tier: 1, Weight: 1400 }, // Nội Đan Sủng Vật
 ];
-
-export const SKIN_SPIN_POOL = TIERS.flatMap((tier, i) =>
-  tier.ids.map((id) => ({ Res: `${id < 29000000 ? 1901 : 2901},${id},1`, Tier: tier.tier ?? i + 1, Weight: tier.weight })),
-);
 
 export const SKIN_SPIN_PRICE = [
   { Times: 1, Price: 1000 },

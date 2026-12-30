@@ -175,11 +175,12 @@ local HelpText = {
         "3. Đi qua ô xuất phát là xong một vòng. Đủ số vòng thì nhận thêm quà vòng, mỗi mốc một lần.",
     },
     SkinSpinLayer = {
-        "1. Mỗi lần quay trúng một skin trong danh sách ở dưới. Tỉ lệ của từng bậc ghi ngay trên màn hình.",
-        "2. Trúng skin bạn đã có thì đổi thành mảnh của skin đó, bằng mức phân giải.",
-        "3. Quay 10 lần: băng dừng ở món hiếm nhất, sau đó hiện đủ 10 món. Trúng cùng một skin hai lần thì lần sau ra mảnh.",
-        "4. Skin vào túi ngay khi bấm quay, thoát giữa chừng cũng không mất.",
-        "5. Skin của tướng nào thì chỉ tướng đó mặc được.",
+        "1. Mỗi đợt có một skin làm giải lớn, còn lại là quà kèm. Tỉ lệ của từng món ghi ngay trên màn hình.",
+        "2. Trong quà kèm có mảnh của chính skin đó. Đủ mảnh thì vào Túi ghép thành skin.",
+        "3. Trúng skin bạn đã có thì đổi thành mảnh, bằng mức phân giải.",
+        "4. Quay 10 lần: băng dừng ở món hiếm nhất, sau đó hiện đủ 10 món.",
+        "5. Quà vào túi ngay khi bấm quay, thoát giữa chừng cũng không mất.",
+        "6. Skin của tướng nào thì chỉ tướng đó mặc được.",
     },
     LimitthebountyLayer = {
         "1. Đây là quà tặng miễn phí trong thời gian sự kiện.",
