@@ -285,6 +285,8 @@ function BattlePassScene:createHeader()
     local expText = string.format("Rương: %d/%d", info.BoxExp or 0, info.BoxNeed or 150)
     if curLvl < maxLvl then
         expText = string.format("%d/%d", info.LevelExp or 0, info.ExpPerLevel or 100)
+    elseif not info.Premium then
+        expText = "Đã đầy cấp"
     end
     fancy(self.mHeadNode, expText, "white", 18, 262, 602, 0.5, 9)
     
@@ -524,6 +526,8 @@ function BattlePassScene:createRewardPage(parent)
     if (self.mInfo.Level or 0) < self.mInfo.MaxLevel then
         local diff = (self.mInfo.ExpPerLevel or 100) - (self.mInfo.LevelExp or 0)
         mascotText = string.format("Còn %d điểm nữa\nlên cấp %d", diff, (self.mInfo.Level or 0) + 1)
+    elseif not self.mInfo.Premium then
+        mascotText = "Mở Cao Cấp để\nnhận rương bí ẩn"
     else
         mascotText = (self.mInfo.BoxCount or 0) > 0 and "Có rương bí ẩn kìa,\nmở thử xem!" or string.format("Thêm %d điểm nữa\nđược 1 rương", (self.mInfo.BoxNeed or 150) - (self.mInfo.BoxExp or 0))
     end
@@ -850,6 +854,9 @@ function BattlePassScene:createBoxColumn(node)
     if self.mInfo.Level < self.mInfo.MaxLevel then
         ink(node, "Đạt cấp 50", cx, 104, 18, 0.5, nil, 5)
         ink(node, "để bắt đầu tích", cx, 84, 16, 0.5, nil, 5)
+    elseif not self.mInfo.Premium then
+        ink(node, "Chỉ dành cho", cx, 104, 18, 0.5, nil, 5)
+        ink(node, "Cao Cấp", cx, 82, 18, 0.5, nil, 5)
     else
         inkBar(node, 14, 82, 140, (self.mInfo.BoxExp or 0) / (self.mInfo.BoxNeed or 150), 3)
         ink(node, tostring(self.mInfo.BoxExp or 0) .. "/" .. tostring(self.mInfo.BoxNeed or 150), cx, 60, 17, 0.5, nil, 5)
@@ -926,6 +933,9 @@ function BattlePassScene:drawBoxIdle()
     fancy(content, "Rương Bí Ẩn", "gold", 38, 0, 262, 0.5, 5)
     spr(content, "pay_box_1.png", 0, 110, 3, 1)
     fancy(content, "Đủ " .. self.mInfo.BoxNeed .. " điểm sau cấp 50 được 1 rương", "white", 21, 0, -20, 0.5, 5)
+    if not self.mInfo.Premium then
+        fancy(content, "Chỉ dành cho người đã mở Cao Cấp", "gold", 19, 0, -50, 0.5, 5)
+    end
     self:drawBoxPool(content, -90)
     local closeFn = function() self:closeBoxLayer() end
     button(content, "c_7.png", "OK", 0, -262, 0.95, closeFn, 10)
@@ -1015,9 +1025,6 @@ function BattlePassScene:showBoxPrize(prize, opened)
         end
     end
     
-    if not self.mInfo.Premium then
-        fancy(content, "Mở Cao Cấp thì rương dễ ra đồ xịn hơn", "white", 17, 0, -290, 0.5, 5)
-    end
     if self.mInfo.BoxCount and self.mInfo.BoxCount > 0 then
         button(content, "c_7.png", "OK", -130, -236, 1, closeFn, 10)
         button(content, "c_77.png", "Mở Tất Cả (" .. self.mInfo.BoxCount .. ")", 130, -236, 1, function()

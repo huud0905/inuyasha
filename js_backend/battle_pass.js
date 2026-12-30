@@ -32,7 +32,7 @@ const DEFAULT_START = "2027-01-01";
 const REWARD_TABLE_KEY = "battlepass.rewards";
 // Quà Mảnh Thần đổi theo mùa: mùa 1 là A, mùa 2 là B, mùa 3 là C, rồi quay lại A. Trong bảng quà luôn ghi món A
 const GOD_SHARD_ROTATION = [16060024, 16060025, 16060005];
-// Sau cấp 50: cứ đủ BOX_EXP điểm được 1 rương bí ẩn. Người đã mở Cao Cấp rút theo bảng riêng, dễ ra đồ xịn hơn
+// Sau cấp 50: cứ đủ BOX_EXP điểm được 1 rương bí ẩn. Chỉ người đã mở Cao Cấp mới có rương
 const BOX_TABLE_KEY = "battlepass.box";
 const BOX_VIP_TABLE_KEY = "battlepass.boxvip";
 const BOX_EXP = 150;
@@ -229,7 +229,9 @@ function seasonRewards(conn, seasonId) {
   return rows.map((r) => ({ ...r, Free: swap(r.Free), Premium: swap(r.Premium) }));
 }
 
+// Rương chỉ dành cho Cao Cấp. Over vẫn cộng cho mọi người, mở Cao Cấp sau thì được tính lại
 function boxesLeft(state) {
+  if (!state.Premium) return 0;
   return Math.max(0, Math.floor(state.Over / BOX_EXP) - state.BoxOpened);
 }
 
@@ -330,7 +332,7 @@ function buildInfo(conn, playerId, state, season, table) {
   const levelExp = level >= MAX_LEVEL ? XP_PER_LEVEL : state.Exp - (level - 1) * XP_PER_LEVEL;
   const rows = Array.isArray(table) ? table : [];
   const canClaim = claimable(state, rows).length;
-  const pool = boxPool(conn, state.Premium);
+  const pool = boxPool(conn, true); // người chưa mở Cao Cấp cũng xem được trong rương có gì
 
   return {
     Enabled: true,

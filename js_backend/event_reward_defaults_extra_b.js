@@ -2,8 +2,8 @@ import { BATTLE_PASS_BOX, BATTLE_PASS_BOX_VIP, BATTLE_PASS_REWARDS } from "./bat
 
 export const EXTRA_REWARD_TABLES_B = {
   "battlepass.rewards": { group: "Chiến Lệnh", label: "Quà 50 cấp Chiến Lệnh (miễn phí và cao cấp). Quà Mảnh Thần A tự đổi A, B, C theo mùa", build: () => structuredClone(BATTLE_PASS_REWARDS) },
-  "battlepass.box": { group: "Chiến Lệnh", label: "Rương bí ẩn, người chơi miễn phí (Weight 100 = 1%)", build: () => structuredClone(BATTLE_PASS_BOX) },
-  "battlepass.boxvip": { group: "Chiến Lệnh", label: "Rương bí ẩn, người đã mở Cao Cấp (Weight 100 = 1%)", build: () => structuredClone(BATTLE_PASS_BOX_VIP) },
+  "battlepass.box": { group: "Chiến Lệnh", label: "Rương bí ẩn dự phòng, chỉ dùng khi bảng Cao Cấp trống (Weight 100 = 1%)", build: () => structuredClone(BATTLE_PASS_BOX) },
+  "battlepass.boxvip": { group: "Chiến Lệnh", label: "Rương bí ẩn sau cấp 50, chỉ Cao Cấp (Weight 100 = 1%)", build: () => structuredClone(BATTLE_PASS_BOX_VIP) },
   "card.buy": { group: "Thẻ tháng", label: "Quà kích hoạt theo loại thẻ", build: ({ _reward_entry }) => ({
     1: [_reward_entry(1111, 3000)],
     2: [_reward_entry(1111, 6000)],

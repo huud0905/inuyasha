@@ -471,7 +471,7 @@ local HelpText = {
         "2. Điểm Nhiệm Vụ Ngày cũng là điểm Chiến Lệnh. Cứ 150 điểm lên 1 cấp, cao nhất là cấp 50.",
         "3. Nhiệm vụ tuần mở dần theo từng tuần và cho nhiều điểm hơn.",
         "4. Mỗi cấp có một phần quà miễn phí. Mở Cao Cấp thì có thêm hàng quà thứ hai, nhận được cả những cấp đã qua.",
-        "5. Sau cấp 50, cứ 150 điểm được 1 rương bí ẩn.",
+        "5. Sau cấp 50, người đã mở Cao Cấp cứ 150 điểm được 1 rương bí ẩn. Mở Cao Cấp muộn vẫn được tính điểm đã tích.",
         "6. Thiếu điểm thì mua cấp bằng Kim Cương được.",
         "7. Nhớ nhận hết quà trước khi mùa kết thúc.",
     },
