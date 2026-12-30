@@ -25,9 +25,9 @@
   "ios": {
     "version": "1.3.6",
     "displayVersion": "1.3.6",
-    "serverVersion": "r803",
-    "releaseTag": "ios-v1.3.7-r803",
-    "ipaUrl": "https://github.com/huud0905/inuyasha/releases/download/ios-v1.3.7-r803/InuYasha-iOS-v1.3.6-r803.ipa",
-    "ipaSha256": "e0c9eaf00db0573cae45d1c5e6cc12b4248c1640744300b689a8c35d8d4f998e"
+    "serverVersion": "r895",
+    "releaseTag": "ios-v1.3.8-r895",
+    "ipaUrl": "https://github.com/huud0905/inuyasha/releases/download/ios-v1.3.8-r895/InuYasha-iOS-v1.3.6-r895.ipa",
+    "ipaSha256": "e218eadd88d9f36310e76115d1d3ccdd6eedcd459572f82b0d17072a6f40b3ac"
   }
 }
