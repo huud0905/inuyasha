@@ -40,6 +40,20 @@ local sharedDirector = cc.Director:getInstance()
 -- check device screen size
 local glview = sharedDirector:getOpenGLView()
 local size = glview:getFrameSize()
+-- Sửa lỗi khởi động dọc trên Android/iOS bằng cách hoán đổi kích thước nếu màn hình chưa xoay ngang
+if _G.__INU_NATIVE_CPP__ then
+    pcall(function()
+        if _G.IPlatform and type(_G.IPlatform.getInstance) == "function" then
+            local inst = _G.IPlatform:getInstance()
+            if inst and type(inst.getOSType) == "function" then
+                local osType = string.lower(tostring(inst:getOSType() or ""))
+                if (osType == "android" or osType == "ios") and size.height > size.width then
+                    size = {width = size.height, height = size.width}
+                end
+            end
+        end
+    end)
+end
 display.sizeInPixels = {width = size.width, height = size.height}
 
 local w = display.sizeInPixels.width
