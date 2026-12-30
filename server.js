@@ -1094,6 +1094,35 @@ async function main() {
     });
   }
   const chatClients = new Map();
+  // Báo tin riêng cho vài người đang mở game (mã tính năng 830x: đội Thành Trên Mây)
+  let pushSeq = 0; // mã riêng từng tin, bản web bỏ tin trùng
+  globalThis.__INU_PUSH__ = {
+    online(pid) {
+      const targetId = String(pid || "");
+      for (const meta of chatClients.values()) {
+        if (meta?.authenticated && String(meta?.playerId || "") === targetId) return true;
+      }
+      return false;
+    },
+    send(ids, moduleId, message = "") {
+      if (!Array.isArray(ids) || ids.length === 0) return;
+      const idSet = new Set(ids.map(String));
+      const payload = wsEncodeTextFrame(JSON.stringify({ Code: 0, CommandType: 3, Data: { MsgId: `push-${Date.now()}-${++pushSeq}`, ChannelType: 4, Message: JSON.stringify({ Module: String(moduleId), Message: message }) } }));
+      setTimeout(() => {
+        // chờ dữ liệu ghi xong rồi mới báo
+        for (const [sock, meta] of chatClients.entries()) {
+          if (!meta?.authenticated || !meta?.playerId || !idSet.has(String(meta.playerId))) continue;
+          try {
+            if (sock && !sock.destroyed && sock.writable) {
+              sock.write(payload);
+            }
+          } catch {
+            chatClients.delete(sock);
+          }
+        }
+      }, 80);
+    }
+  };
   // Hoisted above PlayerSnapshotCoordinator / tryHydrateFromTurso so startup hydration never hits TDZ
   const metricsHistory = [];
   let godDomainWs = null;
@@ -9740,7 +9769,28 @@ async function main() {
 
     const nowConnectedSec = Math.floor(Date.now() / 1000);
     if (!godDomainWs) {
-      godDomainWs = new GodDomainWsEngine({ db, wsSend });
+      godDomainWs = new GodDomainWsEngine({
+        db,
+        wsSend,
+        canRun: () => !shuttingDown && !leasePaused && !resetting && (!turso || tursoHydrated),
+        withDb: (pid, fn) => {
+          const baseConn = db.getConnection();
+          const reqDb = makeRequestDb(baseConn);
+          try {
+            if (typeof baseConn.begin === "function") baseConn.begin();
+            const out = fn(reqDb.conn);
+            if (typeof baseConn.commit === "function") baseConn.commit();
+            if (pid) mutatedPlayersSinceBoot.add(pid);
+            reqDb.flushWritesAsync();
+            return out;
+          } catch (e) {
+            try { if (typeof baseConn.rollback === "function") baseConn.rollback(); } catch {}
+            throw e;
+          } finally {
+            reqDb.cleanup();
+          }
+        },
+      });
     }
     const isGodDomainPath = pathLower.includes("goddomain") || pathLower.includes("socket") || pathLower.includes("ws");
     const meta = {
@@ -9901,6 +9951,18 @@ async function main() {
                 ensureEliteJudgeForClaim(jConn, wsPeekPid, params, { HERO_MODELS });
               } catch {} finally {
                 jConn.close();
+              }
+            }
+            if (`${modLower}.${methLower}` === "goddomain.fight" && wsPeekPid) {
+              // Dựng trận và cho máy chấm chạy trước, rồi lệnh Fight mới lấy kết quả
+              const pConn = db.getConnection();
+              try {
+                handleRpcRequest(pConn, {
+                  ModuleName: "GodDomain", MethodName: "PrepareFight", Data: params, PlayerId: wsPeekPid,
+                  Session: String(packet.Session || packet.SessionId || meta.sessionId || ""),
+                });
+              } finally {
+                pConn.close();
               }
             }
             await pvpJudge.beforeRpc(

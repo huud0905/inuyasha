@@ -128,7 +128,9 @@ function GodDomainChooseTeamMateLayer:createCellView(index, data)
     custom_item:addChild(fapLabel)
 
     local stateString = ""
-    if data.State == 1 then
+    if data.State == 0 and data.Online == false then
+        stateString = "#F6D908Chưa mở game"
+    elseif data.State == 1 then
         stateString = TR("#F6D908（队伍中）")
     elseif data.State == 2 then
         stateString = TR("#F6D908（匹配中）")
@@ -148,7 +150,7 @@ function GodDomainChooseTeamMateLayer:createCellView(index, data)
     local inviteBtn = ui.newButton({
         normalImage = "c_8.png",
         position    = cc.p(650, 70),
-        text        = TR("邀 请"),
+        text        = TR("Mời"),
         fontSize    = 24,
         clickAction = function (pSender)
 			self:invite(data.PlayerId)
@@ -156,7 +158,7 @@ function GodDomainChooseTeamMateLayer:createCellView(index, data)
     })
     custom_item:addChild(inviteBtn)
 
-    if data.State ~= 0 then
+    if data.State ~= 0 or data.Online == false then
         inviteBtn:setEnabled(false)
     end
 
@@ -186,12 +188,17 @@ function GodDomainChooseTeamMateLayer:figureChooseList()
             table.insert(choooseList, item)
         end
     end
+    -- Sắp xếp: người mời được lên trước (State == 0 và Online ~= false), sau đó đến FAP cao, cuối cùng so sánh ID
     table.sort(choooseList, function(a, b)
-        return a.FAP > b.FAP
-    end)
-
-    table.sort(choooseList, function(a, b)
-        return a.State < b.State
+        local aValid = (a.State == 0 and a.Online ~= false) and 1 or 0
+        local bValid = (b.State == 0 and b.Online ~= false) and 1 or 0
+        if aValid ~= bValid then
+            return aValid > bValid
+        end
+        if a.FAP ~= b.FAP then
+            return a.FAP > b.FAP
+        end
+        return tostring(a.PlayerId) < tostring(b.PlayerId)
     end)
 
     return choooseList

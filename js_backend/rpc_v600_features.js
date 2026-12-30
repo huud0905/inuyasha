@@ -54,6 +54,7 @@ import * as fairArena from "./fair_arena.js";
 import { addWeek, syncWeek, weekEnd, weekRanked } from "./week_board.js";
 import { GOD_WEEK } from "./week_rewards.js";
 import * as fairSeason from "./fair_season.js";
+import { localServerId } from "./pvp_top_weekly.js";
 import { EMPTY_ENTITY_ID, V600_PET_MODEL_IDS, migratePlayerPetsV2 } from "./server_init_helpers.js";
 import * as uwar from "./uncharted_war.js";
 import * as uen from "./uncharted_energy.js";
@@ -5336,6 +5337,7 @@ function loadGodDomainState(conn, playerId) {
     st.ShopRolled = 2;
     save_feature_state(conn, playerId, "v600_goddomain", st);
   }
+  rollGodDay(st, now);
   if (st.TeamInfo && typeof st.TeamInfo === "object") {
     const members = Array.isArray(st.TeamInfo.TeamMember) ? st.TeamInfo.TeamMember
       : (Array.isArray(st.TeamInfo.Members) ? st.TeamInfo.Members : []);
@@ -5343,6 +5345,105 @@ function loadGodDomainState(conn, playerId) {
     st.TeamInfo.Members = members;
   }
   return st;
+}
+
+// Máy chủ mà app nối vào để đánh trận; bản web tự dùng máy chủ đang chơi
+function godDomainHost(conn) {
+  const sid = localServerId(conn);
+  if (/^vps-/.test(String(process.env.INU_NODE_ID || ""))) return `s${sid}.khuyendaxoa.com:443`;
+  return `${{ 2: "inuyasha-server-2", 3: "inuyasha-server-s3" }[sid] || "inuyasha-server"}.onrender.com:443`;
+}
+
+const GOD_DAILY_REWARDED = 30;
+const GOD_MERIT = 10; // Chiến Tích mỗi lần đánh thắng hoặc chiếm xong
+
+// Rương Ngày: số trận và Chiến Tích tính lại lúc 0 giờ
+function rollGodDay(st, now) {
+  const day = Math.floor((now + 25200) / 86400);
+  if (toInt(st.BoxDay, 0) === day) return;
+  st.BoxDay = day;
+  st.DayMatches = 0;
+  st.DayBoxes = "";
+  st.Score = 0;
+  st.ScoreRewardState = "";
+}
+
+// Mốc đã đủ mà chưa nhận: màn Rương Ngày hiểu RewardState là danh sách được nhận
+function godOpenBoxes(st) {
+  const got = new Set(String(st.DayBoxes || "").split(",").filter(Boolean));
+  return Object.values(getLuaItems("GoddomainWinnerboxRelation.lua"))
+    .map((r) => toInt(r?.winNum, 0))
+    .filter((n) => n > 0 && n <= toInt(st.DayMatches, 0) && !got.has(String(n)))
+    .join(",");
+}
+
+// Hết trận: về trạng thái chờ; trận có đánh hoặc chiếm mới tính vào Rương Ngày
+export function endGodMatch(conn, playerId, counted, now = nowTs()) {
+  const st = loadGodDomainState(conn, playerId);
+  st.State = st.TeamInfo ? 1 : 0;
+  if (counted) st.DayMatches = toInt(st.DayMatches, 0) + 1;
+  save_feature_state(conn, playerId, "v600_goddomain", st);
+}
+
+// Chiếm xong một cứ điểm: 100 Vinh Dự cho 30 lần đầu trong ngày. Trả số Vinh Dự được cộng.
+export function creditGodOccupy(conn, playerId, now = nowTs()) {
+  const st = loadGodDomainState(conn, playerId);
+  const day = Math.floor((now + 25200) / 86400);
+  const used = st.OccupyRewardDay === day ? toInt(st.DailyRewardedOccupies, 0) : 0;
+  const gain = used < GOD_DAILY_REWARDED ? 100 : 0;
+  st.OccupyResNum = toInt(st.OccupyResNum, 0) + 1;
+  st.Score = toInt(st.Score, 0) + GOD_MERIT;
+  if (gain > 0) {
+    st.OccupyRewardDay = day;
+    st.DailyRewardedOccupies = used + 1;
+    st.Glory = toInt(st.Glory, 0) + gain;
+    updateWallet(conn, playerId, "GodDomainGlory", gain);
+    noteGodGlory(conn, playerId, st, gain, now);
+  }
+  save_feature_state(conn, playerId, "v600_goddomain", st);
+  return gain;
+}
+
+// Đội mà người chơi thật sự còn ở trong
+function godTeamOf(conn, playerId, st) {
+  const sh = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", () => ({}));
+  const teamsById = sh.teamsById;
+  const team = teamsById?.[String(st.TeamInfo?.TeamId ?? "")];
+  const pidStr = String(playerId);
+  return (Array.isArray(team?.TeamInfo?.TeamMember) && team.TeamInfo.TeamMember.some((m) => String(m.PlayerId) === pidStr)) ? team : null;
+}
+
+// Đội đã giải tán hoặc đổi người trong lúc vắng mặt
+function syncGodTeam(conn, playerId, st) {
+  const team = godTeamOf(conn, playerId, st);
+  if (team) {
+    st.TeamInfo = team.TeamInfo;
+    st.LeaderId = [{ LeaderId: team.TeamInfo.LeaderId, GameModuleId: st.GameModuleId }];
+  } else {
+    st.TeamInfo = null;
+    st.LeaderId = [];
+    if (toInt(st.State, 0) === 1) st.State = 0;
+  }
+}
+
+// Đội trưởng huỷ ghép: đồng đội đang chờ về lại trạng thái trong đội
+function godCancelMates(conn, playerId) {
+  const team = godTeamOf(conn, playerId, loadGodDomainState(conn, playerId));
+  if (!team || String(team.TeamInfo?.LeaderId) !== String(playerId)) return;
+  const mates = (team.TeamInfo?.TeamMember || []).map((m) => String(m.PlayerId)).filter((id) => id !== String(playerId));
+  const toNotify = [];
+  for (const mId of mates) {
+    if (globalThis.__INU_GODDOMAIN__?.memberOf(mId, mId)) continue;
+    const ms = loadGodDomainState(conn, mId);
+    if (toInt(ms.State, 0) === 2) {
+      ms.State = 1;
+      save_feature_state(conn, mId, "v600_goddomain", ms);
+      toNotify.push(mId);
+    }
+  }
+  if (toNotify.length > 0) {
+    globalThis.__INU_PUSH__?.send(toNotify, 8304);
+  }
 }
 
 // Cộng điểm Vinh Dự tuần cho người chơi
@@ -5395,6 +5496,7 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
   const st = loadGodDomainState(conn, playerId);
 
   if (module === "goddomaintotal" && method === "getinfo") {
+    syncGodTeam(conn, playerId, st);
     // Hạn cũ chỉ đặt một lần lúc mới vào, quá 7 ngày là nút ghép trận bị khoá
     st.EndTime = weekEnd(now);
     st.SessionState = 1;
@@ -5591,6 +5693,18 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
 
   if (module === "goddomainteam") {
     const pidStr = String(playerId);
+    const push = globalThis.__INU_PUSH__;
+    // 8301 đội thay đổi, 8302 lời mời, 8303 chat đội, 8304 bắt đầu hoặc huỷ ghép
+    const tell = (ids, code, message = "") => push?.send(ids.map(String), code, message);
+    const idsOf = (team) => (team?.TeamInfo?.TeamMember || []).map((m) => String(m.PlayerId));
+    const setMate = (id, state, team) => {
+      const s = loadGodDomainState(conn, id);
+      s.State = state;
+      s.TeamInfo = team;
+      s.LeaderId = team ? [{ LeaderId: team.LeaderId, GameModuleId: s.GameModuleId }] : [];
+      save_feature_state(conn, id, "v600_goddomain", s);
+    };
+    const inMatch = (id) => Boolean(globalThis.__INU_GODDOMAIN__?.memberOf(id, id));
     const loadGodDomainInvites = () => {
       const sh = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", () => ({
         invitesByPlayer: {},
@@ -5607,13 +5721,19 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
     const leaveTeam = (sh, team) => {
       const info = team.TeamInfo;
       const members = info.TeamMember.filter((m) => String(m.PlayerId) !== pidStr);
+      const otherIds = members.map((m) => String(m.PlayerId));
       if (String(info.LeaderId) === pidStr || members.length === 0) {
         delete sh.teamsById[String(info.TeamId)];
+        for (const m of info.TeamMember) {
+          const mid = String(m.PlayerId);
+          if (mid !== pidStr && !inMatch(mid)) setMate(mid, 0, null);
+        }
       } else {
         info.TeamMember = members;
         info.Members = members;
         team.UpdatedAt = now;
       }
+      return otherIds;
     };
     const isLiveInvite = (sh, inv) => {
       const info = sh.teamsById[String(inv?.TeamId ?? "")]?.TeamInfo;
@@ -5649,11 +5769,9 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
         st.TeamInfo = team.TeamInfo;
         save_feature_state(conn, playerId, "v600_goddomain", st);
       } else {
-        if (st.TeamInfo) {
-          st.State = 0;
-          st.LeaderId = [];
-        }
         st.TeamInfo = mkTeam();
+        st.State = 1;
+        st.LeaderId = [{ LeaderId: playerId, GameModuleId: st.GameModuleId }];
         sh.teamsById[String(st.TeamInfo.TeamId)] = { TeamInfo: st.TeamInfo, LeaderId: pidStr, UpdatedAt: now };
         mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
         save_feature_state(conn, playerId, "v600_goddomain", st);
@@ -5666,36 +5784,41 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       if (method === "dismissteam" && (!team || String(team.TeamInfo.LeaderId) !== pidStr)) {
         return err("Chỉ đội trưởng mới có thể giải tán đội");
       }
+      const others = team ? leaveTeam(sh, team) : [];
       if (team) {
-        leaveTeam(sh, team);
         mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
       }
       st.State = 0;
       st.LeaderId = [];
       st.TeamInfo = null;
       save_feature_state(conn, playerId, "v600_goddomain", st);
+      tell(others, 8301);
       return ok({});
     }
     if (method === "enterteam") {
       const targetTeamId = toStr(arg(data, 0, ""));
       const sh = loadGodDomainInvites();
       const currentTeam = teamForPlayer(sh);
+      let left = [];
+      let joined = [];
       if (targetTeamId) {
         const team = sh.teamsById[targetTeamId];
         const members = team?.TeamInfo?.TeamMember;
         if (!Array.isArray(members)) return err("Không tìm thấy đội Thần Vực");
         if (team !== currentTeam) {
+          if (inMatch(String(team.TeamInfo.LeaderId))) return err("Đội này đang trong trận, chờ họ đánh xong đã");
           const invites = sh.invitesByPlayer[pidStr];
           if (!Array.isArray(invites) || !invites.some((inv) =>
             String(inv?.TeamId ?? "") === targetTeamId && isLiveInvite(sh, inv)
           )) return err("Không có lời mời vào đội hợp lệ");
           const alreadyMember = members.some((m) => String(m.PlayerId) === pidStr);
           if (!alreadyMember && members.length >= 3) return err("Đội Thần Vực đã đầy");
-          if (currentTeam) leaveTeam(sh, currentTeam);
+          if (currentTeam) left = leaveTeam(sh, currentTeam);
           if (!alreadyMember) members.push(makeTeamHuntMember(conn, playerId, members.length + 1, 0));
           const remaining = invites.filter((inv) => String(inv?.TeamId ?? "") !== targetTeamId);
           if (remaining.length) sh.invitesByPlayer[pidStr] = remaining;
           else delete sh.invitesByPlayer[pidStr];
+          joined = idsOf(team).filter((id) => id !== pidStr);
         }
         team.TeamInfo.Members = members;
         team.UpdatedAt = now;
@@ -5710,6 +5833,7 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       st.LeaderId = [{ LeaderId: st.TeamInfo.LeaderId, GameModuleId: st.GameModuleId }];
       mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
       save_feature_state(conn, playerId, "v600_goddomain", st);
+      tell([...left, ...joined], 8301);
       return ok({ TeamInfo: st.TeamInfo });
     }
     if (method === "kickoutteam") {
@@ -5719,6 +5843,7 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       if (!team || String(team.TeamInfo.LeaderId) !== pidStr) {
         return err("Chỉ đội trưởng mới có thể mời thành viên rời đội");
       }
+      if (inMatch(targetId)) return err("Người này đang trong trận, chưa mời rời đội được");
       const members = team.TeamInfo.TeamMember;
       if (targetId === pidStr || !members.some((m) => String(m.PlayerId) === targetId)) {
         return err("Thành viên Thần Vực không hợp lệ");
@@ -5727,8 +5852,10 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       st.TeamInfo.TeamMember = members.filter((m) => String(m.PlayerId) !== targetId);
       st.TeamInfo.Members = st.TeamInfo.TeamMember;
       team.UpdatedAt = now;
+      setMate(targetId, 0, null);
       mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
       save_feature_state(conn, playerId, "v600_goddomain", st);
+      tell([targetId, ...idsOf(team)], 8301);
       return ok({ TeamInfo: st.TeamInfo });
     }
     if (method === "chat") {
@@ -5738,12 +5865,14 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       if (!team) return err("Bạn không thuộc đội Thần Vực");
       const sharedTeam = team.TeamInfo;
       if (!Array.isArray(sharedTeam.ChatText)) sharedTeam.ChatText = [];
-      sharedTeam.ChatText.push(JSON.stringify({ PlayerId: playerId, Name: p.player_name, Msg: msg, Time: now }));
+      const chatPayload = JSON.stringify({ PlayerId: playerId, Name: p.player_name, Msg: msg, Time: now });
+      sharedTeam.ChatText.push(chatPayload);
       if (sharedTeam.ChatText.length > 30) sharedTeam.ChatText = sharedTeam.ChatText.slice(-30);
       st.TeamInfo = sharedTeam;
       team.UpdatedAt = now;
       mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
       save_feature_state(conn, playerId, "v600_goddomain", st);
+      tell(idsOf(team), 8303, chatPayload);
       return ok({});
     }
     if (method === "getfriendsorguildmembers") {
@@ -5754,18 +5883,23 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       const guildIds = (Array.isArray(guild?.Members) ? guild.Members : [])
         .map((m) => String(m?.PlayerId || ""))
         .filter((id) => id && id !== pidStr);
+      const shInv = loadGodDomainInvites();
+      const teamSet = new Set();
+      for (const t of Object.values(shInv.teamsById || {})) {
+        const mems = t?.TeamInfo?.TeamMember;
+        if (Array.isArray(mems) && mems.length >= 2) {
+          for (const m of mems) teamSet.add(String(m.PlayerId));
+        }
+      }
+      const getStateForId = (id) => {
+        if (inMatch(id)) return 3;
+        if (teamSet.has(id)) return 1;
+        return 0;
+      };
       const cardsMap = mp.getSocialPlayerCardsBatch(conn, [...friendIds, ...guildIds]);
-      const bots = rank_fixtures().map((b) => ({ ...b, State: 0 }));
-      const friendList = friendIds.map((id) => cardsMap.get(id)).filter(Boolean).map((c) => ({ ...c, State: 0 }));
-      for (const b of bots.slice(0, 3)) {
-        if (friendList.length >= 3) break;
-        friendList.push(b);
-      }
-      const guildList = guildIds.map((id) => cardsMap.get(id)).filter(Boolean).map((c) => ({ ...c, State: 0 }));
-      for (const b of bots.slice(3, 6)) {
-        if (guildList.length >= 3) break;
-        guildList.push(b);
-      }
+      const card = (c) => { const id = String(c.PlayerId || c.Id || ""); return { ...c, State: getStateForId(id), Online: push ? push.online(id) : true }; };
+      const friendList = friendIds.map((id) => cardsMap.get(id)).filter(Boolean).map(card);
+      const guildList = guildIds.map((id) => cardsMap.get(id)).filter(Boolean).map(card);
       return ok({ FriendPlayer: friendList, GuildPlayer: guildList });
     }
     if (method === "getinviteinfo") {
@@ -5793,8 +5927,11 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       return ok({ InviteInfo: validList });
     }
     if (method === "invitefriends") {
+      const targetIds = [...new Set(parseIdList(arg(data, 0, [])))];
+      if (targetIds.length === 1 && push && !push.online(targetIds[0])) return err("Người này chưa mở game, mời lại sau nhé");
       const sh = loadGodDomainInvites();
       const team = teamForPlayer(sh);
+      if (team && (team.TeamInfo.TeamMember || []).length >= 3) return err("Đội đã đủ 3 người");
       if (st.TeamInfo && (!team || String(team.TeamInfo.LeaderId) !== pidStr)) {
         return err("Chỉ đội trưởng mới có thể mời thành viên");
       }
@@ -5804,11 +5941,11 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       const sid = toInt(p.server_id, mp.getPlayerServerId(conn, playerId));
       const { guild } = mp.getPlayerGuild(conn, playerId, sid);
       const guildSet = new Set((Array.isArray(guild?.Members) ? guild.Members : []).map((m) => String(m?.PlayerId || "")));
-      const targetIds = [...new Set(parseIdList(arg(data, 0, [])))];
       if (targetIds.length > 30) return err("Không thể mời quá 30 người cùng lúc");
       const eligibleIds = targetIds.filter((id) =>
         id && id !== pidStr && !mp.isBotPlayerId(id) && (friendSet.has(id) || guildSet.has(id))
       );
+      if (eligibleIds.length === 0) return err("Không mời được người này, phải là bạn bè hoặc cùng Công Hội");
       const cardsMap = mp.getSocialPlayerCardsBatch(conn, eligibleIds);
       for (const [id, list] of Object.entries(sh.invitesByPlayer)) {
         const valid = Array.isArray(list) ? list.filter((inv) => isLiveInvite(sh, inv)) : [];
@@ -5827,6 +5964,7 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       }
       const teamIdStr = String(st.TeamInfo.TeamId);
       let invitedCount = 0;
+      const invitedIds = [];
       for (const tid of eligibleIds) {
         if (!cardsMap.get(tid)) continue;
         const curList = Array.isArray(sh.invitesByPlayer[tid]) ? sh.invitesByPlayer[tid] : [];
@@ -5849,9 +5987,12 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
         });
         sh.invitesByPlayer[tid] = filtered.slice(0, 15);
         invitedCount += 1;
+        invitedIds.push(tid);
       }
+      if (invitedCount === 0) return err("Không mời được người này, phải là bạn bè hoặc cùng Công Hội");
       mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_invites", sh);
       save_feature_state(conn, playerId, "v600_goddomain", st);
+      tell(invitedIds, 8302, teamIdStr);
       return ok({ Invited: invitedCount, TeamId: teamIdStr });
     }
     if (method === "relive") {
@@ -5866,11 +6007,28 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       return ok({}, spendAv);
     }
     if (method === "startmatch") {
+      const sh = loadGodDomainInvites();
+      const team = teamForPlayer(sh);
+      if (team && String(team.TeamInfo.LeaderId) !== pidStr) {
+        return err("Chỉ đội trưởng mới bắt đầu ghép trận được");
+      }
+      const mates = team ? idsOf(team).filter((id) => id !== pidStr) : [];
+      for (const mId of mates) {
+        if (inMatch(mId)) {
+          const mName = team.TeamInfo.TeamMember.find((m) => String(m.PlayerId) === mId)?.Name || "Đồng đội";
+          return err(`${mName} đang ở trong trận khác`);
+        }
+      }
+      for (const mId of mates) {
+        setMate(mId, 2, team.TeamInfo);
+      }
       st.State = 2;
       save_feature_state(conn, playerId, "v600_goddomain", st);
-      return ok({ State: 2, IP: "inuyasha-server.onrender.com:443" });
+      tell(mates, 8304);
+      return ok({ State: 2, IP: godDomainHost(conn) });
     }
     if (method === "cancelmatch" || method === "cancel") {
+      godCancelMates(conn, playerId);
       st.State = st.TeamInfo ? 1 : 0;
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ State: st.State });
@@ -5879,10 +6037,11 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
 
   if (module === "goddomain") {
     if (method === "getgoddomaindata") {
+      syncGodTeam(conn, playerId, st);
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({
         State: st.State,
-        IP: "inuyasha-server.onrender.com:443",
+        IP: godDomainHost(conn),
         LeaderId: st.LeaderId,
         HangUpResetTime: st.HangUpResetTime,
         MountInfo: st.PlaneModelId,
@@ -5890,12 +6049,12 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
         ModelId: st.PlaneModelId,
         MountLv: st.MountLv,
         SlotInfo: st.SlotInfo,
-        RewardState: st.RewardState || "",
+        RewardState: godOpenBoxes(st),
         ScoreRewardState: st.ScoreRewardState || "",
         GainReward: st.ScoreRewardState || "",
         GainNum: toInt(st.Score, 0),
         ChallengeNum: toInt(st.Score, 0),
-        WinNum: toInt(st.WinNum, 0),
+        WinNum: toInt(st.DayMatches, 0),
         Score: toInt(st.Score, 0),
       });
     }
@@ -5958,26 +6117,19 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       return ok({ PlaneModelId: st.PlaneModelId, ModelId: st.ModelId, MountLv: st.MountLv, SlotInfo: st.SlotInfo }, spendAv);
     }
     if (method === "drawchallengereward") {
-      const winNum = toInt(arg(data, 0, 1), 1);
-      const gdCfg = getLuaSingleCfg("GoddomainConfig.lua");
-      const validWins = new Set(
-        String(gdCfg.boxWinNum || "1,3,5,10")
-          .split(",")
-          .map((x) => toInt(x, 0))
-          .filter((n) => n > 0)
-      );
-      if (winNum <= 0 || (validWins.size > 0 && !validWins.has(winNum)) || winNum > 50) {
-        return err("Mốc phần thưởng thắng Thần Vực không hợp lệ");
-      }
-      if (toInt(st.WinNum, 0) < winNum) return err("Chưa đạt đủ số trận thắng Thần Vực");
-      const claimed = new Set(String(st.RewardState || "").split(",").filter(Boolean));
-      if (claimed.has(String(winNum))) return err("Phần thưởng thắng Thần Vực này đã nhận");
+      const winNum = toInt(arg(data, 0, 0), 0);
+      const row = Object.values(getLuaItems("GoddomainWinnerboxRelation.lua")).find((r) => toInt(r?.winNum, 0) === winNum);
+      if (!row || winNum <= 0) return err("Mốc Rương Ngày không hợp lệ");
+      if (toInt(st.DayMatches, 0) < winNum) return err("Hôm nay chưa đủ số trận Thành Trên Mây");
+      const claimed = new Set(String(st.DayBoxes || "").split(",").filter(Boolean));
+      if (claimed.has(String(winNum))) return err("Hôm nay bạn đã nhận rương này rồi");
+      const reward = rewardOrFallback(row.rewards, null);
+      if (!reward) return err("Phần thưởng cấu hình không hợp lệ");
       claimed.add(String(winNum));
-      st.RewardState = [...claimed].join(",");
-      const reward = rewardOrFallback(gdCfg.boxGoods, { PlayerAttr: [{ ResourceTypeSub: 1127, Num: 200 }] });
+      st.DayBoxes = [...claimed].join(",");
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
       save_feature_state(conn, playerId, "v600_goddomain", st);
-      return ok({ RewardState: st.RewardState, BaseGetGameResourceList: [reward] }, av);
+      return ok({ RewardState: godOpenBoxes(st), BaseGetGameResourceList: [reward] }, av);
     }
     if (method === "gainreward") {
       const gainNum = toInt(arg(data, 0, 30), 30);
@@ -6072,149 +6224,94 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       return ok({ Index: idx, IfCanBuy: 0, BaseGetGameResourceList: [reward] }, av);
     }
 
-    const loadSharedMap = () => {
-      const m = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_map", () => ({ Points: {}, ActivePlayers: {} }));
-      if (!m.Points || typeof m.Points !== "object") m.Points = {};
-      if (!m.ActivePlayers || typeof m.ActivePlayers !== "object") m.ActivePlayers = {};
-      return m;
-    };
-
     const rewardDay = Math.floor((now + 25200) / 86400);
+    // Trận đang chơi nằm ở máy trận (goddomain_ws_engine), không lưu xuống dữ liệu người chơi
+    const live = globalThis.__INU_GODDOMAIN__ || null;
 
-    // Real-time / SocketMng map RPCs (shared stronghold & player positions via DB)
-    if (method === "enter") {
-      const state = toInt(st.State, 0);
-      if (state !== 2 && state !== 3) {
-        return err("Chưa bắt đầu ghép trận Thần Vực");
-      }
-      st.State = 3;
-      st.CurrentPointId = toInt(arg(data, 0, 1), 1);
-      const mapState = loadSharedMap();
-      mapState.ActivePlayers[String(playerId)] = {
-        PlayerId: playerId,
-        Name: String(p.player_name || "Chiến Binh"),
-        PointId: st.CurrentPointId,
-        MountModelId: st.PlaneModelId,
-        UpdatedAt: now,
-      };
-      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_map", mapState);
-      save_feature_state(conn, playerId, "v600_goddomain", st);
-      return ok({ PointId: st.CurrentPointId, State: 3, Strongholds: Object.values(mapState.Points) });
-    }
-    if (method === "move") {
-      st.CurrentPointId = toInt(arg(data, 0, 1), 1);
-      const mapState = loadSharedMap();
-      mapState.ActivePlayers[String(playerId)] = {
-        PlayerId: playerId,
-        Name: String(p.player_name || "Chiến Binh"),
-        PointId: st.CurrentPointId,
-        MountModelId: st.PlaneModelId,
-        UpdatedAt: now,
-      };
-      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_map", mapState);
-      save_feature_state(conn, playerId, "v600_goddomain", st);
-      return ok({ PointId: st.CurrentPointId });
+    if (method === "enter" || method === "move") {
+      const pointId = toInt(arg(data, 0, 1), 1);
+      if (!live?.memberOf(playerId, playerId)) return err("Bạn chưa ở trong trận Thành Trên Mây");
+      if (pointId < (method === "enter" ? 2 : 1) || pointId > (method === "enter" ? 6 : 7)) return err("Cứ điểm không hợp lệ");
+      return ok({ PointId: pointId });
     }
     if (method === "occupy") {
-      const mapState = loadSharedMap();
-      if (toInt(st.State, 0) !== 3 || !Object.hasOwn(mapState.ActivePlayers, String(playerId))) {
-        return err("Chưa vào bản đồ chiến đấu Thần Vực");
-      }
-      const rewardedOccupies = st.OccupyRewardDay === rewardDay ? toInt(st.DailyRewardedOccupies, 0) : 0;
-      if (rewardedOccupies >= 30) return err("Đã hết lượt nhận thưởng hôm nay");
       const pointId = toInt(arg(data, 0, 0), 0);
-      if (pointId < 2 || pointId > 6) {
-        return err("Cứ điểm tài nguyên không hợp lệ");
-      }
-      const existingPoint = mapState.Points[String(pointId)];
-      if (existingPoint && String(existingPoint.OwnerPlayerId) === String(playerId)) {
-        return err("Bạn đã chiếm lĩnh cứ điểm này rồi");
-      }
-      if (existingPoint && existingPoint.OwnerPlayerId && String(existingPoint.OwnerPlayerId) !== String(playerId)) {
-        const ownerRow = getPlayerRow(conn, String(existingPoint.OwnerPlayerId));
-        if (ownerRow && toInt(p.fap, 0) < toInt(ownerRow.fap, 0)) {
-          return err("Lực chiến chưa đủ để đánh bại chủ cứ điểm hiện tại");
-        }
-      }
-      if (now - toInt(st.LastOccupyAt, 0) < 5) {
-        return err("Thao tác chiếm cứ điểm quá nhanh");
-      }
-      st.LastOccupyAt = now;
-      st.OccupyRewardDay = rewardDay;
-      st.DailyRewardedOccupies = rewardedOccupies + 1;
-      st.CurrentPointId = pointId;
-      st.OccupyResNum = toInt(st.OccupyResNum, 0) + 1;
-      st.Glory = toInt(st.Glory, 0) + 100;
-      const nextGlory = updateWallet(conn, playerId, "GodDomainGlory", 100);
-      mapState.Points[String(st.CurrentPointId)] = {
-        PointId: st.CurrentPointId,
-        OwnerPlayerId: playerId,
-        OwnerName: String(p.player_name || "Chiến Binh"),
-        ServerName: `S${toInt(p.server_id, 1)}`,
-        OccupyTime: now,
-      };
-      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_map", mapState);
-      noteGodGlory(conn, playerId, st, 100, now);
-      save_feature_state(conn, playerId, "v600_goddomain", st);
-      return ok(
-        {
-          PointId: st.CurrentPointId,
-          OccupyResNum: st.OccupyResNum,
-          Glory: st.Glory,
-          Strongholds: Object.values(mapState.Points),
-        },
-        { GodDomainGlory: nextGlory },
-      );
+      // Vinh Dự cộng khi chiếm xong, xem creditGodOccupy
+      const why = live ? live.startOccupy(playerId, pointId, now) : "Bạn chưa ở trong trận Thành Trên Mây";
+      return why ? err(why) : ok({ PointId: pointId });
     }
-    if (method === "cancel" || method === "quit") {
-      st.State = 0;
-      const mapState = loadSharedMap();
-      delete mapState.ActivePlayers[String(playerId)];
-      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_map", mapState);
+    if (method === "quit") {
+      return ok({});
+    }
+    if (method === "cancel") {
+      godCancelMates(conn, playerId);
+      st.State = st.TeamInfo ? 1 : 0;
       save_feature_state(conn, playerId, "v600_goddomain", st);
-      return ok({ State: 0 });
+      return ok({ State: st.State });
+    }
+    if (method === "preparefight") {
+      const foeId = toStr(arg(data, 0, ""));
+      const foe = live?.foeOf(playerId, foeId);
+      if (!foe) return err("Đối thủ không còn ở cứ điểm này");
+      if (live.busyFoe(playerId, foe.PlayerId, now)) return err("Đồng đội đang đánh người này rồi");
+      if (live.heldFight(playerId, foe.PlayerId, now)) return ok({});
+      const fight = mp.buildRealOpponentFightInfo(conn, playerId, foe.SourceId || playerId, ctx, 12012005, foe.FAP, "goddomain");
+      if (!foe.SourceId) {
+        // Quân lấp chỗ là bản sao đội hình người chơi, mạnh yếu theo đúng lực chiến ghi trên màn
+        uwar.weakenFoe(fight, foe.FAP / Math.max(1, toInt(p.fap, 1)));
+        const team = fight.FightObjs?.[0];
+        for (const h of team?.Heros?.slice(6, 12) || []) if (h?.NpcName === p.player_name) h.NpcName = foe.PlayerName;
+        if (team?.TeamData?.[1]) team.TeamData[1].Fap = foe.FAP;
+      }
+      const guess = uwar.sealFight(fight);
+      globalThis.__INU_PVP_JUDGE__?.start(playerId, "goddomain", fight, guess);
+      live.holdFight(playerId, foe.PlayerId, fight, guess, now);
+      return ok({});
     }
     if (method === "fight") {
-      const mapState = loadSharedMap();
-      if (toInt(st.State, 0) !== 3 || !Object.hasOwn(mapState.ActivePlayers, String(playerId))) {
-        return err("Chưa vào bản đồ chiến đấu Thần Vực");
-      }
-      const rewardedFights = st.FightRewardDay === rewardDay ? toInt(st.DailyRewardedFights, 0) : 0;
-      if (rewardedFights >= 30) return err("Đã hết lượt nhận thưởng hôm nay");
-      if (now - toInt(st.LastFightAt, 0) < 3) {
-        return err("Đang hồi chiến đấu Thần Vực");
-      }
       const targetId = toStr(arg(data, 0, ""));
-      if (targetId === String(playerId) || (targetId && !Object.hasOwn(mapState.ActivePlayers, targetId))) {
-        return err("Đối thủ Thần Vực không hợp lệ");
+      const held = live?.heldFight(playerId, targetId, now);
+      if (!held) return err(live?.busyFoe(playerId, targetId, now) ? "Đồng đội đang đánh người này rồi" : "Đối thủ không còn ở cứ điểm này");
+      if (!live.foeOf(playerId, targetId)) {
+        live.dropFight(playerId);
+        return err("Đối thủ không còn ở cứ điểm này");
       }
-      const isRealOpponent = targetId && !mp.isBotPlayerId(targetId);
-      const fightObj = isRealOpponent
-        ? mp.buildRealOpponentFightInfo(conn, playerId, targetId, ctx, 12012005, 25000, "goddomain")
-        : _round32g_fight_info(conn, playerId, ctx, 12012005, 25000, true, false, "goddomain", 1);
-      let isWin = toInt(fightObj?.IsWinFight, 1) === 1;
-      if (!isRealOpponent && fightObj) {
-        const teamData = fightObj.FightObjs?.[0]?.TeamData;
-        const playerFap = toInt(teamData?.[0]?.Fap, 0);
-        const enemyFap = toInt(teamData?.[1]?.Fap, 0);
-        isWin = playerFap <= 0 || enemyFap <= 0 || playerFap >= enemyFap;
-        fightObj.FightResult = isWin ? 1 : 0;
-        fightObj.Star = isWin ? 3 : 0;
-      }
-      st.LastFightAt = now;
-      st.FightRewardDay = rewardDay;
-      st.DailyRewardedFights = rewardedFights + 1;
-      const gloryGain = isWin ? 120 : 40;
+      const foe = live.memberOf(playerId, targetId);
+      const isWin = (globalThis.__INU_PVP_JUDGE__?.verdict(playerId, "goddomain") ?? held.guess) === 1;
+      const used = st.FightRewardDay === rewardDay ? toInt(st.DailyRewardedFights, 0) : 0;
+      const gloryGain = used < GOD_DAILY_REWARDED ? (isWin ? 120 : 40) : 0;
       if (isWin) {
         st.KillNum = toInt(st.KillNum, 0) + 1;
         st.WinNum = toInt(st.WinNum, 0) + 1;
-        st.Score = toInt(st.Score, 0) + 150;
+        st.Score = toInt(st.Score, 0) + GOD_MERIT;
       }
-      st.Glory = toInt(st.Glory, 0) + gloryGain;
-      const nextGlory = updateWallet(conn, playerId, "GodDomainGlory", gloryGain);
-      noteGodGlory(conn, playerId, st, gloryGain, now, { win: isWin });
+      let av = {};
+      if (gloryGain > 0) {
+        st.FightRewardDay = rewardDay;
+        st.DailyRewardedFights = used + 1;
+        st.Glory = toInt(st.Glory, 0) + gloryGain;
+        av = { GodDomainGlory: updateWallet(conn, playerId, "GodDomainGlory", gloryGain) };
+        noteGodGlory(conn, playerId, st, gloryGain, now, { win: isWin });
+      }
+      live.closeFight(playerId, isWin, gloryGain, now);
       save_feature_state(conn, playerId, "v600_goddomain", st);
-      return ok({ IsWin: isWin, KillNum: st.KillNum, Glory: st.Glory, FightInfo: fightObj }, { GodDomainGlory: nextGlory });
+      const win = isWin ? 1 : 0;
+      return ok(
+        {
+          ...held.fight,
+          FightResult: win,
+          Win: isWin,
+          IsWin: win,
+          IsWinFight: win,
+          Star: isWin ? 3 : 0,
+          TargetName: foe?.PlayerName || "",
+          TargetFap: toInt(foe?.FAP, 0),
+          GloryGain: gloryGain,
+          KillNum: st.KillNum,
+          Glory: st.Glory,
+        },
+        av,
+      );
     }
     if (method === "skill") {
       const skillId = toInt(arg(data, 0, 1), 1);
@@ -6224,26 +6321,31 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       return ok({ Message: toStr(arg(data, 0, "")).slice(0, 300), Time: now });
     }
     if (method === "viewbattleinfo") {
-      const mapState = loadSharedMap();
+      const me = live?.memberOf(playerId, playerId);
       return ok({
         Name: String(p.player_name || "Chiến Binh"),
         ServerName: `S${toInt(p.server_id, 1)}`,
         Lv: toInt(p.lv, 50),
-        KillNum: st.KillNum,
-        OccupyResNum: st.OccupyResNum,
-        Glory: st.Glory,
-        Strongholds: Object.values(mapState.Points),
+        KillNum: toInt(me?.KillNum, 0),
+        OccupyResNum: toInt(me?.OccupyResNum, 0),
+        Glory: toInt(me?.Glory, 0),
       });
     }
     if (method === "viewfightreport") {
       return ok({ FightInfo: _round32g_fight_info(conn, playerId, ctx, 12012005, 20000, true, false, "goddomain", 1) });
     }
     if (method === "viewmemberinfo") {
-      const targetId = toStr(arg(data, 0, playerId)) || playerId;
-      const targetRow = conn.execute("SELECT player_id FROM players WHERE player_id = ?", [targetId]).fetchone();
-      const lookupId = targetRow ? targetId : playerId;
-      const targetGd = lookupId === playerId ? st : loadGodDomainState(conn, lookupId);
-      return ok(getPlayerRankEntry(conn, lookupId, 1, targetGd.Glory));
+      const who = live?.memberOf(playerId, toStr(arg(data, 0, playerId)) || playerId);
+      if (!who) return err("Không tìm thấy người này trong trận");
+      const form = _build_remote_formation(conn, playerId, (who.isBot && who.SourceId) || playerId, ctx);
+      form.PlayerInfo = { ...form.PlayerInfo, Name: who.PlayerName, Lv: who.Lv, FAP: who.FAP };
+      return ok({
+        Formation: JSON.stringify(form),
+        SlotFormationInfo: "[1,2,3,4,5,6]",
+        HpAndRp: [],
+        FightBrief: [],
+        Fap: who.FAP,
+      });
     }
   }
 

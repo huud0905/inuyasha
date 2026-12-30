@@ -73,7 +73,7 @@ end
 
 function GodDomainTeamLayer:refreshInfo( event )
     if event == EventsName.eGoddoMainMatch then
-        self.mIsEnable = false
+        self.mIsEnable = GodDomainHelper.Cache:get("GodDomainState") ~= 2 -- tin này báo cả lúc bắt đầu lẫn lúc huỷ ghép
         -- 获取队伍信息
         self:refreshTeamInfo()
         self:refreshOpreateEnable()
@@ -162,7 +162,7 @@ function GodDomainTeamLayer:setUI()
 
         if cha < 10 then
             self.mSendBtn:setEnabled(false)
-            self.mSendBtn:setTitleText(tostring(10 - (cha)))
+            self.mSendBtn:setTitleText(tostring(math.ceil(10 - cha)))
             -- 创建计时器
             if not self.mSchdule then
                 self.mSchdule = schedule(self, self.upTime, 1.0)
@@ -185,7 +185,7 @@ function GodDomainTeamLayer:upTime()
 
         if cha < 10 then
             self.mSendBtn:setEnabled(false)
-            self.mSendBtn:setTitleText(tostring(10 - (cha)))
+            self.mSendBtn:setTitleText(tostring(math.ceil(10 - cha)))
             self.mSendBtn:setTag(0)
         else
             if GodDomainHelper.Cache:get("GodDomainState") == 0 then
@@ -440,7 +440,7 @@ function GodDomainTeamLayer:refreshOpreateEnable( ... )
                     self:creatTeam()
                 end
             })
-            self.mCreateTeamBtn:setPosition(cc.p(460, 460))
+            self.mCreateTeamBtn:setPosition(cc.p(470, 364))
             self.bgSprite:addChild(self.mCreateTeamBtn)
         end
     else
@@ -612,6 +612,9 @@ function GodDomainTeamLayer:getTeamInfo()
             self.mTeamInfo = retVal.Value.TeamInfo
             -- 修改缓存
             GodDomainHelper.Cache:set("GodDomainLeaderId", self.mTeamInfo.LeaderId)
+            if GodDomainHelper.Cache:get("GodDomainState") == 0 then
+                GodDomainHelper.Cache:set("GodDomainState", 1)
+            end
 
             -- 刷新队伍信息
             self:refreshTeamInfo()

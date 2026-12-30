@@ -957,7 +957,7 @@ function CrossServerBattleScene:createBattleRecordUI( ... )
 
         -- 时间
         local timeLab = ui.newLabel({
-            text        = formatTime(data.Crdate - NetworkResData:getCurrentTime())..TR("前"),
+            text        = formatTime(data.Crdate - NetworkResData:getCurrentTime()).." "..TR("前"),
             color       = ColorList.ccGold,
             needOutLine = true,
             size        = 22 * Adapter.MinScale,

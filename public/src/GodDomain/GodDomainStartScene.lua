@@ -281,7 +281,13 @@ function GodDomainStartScene:cancelMatch( callback )
     self.mPPbtn:setEnabled(false)
     GodDomainHelper:cancelMatch(
         function()
-            self:refreshMatchStatus(false)
+            GodDomainHelper:leave() -- phải nối lại từ đầu thì lần ghép sau mới vào trận
+            if not tolua.isnull(self) then
+                self:refreshMatchStatus(false)
+                if not callback then
+                    self:getData() -- tự xem lại trạng thái, tin huỷ ghép không tới được nữa vì đã rời kết nối
+                end
+            end
 
             local _ = callback and callback()
         end,
@@ -724,19 +730,24 @@ end
 -- 处理状态
 function GodDomainStartScene:dealWithState( )
     -- 判断当前状态
+    if GodDomainHelper.Cache:get("GodDomainState") == 0 or GodDomainHelper.Cache:get("GodDomainState") == 1 then
+        GodDomainHelper:leave() -- đội trưởng đã huỷ ghép
+    end
     if GodDomainHelper.Cache:get("GodDomainState") == 1 then
     elseif GodDomainHelper.Cache:get("GodDomainState") == 3 or GodDomainHelper.Cache:get("GodDomainState") == 2 then
         -- 已经连接了匹配战斗
         self.mPPbtn:setEnabled(false)
 
+        local connected = GodDomainHelper.socketMgr ~= nil
         GodDomainHelper:setUrl(self.mPageInfo.IP)
         GodDomainHelper:connect(
             function()
-                if GodDomainHelper.Cache:get("GodDomainState") == 3 then
+                if GodDomainHelper.Cache:get("GodDomainState") == 3 and connected and GodDomainHelper:getSelfData() then
                     -- 手动通知进入战场页面
                     Notification:postNotification(GodDomainHelper.Events.eGodDomainEnterBattle)
                 else
-                    if not tolua.isnull(self) then
+                    -- còn nối sẵn thì dữ liệu trận vẫn ở máy, nối mới thì chờ máy chủ gửi.
+                    if GodDomainHelper.Cache:get("GodDomainState") == 2 and not tolua.isnull(self) then
                         self:refreshMatchStatus(true)
                     end
                 end

@@ -8,7 +8,7 @@ GoddomainGainRelation = {
     items = {
         [30] = {
             gainNum = 30,
-            reward = "1111,0,500"
+            reward = "1111,0,50"
         },
         [80] = {
             gainNum = 80,
@@ -16,7 +16,7 @@ GoddomainGainRelation = {
         },
         [150] = {
             gainNum = 150,
-            reward = "1127,0,1000"
+            reward = "1127,0,100"
         },
         [200] = {
             gainNum = 200,
@@ -28,7 +28,7 @@ GoddomainGainRelation = {
         },
         [300] = {
             gainNum = 300,
-            reward = "1127,0,2000"
+            reward = "1127,0,200"
         },
         [350] = {
             gainNum = 350,
@@ -36,11 +36,11 @@ GoddomainGainRelation = {
         },
         [400] = {
             gainNum = 400,
-            reward = "1111,0,1000"
+            reward = "1111,0,100"
         },
         [450] = {
             gainNum = 450,
-            reward = "1127,0,3000"
+            reward = "1127,0,300"
         },
         [500] = {
             gainNum = 500,

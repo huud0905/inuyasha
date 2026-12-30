@@ -15,7 +15,7 @@ local GodDomainDayBoxLayer = class("GodDomainDayBoxLayer", function(pageInfo, ca
     layer = require("Common.ModalColorLayer").new({
         bgImage         = "c_181.png",
         bgSize          = cc.size(773, 515),
-        title           = TR("天空之城奖励"),
+        title           = "Rương Ngày",
         onCloseCallback = function ( ... )
             if callback then
                 callback()
@@ -70,8 +70,8 @@ function GodDomainDayBoxLayer:ctor( pageInfo, callback )
 end
 
 function GodDomainDayBoxLayer:showTabLayer()
-    local tabItems = {{tag  = RewardType.eWinCount, text = TR("参与奖励")},
-                      {tag  = RewardType.eScore, text = TR("战绩奖励")}}
+    local tabItems = {{tag  = RewardType.eWinCount, text = "Số Trận"},
+                      {tag  = RewardType.eScore, text = "Chiến Tích"}}
 
     -- 默认选中的页签
     self.mCurrTag = 0
@@ -272,7 +272,7 @@ function GodDomainDayBoxLayer:showReward()
     self.mListView:jumpToBottom()
 
     if self.mCurrTag == RewardType.eWinCount then
-        self.mTipsLabel:setString(string.format(TR("今日天空之城战斗已参与#00FF00%d#FFFFFF场"), self.mWinNum))
+        self.mTipsLabel:setString(string.format("Hôm nay đã chơi #00FF00%d#FFFFFF trận", self.mWinNum))
 
         for i, v in ipairs(GoddomainWinnerboxRelation.items) do
             local tempItem = cellForDayBox(i, v)
@@ -281,7 +281,7 @@ function GodDomainDayBoxLayer:showReward()
             end
         end
     elseif self.mCurrTag == RewardType.eScore then
-        self.mTipsLabel:setString(string.format(TR("已获得战绩#00FF00%d#FFFFFF"), self.mScoreCnt))
+        self.mTipsLabel:setString(string.format("Chiến Tích hôm nay: #00FF00%d#FFFFFF", self.mScoreCnt))
 
         local ret = {}
         for k, v in pairs(GoddomainGainRelation.items) do
