@@ -118,14 +118,14 @@ function EquipmentComposeLayer:resettingData()
     self:refreshGemSlots()
 end
 
--- Đá quý: thường cần 4 viên, từ Lv15 trở lên cần 5 viên nên mở thêm ô ở giữa.
+-- Đá quý: Đá Song Sinh nằm giữa, đá xếp quanh. Thường cần 4 viên, từ Lv15 trở lên cần 5 viên nên mở thêm ô trên cùng.
 function EquipmentComposeLayer:refreshGemSlots()
     local wide = false
     if self.mType == selectType.eGemstone then
         local need = self.mSelectColorLv and NetworkResData:getGemComposeNeed(self.mSelectColorLv) or 4
         wide = need > 4
         if wide and not self.mPosList[5] then
-            self.mPosList[5] = { x = 800, y = 310 }
+            self.mPosList[5] = { x = 800, y = 430 }
             table.insert(self.mLeftPos, 5)
         elseif not wide and self.mPosList[5] then
             self.mPosList[5] = nil
@@ -139,8 +139,8 @@ function EquipmentComposeLayer:refreshGemSlots()
             self.mGemHint:setString(wide and "Từ Lv16 cần 5 viên đá cùng loại cùng cấp" or TR("相同部位相同等级4个灵石可合成一个高级灵石"))
         end
     end
-    if self.mFifthSlot then
-        self.mFifthSlot:setVisible(wide)
+    if self.mTopSlot then
+        self.mTopSlot:setVisible(wide or self.mType ~= selectType.eGemstone)
     end
 end
 
@@ -463,15 +463,10 @@ function EquipmentComposeLayer:createUI()
         local addImg = cc.Sprite:create("c_58.png")
         addImg:setPosition(cc.p(btnMaterial:getContentSize().width / 2, btnMaterial:getContentSize().height / 2))
         btnMaterial:addChild(addImg)
+        if i == 1 then
+            self.mTopSlot = btnMaterial
+        end
     end
-    -- Ô thứ 5 của đá quý, chỉ hiện khi loại đá đang chọn cần 5 viên
-    self.mFifthSlot = cc.Sprite:create("c_92.png")
-    self.mFifthSlot:setPosition(cc.p(800, 310))
-    self.mFifthSlot:setVisible(false)
-    self.mNode:addChild(self.mFifthSlot)
-    local fifthAdd = cc.Sprite:create("c_58.png")
-    fifthAdd:setPosition(cc.p(self.mFifthSlot:getContentSize().width / 2, self.mFifthSlot:getContentSize().height / 2))
-    self.mFifthSlot:addChild(fifthAdd)
 
 
     --消耗的金币　
@@ -532,7 +527,7 @@ function EquipmentComposeLayer:createUI()
         isTouchEnabled = true,
     })
     self.mBtnStone:setEmpty({CardShowAttr.eBorder}, "c_1.png", "c_99.png")
-    self.mBtnStone:setPosition(cc.p(800,430))
+    self.mBtnStone:setPosition(cc.p(800,315))
     self.mNode:addChild(self.mBtnStone)
 
     --tablelayer
