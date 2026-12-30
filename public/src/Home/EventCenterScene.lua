@@ -68,6 +68,23 @@ local DAILY = {
 -- Nút Đi của thông báo trỏ tới một mục ngay trong màn này
 local JUMP_CATS = { [ModuleSub.eTimedActivity] = "gold", [ModuleSub.eTimedRecruit] = "recruit", [ModuleSub.eCommonHoliday] = "holiday", [ModuleSub.eExtraActivity] = "daily" }
 
+-- Màn mà ShowSubModule chưa mở được
+local NOTICE_OPEN = {
+    [ModuleSub.eSuccessReward] = function(scene)
+        scene:addChild(require("OpenActivity.SuccessTargetLayer").new({}), 500)
+    end,
+    [ModuleSub.eChallenge] = function(scene)
+        local layer
+        layer = require("Challenge.ChallengeListLayer").new(function()
+            if layer and not tolua.isnull(layer) then layer:removeFromParent() end
+        end)
+        scene:addChild(layer, 500)
+    end,
+    [ModuleSub.eGodDomain] = function()
+        game.replaceScene(require("GodDomain.GodDomainStartScene").new())
+    end,
+}
+
 -- Thay cho ui.newScene khi nhúng: một node thường nhưng vẫn nhận onEnter, onExit như scene
 local function newPanelScene(name)
     local node = cc.Node:create()
@@ -351,6 +368,7 @@ function EventCenterScene:showCategory(index)
     self.mCat = cat
     self.mCatIndex = index
     s_cat = cat.id
+    if cat.id == "notice" then NoticeStore.markAllRead() end
     self:setStyle(cat.id == "daily" and "tile" or "card")
     self.mListView:setContentSize(cc.size(self.mStyle.w, self.mSize.height - TOP_H - 10))
     self:buildList()
@@ -714,6 +732,7 @@ end
 function EventCenterScene:showNotice(item)
     local notice = item.notice
     NoticeStore.markRead(notice)
+    NoticeStore.clearFresh(notice)
 
     local body = cc.Node:create()
     body:setPosition(cc.p(self.mPanelX, 4))
@@ -731,11 +750,18 @@ function EventCenterScene:showNotice(item)
     body:addChild(bgSprite)
 
     local subId = tonumber(notice.SubModuleId) or 0
-    local jumpCat = nil
+    -- Nút Đi: ưu tiên đúng một sự kiện trong màn này, rồi tới cả mục, rồi tới màn khác
+    local jumpCat, jumpItem = nil, nil
     for i, cat in ipairs(self.mCats) do
         if JUMP_CATS[subId] == cat.id then jumpCat = i end
+        for _, one in ipairs(cat.items) do
+            if subId > 0 and one.redId == subId and not jumpItem then
+                jumpCat, jumpItem = i, one
+            end
+        end
     end
-    local jump = jumpCat ~= nil or (JUMP_CATS[subId] == nil and subId > 0 and NetworkResData:modulePlayerIsOpen(subId))
+    local onlyHere = JUMP_CATS[subId] ~= nil or LAYERS[subId] ~= nil or (subId >= 6300 and subId < 6500)
+    local jump = jumpCat ~= nil or (not onlyHere and subId > 0 and NetworkResData:modulePlayerIsOpen(subId))
 
     if jump then
         local btn = ui.newButton({
@@ -744,7 +770,10 @@ function EventCenterScene:showNotice(item)
             position = cc.p(W / 2, 46),
             clickAction = function()
                 if jumpCat then
+                    if jumpItem then s_key = jumpItem.key end
                     self.mTabView:switchPage(jumpCat)
+                elseif NOTICE_OPEN[subId] then
+                    NOTICE_OPEN[subId](self)
                 else
                     ShowSubModule({ subModuleId = subId })
                 end
@@ -786,13 +815,32 @@ function EventCenterScene:showNotice(item)
     scrollV:addChild(titleLabel)
     scrollV:addChild(contentLabel)
 
+    -- Hình minh hoạ nằm giữa tiêu đề và chữ, to theo chỗ còn trống để khỏi phải cuộn
+    local picH, picture = 0, nil
+    local picFile = tostring(notice.Image or "")
+    local picSize = picFile ~= "" and ui.getImageSize(picFile) or nil
+    if picSize and picSize.width > 8 and picSize.height > 8 then
+        picture = cc.Sprite:create(picFile)
+    end
+    if picture then
+        local free = scrollV:getContentSize().height - titleLabel:getContentSize().height - contentLabel:getContentSize().height - 68
+        local scale = math.min((W - 104) / picSize.width, math.max(190, math.min(400, free)) / picSize.height)
+        picture:setScale(scale)
+        picture:setAnchorPoint(cc.p(0.5, 1))
+        picH = picSize.height * scale + 14
+        scrollV:addChild(picture)
+    end
+
     local tH = titleLabel:getContentSize().height
     local cH = contentLabel:getContentSize().height
-    local innerH = math.max(scrollV:getContentSize().height, tH + cH + 40 + 14)
+    local innerH = math.max(scrollV:getContentSize().height, tH + picH + cH + 40 + 14)
 
     scrollV:setInnerContainerSize(cc.size(W - 80, innerH))
     titleLabel:setPosition(cc.p(12, innerH - 12))
-    contentLabel:setPosition(cc.p(12, innerH - 12 - tH - 14))
+    if picture then
+        picture:setPosition(cc.p((W - 80) / 2, innerH - 12 - tH - 10))
+    end
+    contentLabel:setPosition(cc.p(12, innerH - 12 - tH - 14 - picH))
 end
 
 function EventCenterScene:onNotices()
@@ -826,6 +874,7 @@ function EventCenterScene:refreshDots()
         local red = self:itemHasGift(cell.item)
         cell.dot:setVisible(red)
         local showNew = not red and cell.item.isNew == true and NetworkResData:timedActivityIsNew(cell.item.redId) == true
+        if cell.item.kind == "notice" then showNew = NoticeStore.isFresh(cell.item.notice) end
         cell.newFlag:setVisible(showNew)
     end
 

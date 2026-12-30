@@ -1269,7 +1269,9 @@ export function saveAdminNotices(conn, list) {
       const tag = String(n.TagName ?? n.tag ?? "").trim().slice(0, 30) || "Thông Báo";
       const content = String(n.Content ?? n.content ?? "").trim().slice(0, 2000);
       const picStr = String(n.Pic || "");
-      const pic = /^npcbs_\d{8}\.png$/.test(picStr) ? picStr : "npcbs_12011004.png";
+      const pic = /^[A-Za-z0-9_]{1,40}\.png$/.test(picStr) ? picStr : "npcbs_12011004.png"; // hình nhân vật hoặc biểu tượng có sẵn
+      const imageStr = String(n.Image || "");
+      const image = /^tin_[a-z0-9_]{1,40}\.(?:jpg|png)$/.test(imageStr) ? imageStr : ""; // hình minh hoạ trong bài
       const rawEn = n.Enabled ?? n.enabled ?? 1;
       const enabled = (rawEn === false || rawEn === 0 || rawEn === "0") ? 0 : 1;
       const beginTime = Math.max(0, mp.safeInt(n.BeginTime, 0));
@@ -1284,6 +1286,7 @@ export function saveAdminNotices(conn, list) {
         Title: title,
         Content: content,
         Pic: pic,
+        Image: image,
         Enabled: enabled,
         SubModuleId: mp.safeInt(n.SubModuleId, 0),
         Type: mp.safeInt(n.Type, 1),

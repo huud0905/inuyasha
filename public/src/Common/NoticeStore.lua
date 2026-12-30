@@ -40,6 +40,9 @@ local function loadRead()
 	end
 end
 
+-- Tin mới từ lần mở mục Thông Báo gần nhất, giữ chữ NEW ở từng tin tới khi bấm vào xem
+local s_fresh = {}
+
 -- Thông báo có sẵn trong máy chủ thì không bao giờ tính là mới
 local function isUnread(n)
 	if n.IsDefault == true or n.IsDefault == 1 then
@@ -86,6 +89,24 @@ function NoticeStore.markRead(n)
 		LocalData:saveDataToFile(READ_FILE, { List = s_readList })
 		updateUnread()
 	end
+end
+
+-- Mở mục Thông Báo là coi như đã xem: chấm đỏ tắt một lần, khỏi phải bấm từng tin
+function NoticeStore.markAllRead()
+	for _, n in ipairs(s_notices) do
+		if isUnread(n) then
+			s_fresh[sigOf(n)] = true
+			NoticeStore.markRead(n)
+		end
+	end
+end
+
+function NoticeStore.isFresh(n)
+	return s_fresh[sigOf(n)] == true
+end
+
+function NoticeStore.clearFresh(n)
+	s_fresh[sigOf(n)] = nil
 end
 
 function NoticeStore.load(force, callback)
