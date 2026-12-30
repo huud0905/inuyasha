@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { nowTs, uuid4, loadCfg } from "./runtime_env.js";
+import * as apk_config_engine from "./apk_config_engine.js";
 import { nextNumericEntityId } from "./seq_id.js";
 import { settleFight, stabilize } from "./fight_replay.js";
 import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
@@ -10,6 +11,8 @@ import * as mp from "./multiplayer_store.js";
 import * as rules from "./pvp_inter_rules.js";
 import { defaultRewardCenter } from "./first_charge.js";
 import { ledgerRecord } from "./resource_ledger.js";
+// Ngày Công Hội tính theo giờ Việt Nam (UTC+7 = +25200 giây) để reset lúc 0h VN thay vì 7h sáng VN.
+const vnDay = (ts) => Math.floor((ts + 25200) / 86400);
 import {
   MOCK_GUILD,
   check_bag_capacity_for_rewards,
@@ -717,7 +720,7 @@ export function _ensure_guild_structure(guild) {
   if (!Array.isArray(guild.ApplyList)) guild.ApplyList = [];
   if (!Array.isArray(guild.BuildLog)) guild.BuildLog = [];
   if (!Array.isArray(guild.Shares)) guild.Shares = [];
-  const today = Math.floor(_now() / 86400);
+  const today = vnDay(_now());
   if (integer(guild.BuildDay, -1) !== today) {
     guild.BuildDay = today;
     guild.BuildNum = 0;
@@ -835,7 +838,7 @@ function _build_guild_members_view(conn, guild, viewer_id) {
 }
 
 function _build_guild_shop_map(conn, player_id) {
-  const today = Math.floor(_now() / 86400);
+  const today = vnDay(_now());
   const shopState = load_feature_state(conn, player_id, "guild_shop", () => ({
     day: today,
     daily: {},
@@ -1167,7 +1170,7 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
         FundAdd: 200,
         CreateTime: now,
       }],
-      BuildDay: Math.floor(now / 86400),
+      BuildDay: vnDay(now),
       BuildNum: 0,
       GuildBuildCount: 0,
       Shares: [],
@@ -1740,8 +1743,8 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
 
   if (method === "guildshare") {
     const now = _now();
-    const today = Math.floor(now / 86400);
-    if (!temp_unlimited_config.is_unlimited() && Math.floor(integer(state.ShareTime, 0) / 86400) === today && state.ShareId) {
+    const today = vnDay(now);
+    if (!temp_unlimited_config.is_unlimited() && vnDay(integer(state.ShareTime, 0)) === today && state.ShareId) {
       return err("Hôm nay bạn đã chia sẻ lính đánh thuê rồi");
     }
     const slotNum = Math.max(1, _int_arg(args, 0, 2));
@@ -1873,10 +1876,10 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
     }));
     // Mỗi ngày chỉ chia sẻ một lính: qua ngày mới thì lượt chia sẻ cũ hết hiệu lực, nếu không client
     // coi như vẫn đang chia sẻ (khóa chọn tướng khác, không làm được nhiệm vụ ngày).
-    const todayShare = Math.floor(_now() / 86400);
+    const todayShare = vnDay(_now());
     const foundShare = realShares.find((s) => String(s.PlayerId) === pidStr);
-    const myShare = foundShare && Math.floor(integer(foundShare.ShareTime, 0) / 86400) === todayShare ? foundShare : null;
-    const stateShareActive = !!state.ShareId && Math.floor(integer(state.ShareTime, 0) / 86400) === todayShare;
+    const myShare = foundShare && vnDay(integer(foundShare.ShareTime, 0)) === todayShare ? foundShare : null;
+    const stateShareActive = !!state.ShareId && vnDay(integer(state.ShareTime, 0)) === todayShare;
     return ok({
       ShareId: myShare ? myShare.ShareId : (stateShareActive && !foundShare ? state.ShareId : ""),
       ShareTime: myShare ? integer(myShare.ShareTime, _now()) : (stateShareActive && !foundShare ? integer(state.ShareTime, 0) : 0),
@@ -1888,7 +1891,7 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
   }
 
   if (method === "guildbuild") {
-    const today = Math.floor(_now() / 86400);
+    const today = vnDay(_now());
     if (integer(state.build_day, -1) === today) {
       return err("Hôm nay bạn đã xây dựng Công Hội rồi");
     }
@@ -1967,7 +1970,7 @@ export function _handle_guild(conn, player_id, method, args, ctx) {
   }
 
   if (method === "buildreward") {
-    const today = Math.floor(_now() / 86400);
+    const today = vnDay(_now());
     const score = _int_arg(args, 0, 15);
     const rewardSpecMap = {
       15: { kind: "PlayerAttr", entry: { ResourceTypeSub: 1112, ModelId: 0, Num: 50000 } },
@@ -2143,6 +2146,36 @@ function _guild_reward_claim_key(id) {
   return String(id).replace(/^(gw_week_\d+)_.+$/, "$1");
 }
 
+export function guildWarRankResources(rank) {
+  const items = apk_config_engine._load_items("GuildWarfareRankRelation.json") || {};
+  const list = [];
+  function collect(obj) {
+    if (!obj || typeof obj !== "object") return;
+    if (obj.reward !== undefined) {
+      list.push(obj);
+      return;
+    }
+    for (const k of Object.keys(obj)) {
+      collect(obj[k]);
+    }
+  }
+  collect(items);
+  const rNum = Number(rank);
+  const match = list.find((row) => Number(row.rankMin) <= rNum && rNum <= Number(row.rankMax));
+  if (!match || !match.reward) return [];
+  return String(match.reward)
+    .split("||")
+    .filter(Boolean)
+    .map((p) => {
+      const segs = p.split(",");
+      return {
+        ResourceTypeSub: Number(segs[0] || 0),
+        ModelId: Number(segs[1] || 0),
+        Count: Number(segs[2] || 0),
+      };
+    });
+}
+
 export function _handle_guild_reward(conn, player_id, method, args, ctx) {
   const state = load_feature_state(conn, player_id, "guild_reward", () => ({
     pending_bags: [],
@@ -2153,35 +2186,72 @@ export function _handle_guild_reward(conn, player_id, method, args, ctx) {
   const drawnKeys = new Set(state.drawn_bags.map(_guild_reward_claim_key));
 
   if (method === "rewars") {
-    // Enqueue weekly Guild Warfare ranking reward bag if player belongs to a guild and hasn't claimed this week's bag yet
     const sid = mp.getPlayerServerId(conn, player_id);
     const { reg, guild } = mp.getPlayerGuild(conn, player_id, sid);
-    if (guild && guild.Id) {
-      const weekKey = Math.floor(_now() / (7 * 86400));
-      const bagId = `gw_week_${weekKey}_${String(guild.Id)}`;
-      const claimKey = _guild_reward_claim_key(bagId);
-      const alreadyPending = state.pending_bags.some((b) => b && _guild_reward_claim_key(b.Id) === claimKey);
-      if (!drawnKeys.has(claimKey) && !alreadyPending) {
-        const rankedGuilds = Object.values(reg?.guilds || {})
-          .filter((g) => g && g.Id)
-          .sort((a, b) => Number(b.GuildFundTotal ?? b.Lv ?? 0) - Number(a.GuildFundTotal ?? a.Lv ?? 0));
-        const rankIdx = rankedGuilds.findIndex((g) => String(g.Id) === String(guild.Id));
-        const rank = rankIdx >= 0 ? rankIdx + 1 : rankedGuilds.length + 1;
-        const diamondAmt = rank === 1 ? 500 : rank <= 3 ? 350 : 200;
-        const goldAmt = rank === 1 ? 200000 : rank <= 3 ? 150000 : 100000;
-        const guildCoinAmt = rank === 1 ? 3000 : rank <= 3 ? 2000 : 1000;
-        state.pending_bags.push({
-          Id: bagId,
-          Rank: rank,
-          GuildId: String(guild.Id),
-          CreateTime: _now(),
-          ResourceList: [
-            { ResourceTypeSub: 1111, ModelId: 0, Count: diamondAmt },
-            { ResourceTypeSub: 1112, ModelId: 0, Count: goldAmt },
-            { ResourceTypeSub: 1126, ModelId: 0, Count: guildCoinAmt },
-          ],
-        });
+    const war = mp.loadSharedState(conn, mp.serverScope(sid), "shared_guild_warfare", () => ({}));
+    const pay = war?.RankPay;
+    const seasons = pay && typeof pay === "object" ? Object.keys(pay) : [];
+
+    if (seasons.length > 0) {
+      let added = false;
+      for (const seasonId of seasons) {
+        const members = pay[seasonId]?.Members || {};
+        const rank = Number(members[player_id] ?? members[String(player_id)] ?? 0);
+        if (rank > 0) {
+          const bagId = `gw_season_${seasonId}`;
+          const claimKey = _guild_reward_claim_key(bagId);
+          const alreadyPending = state.pending_bags.some((b) => b && _guild_reward_claim_key(b.Id) === claimKey);
+          if (!drawnKeys.has(claimKey) && !alreadyPending) {
+            const goldAmt = rank === 1 ? 200000 : rank <= 3 ? 150000 : 100000;
+            const guildCoinAmt = rank === 1 ? 3000 : rank <= 3 ? 2000 : 1000;
+            const rankRes = guildWarRankResources(rank);
+            state.pending_bags.push({
+              Id: bagId,
+              Rank: rank,
+              GuildId: guild ? String(guild.Id) : "",
+              CreateTime: _now(),
+              ResourceList: [
+                ...rankRes,
+                { ResourceTypeSub: 1112, ModelId: 0, Count: goldAmt },
+                { ResourceTypeSub: 1126, ModelId: 0, Count: guildCoinAmt },
+              ],
+            });
+            added = true;
+          }
+        }
+      }
+      if (added) {
         save_feature_state(conn, player_id, "guild_reward", state);
+      }
+    } else {
+      // Enqueue weekly Guild Warfare ranking reward bag if player belongs to a guild and hasn't claimed this week's bag yet
+      if (guild && guild.Id) {
+        const weekKey = Math.floor(_now() / (7 * 86400));
+        const bagId = `gw_week_${weekKey}_${String(guild.Id)}`;
+        const claimKey = _guild_reward_claim_key(bagId);
+        const alreadyPending = state.pending_bags.some((b) => b && _guild_reward_claim_key(b.Id) === claimKey);
+        if (!drawnKeys.has(claimKey) && !alreadyPending) {
+          const rankedGuilds = Object.values(reg?.guilds || {})
+            .filter((g) => g && g.Id)
+            .sort((a, b) => Number(b.GuildFundTotal ?? b.Lv ?? 0) - Number(a.GuildFundTotal ?? a.Lv ?? 0));
+          const rankIdx = rankedGuilds.findIndex((g) => String(g.Id) === String(guild.Id));
+          const rank = rankIdx >= 0 ? rankIdx + 1 : rankedGuilds.length + 1;
+          const diamondAmt = rank === 1 ? 500 : rank <= 3 ? 350 : 200;
+          const goldAmt = rank === 1 ? 200000 : rank <= 3 ? 150000 : 100000;
+          const guildCoinAmt = rank === 1 ? 3000 : rank <= 3 ? 2000 : 1000;
+          state.pending_bags.push({
+            Id: bagId,
+            Rank: rank,
+            GuildId: String(guild.Id),
+            CreateTime: _now(),
+            ResourceList: [
+              { ResourceTypeSub: 1111, ModelId: 0, Count: diamondAmt },
+              { ResourceTypeSub: 1112, ModelId: 0, Count: goldAmt },
+              { ResourceTypeSub: 1126, ModelId: 0, Count: guildCoinAmt },
+            ],
+          });
+          save_feature_state(conn, player_id, "guild_reward", state);
+        }
       }
     }
     const listedKeys = new Set(drawnKeys);
@@ -2231,7 +2301,7 @@ export function _handle_guild_reward(conn, player_id, method, args, ctx) {
 }
 
 export function _default_guild_boss_state() {
-  const today = Math.floor(_now() / 86400);
+  const today = vnDay(_now());
   return {
     FightInfo: {
       BossModelId: 12015019,
@@ -2278,7 +2348,7 @@ export function _handle_guild_boss(conn, player_id, method, args, ctx) {
     return err("Bạn cần gia nhập Công Hội để tham gia Boss Bang");
   }
   const now = _now();
-  const today = Math.floor(now / 86400);
+  const today = vnDay(now);
   const state = load_feature_state(conn, player_id, "guild_boss", _default_guild_boss_state);
   const fi = state.FightInfo || (state.FightInfo = _default_guild_boss_state().FightInfo);
   if (![12015019, 12015020, 12015021].includes(integer(get(fi, "BossModelId", 0)))) {

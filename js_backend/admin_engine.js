@@ -127,6 +127,7 @@ export const EVENT_PRESETS = [
   // 1. Chiêu Mộ Thần Tướng (9300)
   { category: "Chiêu Mộ Thần Tướng (9300)", moduleSub: 9300, activityId: 81, activityEnumId: 81, name: "Chiêu Mộ Thần Tướng A (InuYasha / Sesshomaru / Naraku)" },
   { category: "Chiêu Mộ Thần Tướng (9300)", moduleSub: 9300, activityId: 82, activityEnumId: 82, name: "Chiêu Mộ Thần Tướng B (Inu no Taishou / Midoriko / Takemaru)" },
+  { category: "Chiêu Mộ Thần Tướng (9300)", moduleSub: 9300, activityId: 87, activityEnumId: 87, name: "Chiêu Mộ Thần Tướng C (Kikyo / Kanade Hime / Kaguya)" },
   { category: "Chiêu Mộ Thần Tướng (9300)", moduleSub: 9300, activityId: 83, activityEnumId: 83, name: "Chiêu Mộ Thần Tướng D (Tứ Đấu Thần / Inu Kimi)" },
   { category: "Chiêu Mộ Thần Tướng (9300)", moduleSub: 9300, activityId: 84, activityEnumId: 84, name: "Chiêu Mộ Thần Tướng I (InuYasha / Inu no Taishou / Kikyo)" },
   { category: "Chiêu Mộ Thần Tướng (9300)", moduleSub: 9300, activityId: 85, activityEnumId: 85, name: "Chiêu Mộ Thần Tướng S (Sesshomaru / Midoriko / Kanade Hime)" },
@@ -753,8 +754,8 @@ export function saveAdminEvents(conn, list) {
   const normalized = normalizeEventPhases(clean);
   const seenEnabledByKey = new Map();
   for (const ev of normalized) {
-    if (ev.moduleSub === 9300 && (ev.activityEnumId < 81 || ev.activityEnumId > 86)) {
-      throw new Error(`Mã tab Chiêu Mộ (${ev.activityEnumId}) cho sự kiện "${ev.name}" không hợp lệ (chỉ hỗ trợ 81–86).`);
+    if (ev.moduleSub === 9300 && (ev.activityEnumId < 81 || ev.activityEnumId > 87)) {
+      throw new Error(`Mã tab Chiêu Mộ (${ev.activityEnumId}) cho sự kiện "${ev.name}" không hợp lệ (chỉ hỗ trợ 81–87).`);
     }
     if (!ev.enabled) continue;
     const sTs = parseDateTimeToSec(ev.startDate);
@@ -929,7 +930,7 @@ export function getActiveTimedRecruitEnumId(conn, preferredEnumId = 0) {
   const active = getActiveTimedActivityOpenInfo(conn);
   const list = active && Array.isArray(active["9300"]) ? active["9300"] : [];
   const pref = mp.safeInt(preferredEnumId, 0);
-  if (pref >= 81 && pref <= 86) {
+  if (pref >= 81 && pref <= 87) {
     if (list.length === 0) return pref;
     const matched = list.find(
       (it) => mp.safeInt(it?.ExtraInfo?.ActivityEnumId ?? it?.ActivityId, 0) === pref
@@ -938,9 +939,9 @@ export function getActiveTimedRecruitEnumId(conn, preferredEnumId = 0) {
   }
   if (list.length > 0) {
     const eid = mp.safeInt(list[0]?.ExtraInfo?.ActivityEnumId ?? list[0]?.ActivityId, 81);
-    if (eid >= 81 && eid <= 86) return eid;
+    if (eid >= 81 && eid <= 87) return eid;
   }
-  return pref >= 81 && pref <= 86 ? pref : 81;
+  return pref >= 81 && pref <= 87 ? pref : 81;
 }
 
 export function getActiveEventWindow(conn, opts = {}, fallbackEnd = null) {
@@ -5704,7 +5705,7 @@ function normalizeRankKind(rawKind) {
 
 export function getTopRankingsAdmin(conn, opts = {}, maxLimit = 200) {
   const kind = normalizeRankKind(opts?.kind);
-  const enumId = Math.max(81, Math.min(86, mp.safeInt(opts?.enumId, 81)));
+  const enumId = Math.max(81, Math.min(87, mp.safeInt(opts?.enumId, 81)));
   const serverId = Math.max(0, mp.safeInt(opts?.serverId, 0));
   const limit = Math.max(1, Math.min(maxLimit, mp.safeInt(opts?.limit, 50)));
 
@@ -5931,7 +5932,7 @@ const RANK_KIND_LABELS = {
 
 export function distributeRankRewardsAdmin(conn, payload = {}) {
   const kind = normalizeRankKind(payload?.kind);
-  const enumId = Math.max(81, Math.min(86, mp.safeInt(payload?.enumId, 81)));
+  const enumId = Math.max(81, Math.min(87, mp.safeInt(payload?.enumId, 81)));
   const serverId = Math.max(0, mp.safeInt(payload?.serverId, 0));
   const rawTitle = String(payload?.title || "").trim();
   const rawContent = String(payload?.content || "").trim();

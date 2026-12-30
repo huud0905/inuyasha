@@ -125,7 +125,7 @@ function UnchartedTerritoryFigthReportLayer:createFightReportListViewItem(parent
 
     --战斗时间标签
     local fightTimeLabel = ui.newLabel({
-        text = formatTimeFull(model.FightTime),
+        text = os.date("%d/%m/%Y %H:%M", model.FightTime),
         x = 20,
         y = 30,
         color = ColorList.ccBlack,

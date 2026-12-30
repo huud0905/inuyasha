@@ -384,9 +384,17 @@ for ruleKey, helpKey in pairs({
     eTimeSlot = "TimedSlotLayer", eTimedMoneyTree = "TimedMoneyTreeLayer", eTimedMountExchange = "TimedMountExchangeLayer",
     eTimedMagic = "TimedRecruitEquipLayer", eTimedActivityRank = "TimedActivityRankLayer", eYiYuanDuoBao = "YiJiDuoBaoLayer",
     eWrestleRace = "WrestleRaceScene", eKiss = "GoddessKissScene", eTimedRecruit = "LimittedTimedRecruitLayer", eRecruit = "RecruitScene", eTeam = "InstanceNewMainScene",
+    eGodDomain = "GodDomainStartScene", eGuildBoss = "GuildBossLayer", eGGZJ = "GGZJHomeScene",
 }) do
     RuleDescription[ruleKey].desInfor = HelpText[helpKey]
 end
 RuleDescription.eDaFuWeng = HelpText.DafuWengScene
 RuleDescription.eIntegralRanking = HelpText.IntegralRankingScene
 RuleDescription.eActiveFeedback = HelpText.ActiveFeedbackLayer
+RuleDescription.eUncharted = HelpText.UnchartedTerritoryMainScene
+RuleDescription.eCSBSecond.desInfor = HelpText.CSBSecondScene
+RuleDescription.eFairPvp = HelpText.FairPvpScene
+RuleDescription.eGuildPvp = HelpText.GuildPvpScene
+RuleDescription.eGodWeapon = HelpText.GodWeaponLayer
+RuleDescription.eMoveSoul[Resourcetype.eHero] = HelpText.MoveSoulHero
+RuleDescription.eMoveSoul[Resourcetype.eTreasure] = HelpText.MoveSoulTreasure

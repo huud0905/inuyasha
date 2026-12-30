@@ -25,7 +25,7 @@ local ICONS = {
     ["sy_81.png"] = true, ["sy_82.png"] = true, ["sy_141.png"] = true, ["sy_147.png"] = true, ["sy_148.png"] = true,
     ["sy_154.png"] = true, ["sy_117.png"] = true, ["sy_118.png"] = true, ["sy_123.png"] = true, ["sy_131.png"] = true,
     ["sy_126.png"] = true, ["sy_127.png"] = true, ["sy_128.png"] = true, ["sy_129.png"] = true, ["sy_167.png"] = true,
-    ["sy_171.png"] = true, ["xssj_20.png"] = true,
+    ["sy_171.png"] = true, ["sy_147c.png"] = true, ["sy_147i.png"] = true, ["sy_147s.png"] = true, ["sy_147n.png"] = true, ["xssj_20.png"] = true,
 }
 local TILES = {
     [ModuleSub.eShiWanYuanBao] = "jchd_26.png",

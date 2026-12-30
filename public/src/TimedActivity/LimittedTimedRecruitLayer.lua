@@ -214,6 +214,9 @@ function LimittedTimedRecruitLayer:initUI()
                 local str = string.format("%d.%s,%s:%d",v.Rank,v.PlayerName,TR("积分"),v.Credit)
                 table.insert(strList,str)
             end
+            if #strList == 0 then
+                table.insert(strList, TR("暂无人员上榜"))
+            end
 
             ui.createVertScrollView("c_50039.png",function ( parent )
                 ui.createVertListView(strList,parent)
@@ -353,8 +356,9 @@ function LimittedTimedRecruitLayer:initUI()
     -----------------------------------
 
     ------------- 钻石招募 -------------
+    local rankCfg = TimedRecruitModel.items[self.activityEnumId or 81] or TimedRecruitModel.items[81]
     local scoreDescLabel = ui.newLabel({
-        text        = TR("积分达到500,才能进入排行"),
+        text        = string.format("Đạt %s điểm mới được vào BXH", NumberToBigUnit(rankCfg.limitNum)),
         size        = 20,
         font        = _FONT_PANGWA,
         color       = ColorList.ccGreen,
@@ -522,9 +526,9 @@ function LimittedTimedRecruitLayer:newFigureNode(dataset)
             [12013003] = "xshd_102",
             [12015023] = "xshd_114",
             [12015022] = "xshd_115",
-            [12011003] = "xshd_117",
+            [12011003] = "xshd_117b",
             [12012003] = "xshd_118",
-            [12013004] = "xshd_119",
+            [12013004] = "xshd_119b",
             }
             picName = fallbackPics[dataset[i].modelId]
             end

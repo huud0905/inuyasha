@@ -64,6 +64,10 @@ function UnchartedTerritoryMainScene:ctor(params)
     if self:haveAttribute() then
         self:showAttribute()
     end
+
+    -- Linh Khí từ lãnh địa được phát lúc mở màn
+    local gainEnergy = tonumber(self.mPageInfo and self.mPageInfo.GainEnergy) or 0
+    if gainEnergy > 0 then performWithDelay(self, function() if not tolua.isnull(self) then ui.showFlashView({text = string.format("Nhận %s Linh Khí từ lãnh địa", NumberToBigUnit(gainEnergy))}) end end, 0.5) end
 end
 
 function UnchartedTerritoryMainScene:onEnter( ... )
@@ -699,7 +703,10 @@ function UnchartedTerritoryMainScene:showMatchTimeNode( ... )
     local actionArray = {
         cc.MoveTo:create(0.2, cc.p(self.mBgSize.width, 10)),
         cc.CallFunc:create(function(target)
-            self.mMatchBtn:setEnabled(true)
+            -- Đang chuẩn bị vào trận thì không bật lại nút tìm
+            if not self.mFighting and not tolua.isnull(self.mMatchBtn) then
+                self.mMatchBtn:setEnabled(true)
+            end
         end)
     }
 
@@ -1252,6 +1259,9 @@ end
 --------------------网络相关--------------------------------- 
 -- 匹配按钮点击事件
 function UnchartedTerritoryMainScene:matchBtnClicked(callback)
+    -- Đang vào trận thì không cho bấm lại
+    if self.mFighting then return end
+
     local mapId = self.mPageInfo.Info and self.mPageInfo.Info.MapId
 
     if self.mStatus ~= 1 then
@@ -1260,6 +1270,32 @@ function UnchartedTerritoryMainScene:matchBtnClicked(callback)
             LoadingWait:ends()
             if response and response.Status == 0 then
                 dump(response, "response")
+                -- Máy chủ trả ngay đối thủ trong PushInfo, giữ mStatus khác 1 để nút đóng thoát được ngay
+                if response.Value and response.Value.PushInfo then
+                    local info = response.Value.PushInfo
+                    self.mFighting = true
+                    if not tolua.isnull(self.mMatchBtn) then
+                        self.mMatchBtn:setEnabled(false)
+                    end
+
+                    self:showMatchTimeNode()
+
+                    performWithDelay(self, function()
+                        if tolua.isnull(self) then return end
+                        if not tolua.isnull(self.mMatchTimeNode) then
+                            self.mMatchTimeNode:removeFromParent()
+                            self.mMatchTimeNode = nil
+                        end
+                        self.mMatchTime = 0
+                        Notification:postNotification(EventsName.eUncharted, info)
+                    end, 1.2)
+
+                    if callback then
+                        callback()
+                    end
+                    return
+                end
+
                 if not tolua.isnull(self.mMatchBtn) then
                     self.mMatchBtn:setTitleText(TR("取消搜索"))
                     self.mMatchBtn:setEnabled(false)
@@ -1404,6 +1440,11 @@ function UnchartedTerritoryMainScene:getFightData(info)
                         end
                     })
                 end)
+        else
+            self.mFighting = false
+            if not tolua.isnull(self.mMatchBtn) then
+                self.mMatchBtn:setEnabled(true)
+            end
         end        
     end)
 end

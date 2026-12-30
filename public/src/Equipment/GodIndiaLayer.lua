@@ -91,18 +91,6 @@ function GodIndiaLayer:createUI()
 	--创建卡槽列表
 	self:createSlotListView()
 
-    --规则按钮
-    local ruleBtn = ui.newButton({
-        normalImage = "zh_4.png",
-        scale = 0.8,
-        position = cc.p(470, 490),
-        clickAction = function ()
-            require("Data.Rule")
-            ui.showRole(RuleDescription.eGodIndia)
-        end
-    })
-    self:addChild(ruleBtn)
-
     --创建背包按钮
     local bagBtn = ui.newButton({
         normalImage = "c_8.png",

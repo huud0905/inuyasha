@@ -6,7 +6,7 @@ rankMax = "#排名Max",
 resourceList = "奖励资源"
 },
 key = {"activityEnumID", "rankMin", "rankMax"},
-items_count = 6,
+items_count = 7,
 items = {
 [81] = {
 [1] = {
@@ -206,6 +206,40 @@ resourceList = "1606,16060039,1"
 [21] = {
 [50] = {
 activityEnumID = 86,
+rankMin = 21,
+rankMax = 50,
+resourceList = "1602,16020013,1"
+}
+}
+},
+[87] = {
+[1] = {
+[1] = {
+activityEnumID = 87,
+rankMin = 1,
+rankMax = 1,
+resourceList = "1606,16060032,1||1606,16060011,1||1602,16020015,1"
+}
+},
+[2] = {
+[3] = {
+activityEnumID = 87,
+rankMin = 2,
+rankMax = 3,
+resourceList = "1606,16060032,1||1606,16060011,1"
+}
+},
+[4] = {
+[20] = {
+activityEnumID = 87,
+rankMin = 4,
+rankMax = 20,
+resourceList = "1606,16060032,1"
+}
+},
+[21] = {
+[50] = {
+activityEnumID = 87,
 rankMin = 21,
 rankMax = 50,
 resourceList = "1602,16020013,1"

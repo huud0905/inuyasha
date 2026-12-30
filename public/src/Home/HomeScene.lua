@@ -3467,7 +3467,7 @@ function HomeScene:createTopLayer()
                 return ea < eb
             end)
 
-            local badgeMap = { [81] = "A", [82] = "B", [83] = "D", [84] = "I", [85] = "S", [86] = "N" }
+            local badgeMap = { [81] = "A", [82] = "B", [83] = "D", [84] = "I", [85] = "S", [86] = "N", [87] = "C" }
             local expanded = {}
             for _, info in ipairs(self.mTopBtnInfos) do
                 if info.muduleId == ModuleSub.eTimedRecruit then

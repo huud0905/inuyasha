@@ -3400,7 +3400,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     return err(_UNAVAILABLE);
   }
 
-  // Timed recruit (KM Tướng) — supports multiple concurrent ActivityEnumId (81..86) from adnim.html.
+  // Timed recruit (KM Tướng) — supports multiple concurrent ActivityEnumId (81..87) from adnim.html.
   if (key.startsWith("timedrecruitinfo.")) {
     const requestedEnumId = _int(
       item.ActivityEnumId ??
@@ -3476,7 +3476,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
           sharedRec = legacy && legacy.scores && typeof legacy.scores === "object" ? legacy : { scores: {} };
         }
       }
-      const rankList = Object.values(sharedRec.scores)
+      const limit = recruit_runs.recruitLimit(activeEnumId);
+      const ranked = Object.values(sharedRec.scores)
         .filter((r) => r && !mp.isHostedGuestPlayerId(r.PlayerId) && !mp.isQaPlayerId(r.PlayerId))
         .map((r) => ({
           PlayerId: String(r.PlayerId || ""),
@@ -3484,27 +3485,27 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
           Credit: _int(r.Credit, 0),
           ReachedAt: r.ReachedAt == null ? Number.MAX_SAFE_INTEGER : _int(r.ReachedAt, Number.MAX_SAFE_INTEGER),
         }))
+        .filter((r) => r.Credit >= limit)
         .sort(
           (a, b) =>
             b.Credit - a.Credit ||
             a.ReachedAt - b.ReachedAt ||
             (a.PlayerId < b.PlayerId ? -1 : a.PlayerId > b.PlayerId ? 1 : 0)
         )
-        .slice(0, 20)
-        .map((r) => ({
-          Rank: 1,
+        .map((r, i) => ({
+          Rank: i + 1,
           PlayerId: r.PlayerId,
           PlayerName: r.PlayerName,
           Credit: r.Credit,
         }));
-      if (!rankList.some((r) => r.PlayerId === String(player_id))) {
-        rankList.push({ Rank: rankList.length + 1, PlayerId: String(player_id), PlayerName: pName, Credit: myCredit });
+      const me = ranked.find((r) => r.PlayerId === String(player_id));
+      const rankList = ranked.slice(0, 20);
+      if (me && me.Rank > 20 && !rankList.some((r) => r.PlayerId === String(player_id))) {
+        rankList.push(me);
       }
-      rankList.forEach((r, i) => { r.Rank = i + 1; });
-      const me = rankList.find((r) => r.PlayerId === String(player_id));
       return {
         ActivityEnumId: activeEnumId,
-        MyRank: me ? me.Rank : rankList.length,
+        MyRank: me ? me.Rank : 0,
         MyCredit: myCredit,
         OutputHighHeroIntervalNum: _int(state.Interval, 9),
         RankList: rankList,
@@ -3533,7 +3534,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       // Strictly verify an active 9300 Timed Recruit banner is live right now
       const activeOpen = admin_engine.getActiveTimedActivityOpenInfo(conn, now);
       const active9300 = Array.isArray(activeOpen?.["9300"]) ? activeOpen["9300"] : [];
-      const liveId = (requestedEnumId >= 81 && requestedEnumId <= 86) ? requestedEnumId : activeEnumId;
+      const liveId = (requestedEnumId >= 81 && requestedEnumId <= 87) ? requestedEnumId : activeEnumId;
       const bannerLive = active9300.some(
         (it) => _int(it?.ExtraInfo?.ActivityEnumId ?? it?.ActivityId, 0) === liveId
       );
@@ -3542,7 +3543,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         { moduleSubs: [9300], activityEnumId: activeEnumId, activityId: activeEnumId },
         end_time
       );
-      if (requestedEnumId >= 81 && requestedEnumId <= 86 && !bannerLive) {
+      if (requestedEnumId >= 81 && requestedEnumId <= 87 && !bannerLive) {
         return err("Banner chiêu mộ này đã kết thúc hoặc đã đổi, vui lòng thoát ra và vào lại!");
       }
       if (active9300.length === 0 || _eventClosed(recruitEnd, now)) {

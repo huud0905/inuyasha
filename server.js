@@ -60,6 +60,9 @@ import { settle_timed_rank_event } from "./js_backend/rpc_events_activities.js";
 
 const settleTimedRankEventHook = (ev, now, c) => settle_timed_rank_event(c, ev, now);
 import * as toprank from "./js_backend/toprank_rewards.js";
+import * as fairSeason from "./js_backend/fair_season.js";
+import * as weekRewards from "./js_backend/week_rewards.js";
+import { guildWarDue, openGuildWar } from "./js_backend/rpc_guild_pvp_team.js";
 import { settleDueGddhRewards, isGddhSettleDue } from "./js_backend/gddh_rewards.js";
 import { flushGddhBoard, gddhBoardMissing, rebuildGddhBoard } from "./js_backend/gddh_board.js";
 import * as interSeason from "./js_backend/pvp_inter_season.js";
@@ -186,7 +189,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r886";
+const APP_VERSION = "r887";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -3596,7 +3599,10 @@ async function main() {
       reqDb = makeRequestDb(db.getConnection());
       const conn = reqDb.conn;
       const nowSec = Math.floor(Date.now() / 1000);
-      if ((toprank.hasDueTopRankCampaigns(conn, nowSec) || isGddhSettleDue(conn, nowSec) || gddhBoardMissing(conn) || recruitRuns.hasDueRecruitRuns(conn, nowSec)) && !(await ensureAllPlayersForSettlement("Phát thưởng xếp hạng"))) return;
+      const warSid = pvpTop.localServerId(conn);
+      const warDue = guildWarDue(conn, warSid, nowSec);
+      weekRewards.noteTop32(conn);
+      if ((toprank.hasDueTopRankCampaigns(conn, nowSec) || isGddhSettleDue(conn, nowSec) || gddhBoardMissing(conn) || recruitRuns.hasDueRecruitRuns(conn, nowSec) || fairSeason.fairDue(conn, nowSec) || warDue || weekRewards.weekRewardsDue(conn, nowSec)) && !(await ensureAllPlayersForSettlement("Phát thưởng xếp hạng"))) return;
       if (shuttingDown || leasePaused || resetting) return;
       toprank.settleDueTopRankCampaigns(conn);
       try {
@@ -3612,6 +3618,22 @@ async function main() {
       } catch (recErr) {
         console.warn("[RecruitRuns] Settle due runs error:", recErr?.message || recErr);
       }
+      // Chốt hạng tuần và gửi quà Vạn Cổ Đại Hội
+      try {
+        const sent = fairSeason.settleFairSeason(conn, nowSec);
+        if (sent) console.log(`[FairPvp] Đã gửi ${sent} thư quà hạng tuần`);
+      } catch (fairErr) {
+        console.warn("[FairPvp] Settle error:", fairErr?.message || fairErr);
+      }
+      // Đánh các vòng Bang Chiến đã tới giờ, hết tuần thì chốt hạng
+      try {
+        if (warDue) openGuildWar(conn, warSid);
+      } catch (warErr) {
+        console.warn("[GuildWar] Settle error:", warErr?.message || warErr);
+      }
+      // Quà hạng tuần của Thành Trên Mây, Phó Bản Công Hội và Top 32
+      const paid = weekRewards.settleWeekRewards(conn, warSid, nowSec);
+      if (paid.god + paid.gfb + paid.top > 0) console.log(`[WeekRewards] Thành Trên Mây ${paid.god}, Phó Bản ${paid.gfb}, Top 32 ${paid.top} thư`);
       if (!turso || reqDb.hasWrites()) await reqDb.flushWritesFast();
     } catch (err) {
       console.warn("[TopRank] Weekly setup error:", err?.message || err);

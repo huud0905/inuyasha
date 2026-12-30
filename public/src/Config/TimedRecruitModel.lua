@@ -21,7 +21,7 @@ TimedRecruitModel = {
         extraRewards = "额外奖励"
     },
     key = {"activityEnumID"},
-    items_count = 6,
+    items_count = 7,
     items = {
         [81] = {
             activityEnumID = 81,
@@ -40,7 +40,7 @@ TimedRecruitModel = {
             firstBless = 200,
             firstBlessR = 0.7,
             blessOddsR = 0.00014,
-            limitNum = 500,
+            limitNum = 1000,
             btnPic = "sy_147",
             extraRewards = ""
         },
@@ -61,7 +61,7 @@ TimedRecruitModel = {
             firstBless = 200,
             firstBlessR = 0.7,
             blessOddsR = 0.00014,
-            limitNum = 500,
+            limitNum = 1000,
             btnPic = "sy_148",
             extraRewards = ""
         },
@@ -82,7 +82,7 @@ TimedRecruitModel = {
             firstBless = 200,
             firstBlessR = 0.7,
             blessOddsR = 0.00014,
-            limitNum = 500,
+            limitNum = 1000,
             btnPic = "sy_154",
             extraRewards = ""
         },
@@ -103,8 +103,8 @@ TimedRecruitModel = {
             firstBless = 200,
             firstBlessR = 0.7,
             blessOddsR = 0.00014,
-            limitNum = 500,
-            btnPic = "",
+            limitNum = 1000,
+            btnPic = "sy_147i",
             extraRewards = ""
         },
         [85] = {
@@ -124,8 +124,8 @@ TimedRecruitModel = {
             firstBless = 200,
             firstBlessR = 0.7,
             blessOddsR = 0.00014,
-            limitNum = 500,
-            btnPic = "",
+            limitNum = 1000,
+            btnPic = "sy_147s",
             extraRewards = ""
         },
         [86] = {
@@ -145,8 +145,29 @@ TimedRecruitModel = {
             firstBless = 200,
             firstBlessR = 0.7,
             blessOddsR = 0.00014,
-            limitNum = 500,
-            btnPic = "",
+            limitNum = 1000,
+            btnPic = "sy_147n",
+            extraRewards = ""
+        },
+        [87] = {
+            activityEnumID = 87,
+            freeRecruitCD = 72000,
+            recruitPrice = 280,
+            needCredit = 60,
+            perRecruitGetCredit = 10,
+            outputLowHeroR = 9000,
+            outputHighHeroIntervalNum = 9,
+            globalOutputNeedNum = 300,
+            globalOutputVIPMax = 11,
+            goldHeroModelID = 16060032,
+            receiveBlessNum = 500,
+            blessNumMax = 500,
+            startBlessLimit = 600,
+            firstBless = 200,
+            firstBlessR = 0.7,
+            blessOddsR = 0.00014,
+            limitNum = 1000,
+            btnPic = "sy_147c",
             extraRewards = ""
         }
     }

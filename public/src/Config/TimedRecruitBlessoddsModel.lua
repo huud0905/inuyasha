@@ -7,7 +7,7 @@ oddsMin = "概率区间最小值",
 oddsMax = "概率区间最大值"
 },
 key = {"activityEnumID"},
-items_count = 6,
+items_count = 7,
 items = {
 [81] = {
 activityEnumID = 81,
@@ -46,6 +46,13 @@ oddsMax = 10000
 },
 [86] = {
 activityEnumID = 86,
+blessNum = 5,
+rounds = 3,
+oddsMin = 9501,
+oddsMax = 10000
+},
+[87] = {
+activityEnumID = 87,
 blessNum = 5,
 rounds = 3,
 oddsMin = 9501,

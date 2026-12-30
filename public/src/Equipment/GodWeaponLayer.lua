@@ -118,15 +118,22 @@ function GodWeaponLayer:getAutoComsumeDatas()
             end
         end
     end
+    -- thứ tự Cam, Hồng, Đỏ, Vàng; cùng màu thì đồ lẻ trước đồ bộ
     table.sort(candidates, function(ea, eb)
         local a, b = ea.item, eb.item
-        local equipGroupIDA = self.mEquipDataModel.items[a.EquipModelId].equipGroupID
-        local equipGroupIDB = self.mEquipDataModel.items[b.EquipModelId].equipGroupID
-        if equipGroupIDA ~= 0 and equipGroupIDB ~= 0 then 
-            return equipGroupIDA > equipGroupIDB
-        else
-            return equipGroupIDA ~= 0 and true or false
+        local modelA = self.mEquipDataModel.items[a.EquipModelId]
+        local modelB = self.mEquipDataModel.items[b.EquipModelId]
+        local colorA = modelA and modelA.colorLV or 0
+        local colorB = modelB and modelB.colorLV or 0
+        if colorA ~= colorB then
+            return colorA < colorB
         end
+        local isSetA = (modelA and modelA.equipGroupID or 0) ~= 0
+        local isSetB = (modelB and modelB.equipGroupID or 0) ~= 0
+        if isSetA ~= isSetB then
+            return not isSetA
+        end
+        return (a.EquipModelId or 0) < (b.EquipModelId or 0)
     end)
 
     local leftNum = math.max(0, (self.mMaxConsumeNum or 4) - table.nums(self.mConsumeDatas or {}))
@@ -349,18 +356,6 @@ function GodWeaponLayer:createInfosView()
 	local showSprite = ui.newSprite(curLvModel.pic .. ".png")
 	showSprite:setPosition(cc.p(viewSize.width / 2, 310))
 	self.mInfosView:addChild(showSprite)
-
-	--规则按钮
-	local ruleBtn = ui.newButton({
-        normalImage = "zh_4.png",
-        anchorPoint = cc.p(1, 1),
-        position    = cc.p(viewSize.width, viewSize.height),
-        clickAction = function ()
-            require("Data.Rule")
-            ui.showRole(RuleDescription.eGodWeapon)
-        end
-    })
-    self.mInfosView:addChild(ruleBtn)
 
 	--属性标签
 	local attrDatas = self:getAttrDatas(curLv, curLv + 1)

@@ -288,7 +288,9 @@ function GuildPvpFightReplayLayer:jumpToFight( group, round )
 			self.mVsSprite:runAction(cc.FadeIn:create(0.15))
 			self.mVsSprite:runAction(cc.Sequence:create(cc.ScaleTo:create(0.15, 1), cc.CallFunc:create(function ( ... )
 				self.mProgress = Fight_Progress.eFight
-			end), cc.DelayTime:create(0.3), cc.FadeOut:create(0.15), cc.RemoveSelf:create()))
+			end), cc.DelayTime:create(0.3), cc.FadeOut:create(0.15), cc.CallFunc:create(function()
+				self.mVsSprite = nil
+			end), cc.RemoveSelf:create()))
 		end, tempDelay)
 	end
 end
@@ -332,6 +334,8 @@ function GuildPvpFightReplayLayer:setSkeletonSuccessOrFail( group, isSuccess )
 		completeListener = function ( ... )
 			if not isSuccess then
 				tempSkeleton:removeFromParent()
+				-- Bản web không coi node đã gỡ là null, gán nil thủ công để tolua.isnull hoạt động đúng
+				self.mSkeletons[group] = nil
 				self.mProgress = Fight_Progress.eNextRound
 			end
 		end

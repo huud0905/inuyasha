@@ -4,7 +4,7 @@ import * as apk_config_engine from "./apk_config_engine.js";
 import { recordError } from "./error_log.js";
 
 const REGISTRY_FEATURE = "timed_recruit_runs";
-const ENUM_IDS = [81, 82, 83, 84, 85, 86];
+const ENUM_IDS = [81, 82, 83, 84, 85, 86, 87];
 const HISTORY_LIMIT = 40;
 const SETTLE_GRACE_SEC = 120;
 
@@ -47,7 +47,7 @@ function getActiveRecruitItems(conn, sid, nowSec) {
 
 function findActiveRecruitItem(conn, sid, enumId, nowSec) {
   const eid = mp.safeInt(enumId, 0);
-  if (eid < 81 || eid > 86) return null;
+  if (eid < 81 || eid > 87) return null;
   const list = getActiveRecruitItems(conn, sid, nowSec);
   return list.find((it) => itemEnumId(it) === eid) || null;
 }
@@ -110,6 +110,14 @@ function findTierResources(tiers, rank) {
   return null;
 }
 
+// Lấy hạn mức điểm tối thiểu để vào BXH chiêu mộ
+export function recruitLimit(eid) {
+  const items = apk_config_engine._load_items("TimedRecruitModel.json") || {};
+  const row = items[String(eid)] ?? items[eid];
+  const limit = mp.safeInt(row?.limitNum, 0);
+  return limit > 0 ? limit : 1000;
+}
+
 export function boardKey(enumId, runId) {
   return `shared_timed_recruit_rank_${mp.safeInt(enumId, 81)}_r${mp.safeInt(runId, 0)}`;
 }
@@ -118,7 +126,7 @@ export function ensureRun(conn, sid, enumId, now) {
   const serverId = mp.safeInt(sid, 0);
   const eid = mp.safeInt(enumId, 0);
   const nowSec = normalizeNow(now);
-  if (eid < 81 || eid > 86) return null;
+  if (eid < 81 || eid > 87) return null;
 
   const active = findActiveRecruitItem(conn, serverId, eid, nowSec);
   if (!active) return null;
@@ -167,7 +175,7 @@ export function settleRun(conn, sid, enumId, now) {
   const serverId = mp.safeInt(sid, 0);
   const eid = mp.safeInt(enumId, 0);
   const nowSec = normalizeNow(now);
-  if (eid < 81 || eid > 86) return { delivered: 0 };
+  if (eid < 81 || eid > 87) return { delivered: 0 };
 
   const key = String(eid);
   const reg = loadRegistry(conn, serverId);
@@ -187,12 +195,14 @@ export function settleRun(conn, sid, enumId, now) {
   const scores = board && board.scores && typeof board.scores === "object" ? board.scores : {};
 
   const eligible = [];
+  const limit = recruitLimit(eid);
   for (const [mapKey, raw] of Object.entries(scores)) {
     if (!raw || typeof raw !== "object") continue;
     const pid = String(raw.PlayerId || mapKey || "").trim();
     if (!pid) continue;
     const credit = mp.safeInt(raw.Credit, 0);
-    if (credit <= 0) continue;
+    // Chưa đủ điểm vào bảng xếp hạng thì không có quà hạng
+    if (credit < limit) continue;
     if (mp.isBotPlayerId(pid) || mp.isHostedGuestPlayerId(pid) || mp.isQaPlayerId(pid)) continue;
     if (!mp.getPlayerRow(conn, pid)) {
       recordError({ kind: "sot_thuong", playerId: pid, source: "Top Chiêu Mộ", message: "Không tìm thấy người chơi khi phát thưởng", detail: { diem: credit, dot: eid } });
@@ -287,7 +297,7 @@ export function hasDueRecruitRuns(conn, now) {
         const activeItems = getActiveRecruitItems(conn, sid, nowSec);
         for (const it of activeItems) {
           const eid = itemEnumId(it);
-          if (eid >= 81 && eid <= 86) activeEnumIds.add(eid);
+          if (eid >= 81 && eid <= 87) activeEnumIds.add(eid);
         }
       } catch (err) {
         continue;
@@ -295,7 +305,7 @@ export function hasDueRecruitRuns(conn, now) {
       const reg = loadRegistry(conn, sid);
       for (const [eidStr, run] of Object.entries(reg.runs)) {
         const eid = mp.safeInt(eidStr, 0);
-        if (!run || eid < 81 || eid > 86) continue;
+        if (!run || eid < 81 || eid > 87) continue;
         if (activeEnumIds.has(eid)) continue;
         const runEnd = mp.safeInt(run.end, 0);
         if (nowSec > runEnd + SETTLE_GRACE_SEC) {
@@ -328,7 +338,7 @@ export function settleDueRuns(conn, now) {
       const activeItems = getActiveRecruitItems(conn, sid, nowSec);
       for (const it of activeItems) {
         const eid = itemEnumId(it);
-        if (eid >= 81 && eid <= 86) activeEnumIds.add(eid);
+        if (eid >= 81 && eid <= 87) activeEnumIds.add(eid);
       }
     } catch (err) {
       console.warn(`[RecruitRuns] getActiveRecruitItems failed S${sid}:`, err?.message || err);
@@ -347,7 +357,7 @@ export function settleDueRuns(conn, now) {
     const reg = loadRegistry(conn, sid);
     for (const [eidStr, run] of Object.entries(reg.runs)) {
       const eid = mp.safeInt(eidStr, 0);
-      if (!run || eid < 81 || eid > 86) continue;
+      if (!run || eid < 81 || eid > 87) continue;
       if (activeEnumIds.has(eid)) continue;
       const runEnd = mp.safeInt(run.end, 0);
       if (nowSec > runEnd + SETTLE_GRACE_SEC) {
@@ -367,7 +377,7 @@ export function settleDueRuns(conn, now) {
 export function rankingBoard(conn, sid, enumId) {
   const serverId = mp.safeInt(sid, 0);
   const eid = mp.safeInt(enumId, 0);
-  if (eid < 81 || eid > 86) return null;
+  if (eid < 81 || eid > 87) return null;
 
   const reg = loadRegistry(conn, serverId);
   const curRun = reg.runs[String(eid)];

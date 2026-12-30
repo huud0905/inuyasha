@@ -1066,7 +1066,7 @@ export function _handle_guild(conn, player_id, key, data, ctx) {
       });
     }
 
-    const today = Math.floor(nowTs() / 86400);
+    const today = Math.floor((nowTs() + 25200) / 86400);
     const primary = activeGuild;
     const isNewDay = _safe_int(primary.BuildDay, -1) !== today;
     const baseLv = Math.max(1, _safe_int(primary.Lv, 1));
@@ -1100,7 +1100,7 @@ export function _handle_guild(conn, player_id, key, data, ctx) {
       _safe_int(gState?.build_reward_day, -1) === today && Array.isArray(gState?.build_rewards)
         ? gState.build_rewards
         : [];
-    const shareDay = Math.floor(_safe_int(gState?.ShareTime, 0) / 86400);
+    const shareDay = Math.floor((_safe_int(gState?.ShareTime, 0) + 25200) / 86400);
     const ifCanShare = (shareDay === today && gState?.ShareId) ? 0 : 1;
     const fundVal = _safe_int(primary.GuildFund ?? primary.Fund ?? primary.GuildFundTotal, 1000);
     const normalizedPrimary = {

@@ -142,6 +142,10 @@ function UnchartedShopLayer:createSellItem(itemInfo)
         outlineColor = ColorList.ccOutline,
     })
     itemNameLabel:align(display.LEFT_CENTER, referencePosX, 100)
+    local nameWidth = itemNameLabel:getContentSize().width
+    if nameWidth > 235 then
+        itemNameLabel:setScale(235 / nameWidth)
+    end
     itemNode:addChild(itemNameLabel)
 
     --消耗的物品标签

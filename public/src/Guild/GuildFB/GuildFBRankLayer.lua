@@ -21,7 +21,7 @@ function GuildFBRankLayer:ctor( ... )
 	self.mRankInfo = {}
 
     local tempLabel = ui.newLabel({
-        text        = TR("公会排行越靠前,获得的奖励越丰厚!"),
+        text        = "Xếp theo điểm trong tuần. 0 giờ thứ Hai gửi quà cho thành viên đã đánh Phó Bản",
         color       = ColorList.ccBlack,
         font        = _FONT_PANGWA,
         size        = 20,

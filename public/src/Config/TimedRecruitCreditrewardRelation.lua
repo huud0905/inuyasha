@@ -6,7 +6,7 @@ needCredit = "积分达成值",
 creditReward = "积分达成奖励"
 },
 key = {"ID"},
-items_count = 36,
+items_count = 42,
 items = {
 [1] = {
 ID = 1,
@@ -223,6 +223,42 @@ ID = 36,
 activityEnumID = 86,
 needCredit = 600,
 creditReward = "1606,16060042,15"
+},
+[37] = {
+ID = 37,
+activityEnumID = 87,
+needCredit = 60,
+creditReward = "1606,16060005,5||1603,16030003,10||1605,16050001,500||1112,0,200000"
+},
+[38] = {
+ID = 38,
+activityEnumID = 87,
+needCredit = 200,
+creditReward = "1606,16060005,5"
+},
+[39] = {
+ID = 39,
+activityEnumID = 87,
+needCredit = 300,
+creditReward = "1606,16060005,5"
+},
+[40] = {
+ID = 40,
+activityEnumID = 87,
+needCredit = 400,
+creditReward = "1606,16060005,8"
+},
+[41] = {
+ID = 41,
+activityEnumID = 87,
+needCredit = 500,
+creditReward = "1606,16060005,12"
+},
+[42] = {
+ID = 42,
+activityEnumID = 87,
+needCredit = 600,
+creditReward = "1606,16060005,15"
 }
 }
 }

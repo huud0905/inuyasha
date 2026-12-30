@@ -7,7 +7,7 @@ const MAX_QUEUE = 40;
 const CALL_TIMEOUT_MS = 25_000;
 const MAX_ENTRIES = 500;
 const ENTRY_TTL_MS = 15 * 60 * 1000;
-const VALID_MODES = new Set(["pvp", "gddh", "pvp_inter", "story", "bdd", "elite", "wboss", "gboss", "yv"]);
+const VALID_MODES = new Set(["pvp", "gddh", "pvp_inter", "story", "bdd", "elite", "wboss", "gboss", "yv", "fairpvp", "uncharted"]);
 // Ba kiểu máy tính trận: "web" (trình duyệt), "std" (bộ Lua dự phòng của bản web), "native" (exe/apk).
 // Dãy số ngẫu nhiên mỗi kiểu một khác nên trận sát nút phải chấm bằng đúng kiểu máy của người chơi.
 const ENGINE_KINDS = ["web", "std", "native"];
@@ -710,6 +710,29 @@ export async function beforeRpc(rpcKey, playerId, args) {
       case "pvpinter.fightformatch":
       case "pvpinter.fightforuping":
         await wait(pid, "pvp_inter", null, 8000);
+        return;
+      case "fairpvp.getfightinfo":
+        await wait(pid, "fairpvp", null, 15000);
+        return;
+      case "fairpvp.match":
+      case "fairpvp.drawchallengereward":
+        await wait(pid, "fairpvp", null, 8000);
+        return;
+      case "fairpvp.getfairpvpdata":
+        await wait(pid, "fairpvp", null, 3000);
+        return;
+      case "uncharted.getfightinfo":
+        await wait(pid, "uncharted", null, 15000);
+        return;
+      case "uncharted.match":
+      case "uncharted.territory":
+      case "uncharted.reward":
+      case "uncharted.copy":
+      case "uncharted.formation":
+        await wait(pid, "uncharted", null, 8000);
+        return;
+      case "uncharted.getinfo":
+        await wait(pid, "uncharted", null, 3000);
         return;
       case "battle.fight":
         await judgePveClaim(pid, "story", a[3], a[4]);

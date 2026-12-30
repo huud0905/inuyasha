@@ -102,7 +102,7 @@ function UnchartedTerritoryMapScene:createUI()
 
     --提示标签
     local tipLabel = ui.newLabel({
-        text = TR("占领时间越长,获得威望也就越多,但全属性也会随之下降"),
+        text = "Giữ lãnh địa thì nhận Linh Khí, tối đa 2 giờ mỗi ngày, nhưng chỉ số của đội giảm dần",
         size = 26,
         align = ui.TEXT_ALIGN_CENTER,
         needOutLine = true,
@@ -258,13 +258,15 @@ function UnchartedTerritoryMapScene:createHaveLordView(parent, parentSize, model
     --参考字体大小
     local referenceFontSize = 22
 
+    -- Tránh lỗi nil khi HeadImageId không có trong HeroModel.items
+    local headModel = HeroModel.items[data.HeadImageId]
     --领主名标签
     local lordNameLabel = ui.newLabel({
         text = data.PlayerName or "",
         size = referenceFontSize,
         x = referencePosX,
         y = 120,
-        color = GetColorByQuality(HeroModel.items[data.HeadImageId].quality, 1),
+        color = GetColorByQuality(headModel and headModel.quality or 6, 1),
         needOutLine = true,
     })
     lordNameLabel:setAnchorPoint(cc.p(0, 0.5))
@@ -329,7 +331,7 @@ function UnchartedTerritoryMapScene:createHaveLordView(parent, parentSize, model
             local messageBox = require("Common.MessageBoxLayer").new({
                 bgImage       = "c_43.png",
                 closeBtnImage = "c_15.png",
-                content       = TR("已产出的威望将会清零，确定放弃吗?"),
+                content       = "Bỏ lãnh địa thì nhận ngay Linh Khí đã có, người khác sẽ chiếm được ô này. Bạn chắc chắn muốn bỏ chứ?",
                 title         = TR("提示"),
                 leftBtnTitle  = TR("确认"),
                 rightBtnTitle = TR("取消"),
@@ -356,7 +358,7 @@ function UnchartedTerritoryMapScene:createHaveLordView(parent, parentSize, model
 
     --威望值标签
     local prestigeValueLabel = ui.newLabel({
-        text = string.format(TR("威望:%s"), NumberToBigUnit(data.AddPrestige)),
+        text = (data.PlayerId == NetworkResData:getPlayerInfo().PlayerId) and string.format("Linh Khí: %s", NumberToBigUnit(data.Energy or 0)) or string.format("Linh Khí: %d/giây", tonumber(data.EnergyRate) or 1),
         size = referenceFontSize - 2,
         x = 200,
         y = 35,
@@ -369,7 +371,12 @@ end
 --获得下降值字符串
 function UnchartedTerritoryMapScene:getDegressiveValueStr(turritoryTime)
     local curTime = NetworkResData:getCurrentTime()
-    local degressiveTimes = math.floor((curTime - turritoryTime) / self.mPerDegressiveTime)
+    -- Nếu turritoryTime nil hoặc 0 thì coi như bằng giờ hiện tại
+    if not turritoryTime or turritoryTime == 0 then
+        turritoryTime = curTime
+    end
+    -- Đảm bảo số lần giảm không âm
+    local degressiveTimes = math.max(0, math.floor((curTime - turritoryTime) / self.mPerDegressiveTime))
     local degressiveValue = math.max(self.mMaxAttr - degressiveTimes * self.mPerDegressiveAttr, self.mMinAttr)
 
     return string.format("%d%%", 100 - math.floor(degressiveValue / 10000 * 100))
@@ -436,9 +443,12 @@ end
 --加载服务器数据
 function UnchartedTerritoryMapScene:loadServerData(serverData)
     for _, territoryItemData in ipairs(serverData) do
-        self.mTerritoryData[territoryItemData.PointId].data = territoryItemData
-        if territoryItemData.PlayerId == NetworkResData:getPlayerInfo().PlayerId then 
-            self.mOwnOnePoint = true
+        -- Bỏ qua phần tử có PointId không nằm trong danh sách bản đồ để tránh lỗi nil
+        if self.mTerritoryData[territoryItemData.PointId] then
+            self.mTerritoryData[territoryItemData.PointId].data = territoryItemData
+            if territoryItemData.PlayerId == NetworkResData:getPlayerInfo().PlayerId then 
+                self.mOwnOnePoint = true
+            end
         end
     end
 
@@ -519,7 +529,13 @@ function UnchartedTerritoryMapScene:requestAttack(pointId)
     HttpRequest("Uncharted", "Territory", {self.mMapId, pointId}, function(result)
         LoadingWait:ends()
         if result and result.Status == 0 then
-            LoadingWait:begin(self)
+            -- Máy chủ trả ngay kết quả đánh hoặc chiếm luôn nếu đất vừa trống
+            if result.Value and result.Value.PushInfo then
+                self:requestFightInfo(result.Value.PushInfo)
+            else
+                ui.showFlashView{text = TR("占领成功")}
+                self:requestInfo()
+            end
         end
     end) 
 end
@@ -530,7 +546,12 @@ function UnchartedTerritoryMapScene:requestGiveUp(pointId)
     HttpRequest("Uncharted", "CancelTerritory", {self.mMapId, pointId}, function(result)
         LoadingWait:ends()
         if result and result.Status == 0 then
-            ui.showFlashView{text = TR("放弃成功")}
+            local n = tonumber(result.Value and result.Value.GainEnergy) or 0
+            if n > 0 then
+                ui.showFlashView{text = string.format("Đã bỏ lãnh địa, nhận %s Linh Khí", NumberToBigUnit(n))}
+            else
+                ui.showFlashView{text = TR("放弃成功")}
+            end
             self:requestInfo()
         end
     end) 
@@ -568,6 +589,8 @@ function UnchartedTerritoryMapScene:requestFightInfo(chatPushInfo)
             })
         else
             self.mChatPushInfoRead = false
+            -- Làm mới lại danh sách khi lấy thông tin trận đánh thất bại
+            self:requestInfo()
         end
     end) 
 end

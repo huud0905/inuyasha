@@ -5,6 +5,9 @@ import * as apk_full_parity_engine from "./apk_full_parity_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
 import * as mp from "./multiplayer_store.js";
+import * as gwar from "./guild_war.js";
+import { addWeek, syncWeek, weekRanked } from "./week_board.js";
+import { GFB_WEEK } from "./week_rewards.js";
 import * as admin_engine from "./admin_engine.js";
 import {
     check_bag_capacity_for_rewards,
@@ -1619,6 +1622,8 @@ function _handle_guild_fb_shared(conn, player_id, method, args, ctx) {
         const ptsGain = nodeSpec ? nodeSpec.points : 3;
         info.Score = Number(info.Score || 0) + ptsGain;
         sharedFb.Score = Number(sharedFb.Score || 0) + ptsGain;
+        // điểm tuần để xếp hạng, nhớ ai đã đánh để chia quà
+        addWeek(conn, GFB_WEEK, now, String(myGuild.Id), ptsGain, { GuildId: String(myGuild.Id), GuildName: String(myGuild.Name || "Công Hội"), GuildLv: guildLv }, String(player_id));
 
         const totalHp = GUILD_FB_NODE_TOTAL_HP[nodeId] || 1000000;
         const curPct = Math.max(0, Math.min(100, Number(node.HpPercent ?? 100)));
@@ -1717,7 +1722,7 @@ function _handle_guild_fb_shared(conn, player_id, method, args, ctx) {
 function _handle_guild_fb_shop_shared(conn, player_id, method, args, ctx) {
     const sid = mp.getPlayerServerId(conn, player_id);
     const { guild: myGuild } = mp.getPlayerGuild(conn, player_id, sid);
-    const today = Math.floor(nowTs() / 86400);
+    const today = Math.floor((nowTs() + 25200) / 86400);
     const st = load_feature_state(conn, player_id, "v600_guildfb_shop", () => ({
         day: today,
         bought: {},
@@ -1775,20 +1780,19 @@ function _handle_guild_fb_rank_shared(conn, player_id, method) {
     const sid = mp.getPlayerServerId(conn, player_id);
     const reg = mp.loadGuildRegistry(conn, sid);
     const serverName = mp.getServerName(sid);
-    const rows = Object.values(reg.guilds || {}).map((g) => {
-        const gfb = _ensure_guild_fb_shared(g);
+    const s = syncWeek(conn, GFB_WEEK, nowTs());
+    const ranked = weekRanked(s.Rows).map((r) => {
+        const guild = reg.guilds?.[r.Id] || {};
         return {
-            GuildId: String(g.Id || g.GuildId || ""),
-            GuildName: String(g.Name || "Công Hội"),
-            GuildLv: Math.max(1, Number(g.Lv || 1)),
+            Rank: r.Rank,
+            GuildId: String(r.Id || ""),
+            GuildName: String(guild.Name || r.GuildName || "Công Hội"),
+            GuildLv: Math.max(1, Number(guild.Lv || r.GuildLv || 1)),
             Zone: serverName,
             ServerName: serverName,
-            Score: Number(gfb.Score || 0),
-            ChapterId: Math.max(1, Number(gfb.ChapterId || 1)),
+            Score: Number(r.Score || 0)
         };
     });
-    rows.sort((a, b) => b.Score - a.Score || b.ChapterId - a.ChapterId || b.GuildLv - a.GuildLv);
-    const ranked = rows.map((r, idx) => ({ Rank: idx + 1, ...r }));
     return ok({ GuildFbFullRank: ranked, Rank: ranked });
 }
 
@@ -1836,10 +1840,21 @@ function _build_warfare_roster(conn, sid, myGuild) {
     return { reg, guilds, serverName, myGuildId, myGuildName: myGuild ? String(myGuild.Name) : "" };
 }
 
-function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args, ctx) {
-    const sid = mp.getPlayerServerId(conn, player_id);
-    const { guild: myGuild } = mp.getPlayerGuild(conn, player_id, sid);
-    const { reg, guilds, serverName, myGuildId, myGuildName } = _build_warfare_roster(conn, sid, myGuild);
+// Có vòng nào tới giờ đánh hoặc tuần nào đã hết mà chưa chốt
+export function guildWarDue(conn, sid, now) {
+    const shared = mp.loadSharedState(conn, mp.serverScope(sid), "shared_guild_warfare", () => ({}));
+    if (typeof shared.Season !== "number") return false;
+    if (shared.Season !== gwar.seasonOf(now)) return true;
+    const past = gwar.pastRounds(shared.Season, now);
+    for (const r of past) {
+        const hasOutcome = Object.keys(shared.Outcomes || {}).some((k) => k.startsWith(`${r}:`));
+        if (!hasOutcome) return true;
+    }
+    return false;
+}
+
+export function openGuildWar(conn, sid) {
+    const { reg, guilds, serverName } = _build_warfare_roster(conn, sid, null);
     const shared = mp.loadSharedState(conn, mp.serverScope(sid), "shared_guild_warfare", () => ({
         TeamsByGuild: {},
         InspiresByGuild: {},
@@ -1848,73 +1863,298 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args,
     if (!shared.TeamsByGuild || typeof shared.TeamsByGuild !== "object") shared.TeamsByGuild = {};
     if (!shared.InspiresByGuild || typeof shared.InspiresByGuild !== "object") shared.InspiresByGuild = {};
     if (!shared.BetCounts || typeof shared.BetCounts !== "object") shared.BetCounts = {};
-
-    const gwWeek = Math.floor((nowTs() + 7 * 3600) / (7 * 86400));
     if (!shared.Outcomes || typeof shared.Outcomes !== "object") shared.Outcomes = {};
-    if (shared.OutcomeWeek !== gwWeek) {
-        shared.Outcomes = {};
-        shared.OutcomeWeek = gwWeek;
-        shared.BetCounts = {};
-        mp.saveSharedState(conn, mp.serverScope(sid), "shared_guild_warfare", shared);
-    }
+    if (!shared.History || typeof shared.History !== "object") shared.History = {};
 
-    const enrichTeamSlots = (gid) => {
-        const raw = shared.TeamsByGuild[gid];
-        let flatSlots = [];
-        if (Array.isArray(raw)) {
-            if (raw.some((x) => x && Object.prototype.hasOwnProperty.call(x, "Members"))) {
-                // Migrate legacy { ArmyType, Members } shape
-                for (const row of raw) {
-                    const army = Math.max(1, Math.min(3, Number(row.ArmyType || 1)));
-                    (Array.isArray(row.Members) ? row.Members : []).slice(0, 4).forEach((pid, idx) => {
-                        flatSlots.push({ ArmyType: army, LocationId: idx + 1, PlayerId: String(pid) });
-                    });
-                }
-            } else {
-                flatSlots = raw
-                    .filter((x) => x && x.PlayerId)
-                    .map((x) => ({
-                        ArmyType: Math.max(1, Math.min(3, Number(x.ArmyType || 1))),
-                        LocationId: Math.max(1, Math.min(4, Number(x.LocationId || 1))),
-                        PlayerId: String(x.PlayerId),
-                    }));
-            }
-        } else if (gid && reg.guilds?.[gid]?.Members?.length) {
-            reg.guilds[gid].Members.slice(0, 4).forEach((m, idx) => {
-                flatSlots.push({ ArmyType: 1, LocationId: idx + 1, PlayerId: String(m.PlayerId || m.Id) });
-            });
-        }
-        const cardsMap = mp.getSocialPlayerCardsBatch(conn, flatSlots.map((s) => s.PlayerId));
-        return flatSlots.map((s) => {
-            const c = cardsMap.get(s.PlayerId);
+    const now = nowTs();
+    const season = gwar.seasonOf(now);
+    const guildMap = new Map(guilds.map((g) => [g.GuildId, g]));
+
+    // Cặp đấu cố định cả tuần theo Roster đã chốt
+    const getRosterGuilds = (rosterList) => {
+        return (rosterList || []).map((r) => {
+            const existing = guildMap.get(r.GuildId);
+            if (existing) return existing;
             return {
-                ArmyType: s.ArmyType,
-                LocationId: s.LocationId,
-                PlayerId: s.PlayerId,
-                PlayerName: c ? c.Name : `Chiến Binh ${s.PlayerId.slice(0, 4)}`,
-                HeadImageId: c ? c.HeadImageId : 12010004,
-                FashionId: c ? c.FashionModelId : 0,
-                FashionModelId: c ? c.FashionModelId : 0,
-                PVPInterLv: 1,
-                FAP: c ? c.FAP : 100000,
+                GuildId: r.GuildId,
+                GuildName: r.GuildName,
+                GuildLv: 1,
+                LeaderName: "",
+                Zone: serverName,
+                ServerName: serverName,
+                FAP: 0,
+                Score: 0,
+                IsHaveMember: false,
             };
         });
     };
 
+    let rosterGuilds = getRosterGuilds(shared.Roster);
+
+    // Ghép cặp trận đấu theo gwar.pairRound dựa trên danh sách bang chiến
+    const buildRoundMatches = (round) => {
+        const pairs = gwar.pairRound((shared.Roster || []).map((r) => r.GuildId), shared.Outcomes, round);
+        const rMap = new Map(rosterGuilds.map((g) => [g.GuildId, g]));
+        return pairs.map(([id1, id2], idx) => {
+            const g1 = rMap.get(id1) || { GuildId: id1, GuildName: "", FAP: 0 };
+            const g2 = rMap.get(id2) || { GuildId: id2, GuildName: "", FAP: 0 };
+            return {
+                BattleId: `gw-s${sid}-r${round}-m${idx + 1}`,
+                GuildId1: g1.GuildId,
+                GuildName1: g1.GuildName,
+                GuildId2: g2.GuildId,
+                GuildName2: g2.GuildName,
+                FAP1: g1.FAP,
+                FAP2: g2.FAP,
+            };
+        });
+    };
+
+    const enrichTeamSlots = (gid) => {
+        if (!gid) return [];
+        // Tạo 12 bot nếu là hội máy
+        if (String(gid).startsWith("guild-bot-")) {
+            const botGuild = guilds.find((g) => g.GuildId === gid) || rosterGuilds.find((g) => g.GuildId === gid);
+            const botLeader = botGuild?.LeaderName || "Chiến Binh 1";
+            const botFap = Math.max(1000, Math.trunc(Number(botGuild?.FAP || 0) / 12));
+            const botMembers = [];
+            const botNames = new Map();
+            for (let n = 1; n <= 12; n += 1) {
+                const pid = `${gid}-p${n}`;
+                const name = n === 1 ? botLeader : `Chiến Binh ${n}`;
+                botMembers.push({ PlayerId: pid, FAP: botFap });
+                botNames.set(pid, name);
+            }
+            const lineup = gwar.defaultLineup(botMembers);
+            return lineup.map((s) => ({
+                ArmyType: s.ArmyType,
+                LocationId: s.LocationId,
+                PlayerId: s.PlayerId,
+                PlayerName: botNames.get(s.PlayerId) || `Chiến Binh ${s.PlayerId}`,
+                HeadImageId: 12010004,
+                FashionId: 0,
+                FashionModelId: 0,
+                PVPInterLv: 1,
+                FAP: botFap,
+            }));
+        }
+
+        const members = reg.guilds?.[gid]?.Members;
+        const memberSet = new Set((Array.isArray(members) ? members : []).map((m) => String(m.PlayerId || m.Id)));
+        const raw = shared.TeamsByGuild[gid];
+        let flatRows = [];
+        if (Array.isArray(raw)) {
+            if (raw.some((x) => x && Object.prototype.hasOwnProperty.call(x, "Members"))) {
+                for (const row of raw) {
+                    const army = Math.max(1, Math.min(3, Number(row.ArmyType || 1)));
+                    (Array.isArray(row.Members) ? row.Members : []).slice(0, 4).forEach((pid, idx) => {
+                        flatRows.push({ ArmyType: army, LocationId: idx + 1, PlayerId: String(pid) });
+                    });
+                }
+            } else {
+                flatRows = raw
+                    .filter((x) => x && (x.PlayerId || x.Id))
+                    .map((x) => ({
+                        ArmyType: Math.max(1, Math.min(3, Number(x.ArmyType || 1))),
+                        LocationId: Math.max(1, Math.min(4, Number(x.LocationId || 1))),
+                        PlayerId: String(x.PlayerId || x.Id),
+                    }));
+            }
+        }
+        let lineup = flatRows.length > 0 ? gwar.cleanLineup(flatRows, memberSet) : [];
+        if (!lineup || lineup.length === 0) {
+            const liveCards = mp.getSocialPlayerCardsBatch(conn, [...memberSet]);
+            const memberList = (Array.isArray(members) ? members : []).map((m) => {
+                const id = String(m.PlayerId || m.Id);
+                return {
+                    PlayerId: id,
+                    FAP: Number(liveCards.get(id)?.FAP ?? m.FAP ?? 0),
+                };
+            });
+            lineup = gwar.defaultLineup(memberList);
+        }
+        const cardsMap = mp.getSocialPlayerCardsBatch(conn, lineup.map((s) => s.PlayerId));
+        const memberMap = new Map((Array.isArray(members) ? members : []).map((m) => [String(m.PlayerId || m.Id), m]));
+        return lineup.map((s) => {
+            const c = cardsMap.get(s.PlayerId);
+            const m = memberMap.get(s.PlayerId);
+            const fap = c && c.FAP ? Number(c.FAP) : (m && m.FAP ? Number(m.FAP) : 1000);
+            return {
+                ArmyType: s.ArmyType,
+                LocationId: s.LocationId,
+                PlayerId: s.PlayerId,
+                PlayerName: c ? c.Name : (m && (m.Name || m.PlayerName) ? (m.Name || m.PlayerName) : `Chiến Binh ${s.PlayerId.slice(0, 4)}`),
+                HeadImageId: c ? (c.HeadImageId || 12010004) : 12010004,
+                FashionId: c ? (c.FashionModelId || 0) : 0,
+                FashionModelId: c ? (c.FashionModelId || 0) : 0,
+                PVPInterLv: 1,
+                FAP: fap,
+            };
+        });
+    };
+
+    const cheersOf = (gid) => {
+        if (!gid || String(gid).startsWith("guild-bot-")) {
+            return { 1: 0, 2: 0, 3: 0 };
+        }
+        const list = shared.InspiresByGuild[gid];
+        const res = { 1: 0, 2: 0, 3: 0 };
+        if (Array.isArray(list)) {
+            for (const r of list) {
+                const army = Number(r.ArmyType || 1);
+                if (res[army] !== undefined) {
+                    res[army] = Number(r.InspireCount ?? r.Lv ?? 0);
+                }
+            }
+        }
+        return res;
+    };
+
+    const teamCache = new Map();
+    const teamOf = (gid) => {
+        const k = String(gid);
+        if (teamCache.has(k)) return teamCache.get(k);
+        const team = { slots: enrichTeamSlots(gid), cheers: cheersOf(gid) };
+        teamCache.set(k, team);
+        return team;
+    };
+
+    const compactSlots = (slots) =>
+        (slots || []).map((s) => ({
+            ArmyType: s.ArmyType,
+            LocationId: s.LocationId,
+            PlayerId: s.PlayerId,
+            PlayerName: s.PlayerName,
+            HeadImageId: s.HeadImageId,
+            FashionModelId: s.FashionModelId ?? s.FashionId ?? 0,
+            FAP: s.FAP,
+        }));
+
+    const resolveOutcome = (round, match) => {
+        const key = `${round}:${match.BattleId}`;
+        if (shared.Outcomes[key]) return shared.Outcomes[key];
+        const t1 = teamOf(match.GuildId1);
+        const t2 = teamOf(match.GuildId2);
+        const r = gwar.rollWar(t1, t2, Math.random);
+        const winGid = r.winA ? match.GuildId1 : match.GuildId2;
+        const res = {
+            WinGuildId: winGid,
+            P1: r.p,
+            GuildId1: match.GuildId1,
+            GuildId2: match.GuildId2,
+            Armies: r.armies,
+            Fights: r.fights,
+            Teams: [compactSlots(t1.slots), compactSlots(t2.slots)],
+        };
+        shared.Outcomes[key] = res;
+        return res;
+    };
+
+    const settleRounds = (targetSeason, roundsToSettle) => {
+        let changed = false;
+        for (const round of (roundsToSettle || [])) {
+            const matches = buildRoundMatches(round);
+            for (const m of matches) {
+                const key = `${round}:${m.BattleId}`;
+                if (!shared.Outcomes[key]) {
+                    resolveOutcome(round, m);
+                    changed = true;
+                }
+            }
+        }
+        if (changed) {
+            mp.saveSharedState(conn, mp.serverScope(sid), "shared_guild_warfare", shared);
+        }
+    };
+
+    // Chấm dứt mùa cũ, lưu lịch sử và reset sang mùa mới
+    if (shared.Season !== season) {
+        if (typeof shared.Season === "number" && Array.isArray(shared.Roster)) {
+            settleRounds(shared.Season, gwar.ROUNDS);
+            const oldSeason = shared.Season;
+            const hist = {};
+            for (const round of gwar.ROUNDS) {
+                for (const m of buildRoundMatches(round)) {
+                    const outcome = shared.Outcomes[`${round}:${m.BattleId}`];
+                    if (outcome) {
+                        const p1 = Number(Number(outcome.P1 ?? 0.5).toFixed(4));
+                        const p2 = Number((1 - p1).toFixed(4));
+                        const won1 = outcome.WinGuildId === m.GuildId1 ? 1 : 0;
+                        const won2 = outcome.WinGuildId === m.GuildId2 ? 1 : 0;
+                        hist[`${round}:${m.GuildId1}`] = [won1, p1];
+                        hist[`${round}:${m.GuildId2}`] = [won2, p2];
+                    }
+                }
+            }
+            shared.History[oldSeason] = hist;
+            for (const s of Object.keys(shared.History)) {
+                if (Number(s) < season - 8) {
+                    delete shared.History[s];
+                }
+            }
+            // Kết toán trao quà thứ hạng cho thành viên các bang
+            const ranks = gwar.seasonRanks((shared.Roster || []).map((r) => r.GuildId), shared.Outcomes);
+            const members = {};
+            for (const g of Object.values(reg.guilds || {})) {
+                const rank = ranks[String(g.Id || g.GuildId || "")];
+                if (rank && Array.isArray(g.Members)) {
+                    for (const m of g.Members) {
+                        if (Number(m.JoinTime || 0) <= gwar.roundCutoff(oldSeason, 2)) {
+                            members[String(m.PlayerId || m.Id)] = rank;
+                        }
+                    }
+                }
+            }
+            shared.RankPay = shared.RankPay || {};
+            shared.RankPay[oldSeason] = { Members: members };
+            for (const s of Object.keys(shared.RankPay)) {
+                if (Number(s) < season - 4) {
+                    delete shared.RankPay[s];
+                }
+            }
+            shared.InspiresByGuild = {};
+        }
+        shared.Outcomes = {};
+        shared.BetCounts = {};
+        shared.Roster = guilds.map((g) => ({ GuildId: g.GuildId, GuildName: g.GuildName }));
+        shared.Season = season;
+        delete shared.OutcomeWeek;
+        mp.saveSharedState(conn, mp.serverScope(sid), "shared_guild_warfare", shared);
+    }
+
+    if (!Array.isArray(shared.Roster)) {
+        shared.Roster = guilds.map((g) => ({ GuildId: g.GuildId, GuildName: g.GuildName }));
+    }
+    rosterGuilds = getRosterGuilds(shared.Roster);
+    settleRounds(season, gwar.pastRounds(season, now));
+
+    return { reg, guilds, serverName, shared, now, season, guildMap, rosterGuilds, buildRoundMatches, enrichTeamSlots, teamCache, teamOf };
+}
+
+function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args, ctx) {
+    const sid = mp.getPlayerServerId(conn, player_id);
+    const { guild: myGuild } = mp.getPlayerGuild(conn, player_id, sid);
+    const myGuildId = myGuild ? String(myGuild.Id) : "";
+    const { reg, guilds, serverName, shared, now, season, guildMap, rosterGuilds, buildRoundMatches, enrichTeamSlots, teamCache, teamOf } = openGuildWar(conn, sid);
+
     const getGuildInspire = (gid) => {
         if (!Array.isArray(shared.InspiresByGuild[gid])) {
             shared.InspiresByGuild[gid] = [
-                { ArmyType: 1, InspireCount: 0, IfInspire: false, BuffR: 0 },
-                { ArmyType: 2, InspireCount: 0, IfInspire: false, BuffR: 0 },
-                { ArmyType: 3, InspireCount: 0, IfInspire: false, BuffR: 0 },
+                { ArmyType: 1, InspireCount: 0, By: [] },
+                { ArmyType: 2, InspireCount: 0, By: [] },
+                { ArmyType: 3, InspireCount: 0, By: [] },
             ];
         }
-        return shared.InspiresByGuild[gid].map((r) => ({
-            ArmyType: Number(r.ArmyType || 1),
-            InspireCount: Number(r.InspireCount ?? r.Lv ?? 0),
-            IfInspire: Boolean(r.IfInspire),
-            BuffR: Number(r.BuffR || 0),
-        }));
+        return shared.InspiresByGuild[gid].map((r) => {
+            const by = Array.isArray(r.By) ? r.By : [];
+            const count = Number(r.InspireCount ?? r.Lv ?? 0);
+            return {
+                ArmyType: Number(r.ArmyType || 1),
+                InspireCount: count,
+                IfInspire: by.includes(String(player_id)),
+                BuffR: count * 1000,
+            };
+        });
     };
 
     const pState = load_feature_state(conn, player_id, "v600_guildpvp", () => ({
@@ -1922,9 +2162,13 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args,
         BattleBetInfo: [],
     }));
     if (!Array.isArray(pState.BattleBetInfo)) pState.BattleBetInfo = [];
-    if (pState.Week !== gwWeek) {
-        pState.BattleBetInfo = pState.BattleBetInfo.filter((b) => !b.Settled);
-        pState.Week = gwWeek;
+
+    const betSeason = (b) => (Number.isInteger(b?.Season) ? b.Season : gwar.seasonOf(Number(b?.Time || 0)));
+
+    if (pState.Season !== season) {
+        pState.BattleBetInfo = pState.BattleBetInfo.filter((b) => !b.Settled || betSeason(b) === season);
+        pState.Season = season;
+        delete pState.Week;
         save_feature_state(conn, player_id, "v600_guildpvp", pState);
     }
 
@@ -1933,97 +2177,85 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args,
     const oppGuild = guilds.find((g) => g.GuildId !== myGuildId) || guilds[1] || guilds[0];
     const key = `${moduleName}.${method}`;
 
-    const resolveOutcome = (round, match) => {
-        const key = `${round}:${match.BattleId}`;
-        if (shared.Outcomes[key]) return shared.Outcomes[key];
-        const f1 = Math.max(1, Number(match.FAP1 || 1)), f2 = Math.max(1, Number(match.FAP2 || 1));
-        const p1 = f1 / (f1 + f2);
-        const win = Math.random() < p1 ? match.GuildId1 : match.GuildId2;
-        const res = { WinGuildId: win, P1: p1 };
-        shared.Outcomes[key] = res;
-        mp.saveSharedState(conn, mp.serverScope(sid), "shared_guild_warfare", shared);
-        return res;
-    };
-
-    const buildRoundMatches = (round) => {
-        const matches = [];
-        for (let i = 0; i + 1 < guilds.length; i += 2) {
-            const g1 = guilds[i];
-            const g2 = guilds[i + 1];
-            matches.push({
-                BattleId: `gw-s${sid}-r${round}-m${i / 2 + 1}`,
-                GuildId1: g1.GuildId,
-                GuildName1: g1.GuildName,
-                GuildId2: g2.GuildId,
-                GuildName2: g2.GuildName,
-                FAP1: g1.FAP,
-                FAP2: g2.FAP,
-            });
-        }
-        return matches;
-    };
-
     if (key === "globalguildwarfarerank.gettotalinfo") {
         const round = _int_arg(args, 0, 32);
         const matches = buildRoundMatches(round).map((m) => ({
             ...m,
             WinGuildId: shared.Outcomes[`${round}:${m.BattleId}`]?.WinGuildId || "",
         }));
+        // Sắp xếp TotalGuildInfo theo thứ tự xuất hiện của các cặp đấu trong vòng
+        const rgMap = new Map(rosterGuilds.map((g) => [g.GuildId, g]));
+        const orderedGuilds = [];
+        for (const m of matches) {
+            if (m.GuildId1 && rgMap.has(m.GuildId1)) orderedGuilds.push(rgMap.get(m.GuildId1));
+            if (m.GuildId2 && rgMap.has(m.GuildId2)) orderedGuilds.push(rgMap.get(m.GuildId2));
+        }
         return ok({
             Round: round,
-            IsBet: pState.BattleBetInfo.some((b) => Number(b.Round) === round),
-            GuildInBattle: Boolean(myGuild),
-            TotalGuildInfo: guilds,
+            IsBet: pState.BattleBetInfo.some((b) => Number(b.Round) === round && betSeason(b) === season),
+            GuildInBattle: Boolean(myGuildId && shared.Roster.some((r) => r.GuildId === myGuildId)),
+            TotalGuildInfo: orderedGuilds,
             Result: matches,
             Matches: matches,
         });
     }
+
     if (key === "globalguildwarfarerank.getbattleinfo" || key === "globalguildwarfarerank.getbattledetail") {
         const fightRound = _int_arg(args, 0, 32);
         const targetGid = _str_arg(args, 1, myGuildId || oppGuild?.GuildId || "") || myGuildId || oppGuild?.GuildId || "";
-        const g1 = guilds.find((g) => g.GuildId === targetGid) || guilds[0];
-        const g2 = guilds.find((g) => g.GuildId !== g1?.GuildId) || guilds[1] || g1;
-        const m1 = enrichTeamSlots(g1.GuildId);
-        const m2 = g2 && g2.GuildId !== g1.GuildId ? enrichTeamSlots(g2.GuildId) : [];
         const roundMatches = buildRoundMatches(fightRound);
-        const curMatch = roundMatches.find((m) => (m.GuildId1 === g1.GuildId && m.GuildId2 === g2?.GuildId) || (m.GuildId1 === g2?.GuildId && m.GuildId2 === g1.GuildId));
-        const battleId = curMatch ? curMatch.BattleId : `gw-s${sid}-r${fightRound}`;
-        const outcome = shared.Outcomes[`${fightRound}:${battleId}`];
-        const battleInfo = [];
-        const maxLen = Math.min(m1.length, m2.length);
-        for (let idx = 0; idx < maxLen; idx += 1) {
-            battleInfo.push({
-                AttackerId: m1[idx].PlayerId,
-                DefenderId: m2[idx].PlayerId,
-                IsWin: outcome ? m1[idx].FAP >= m2[idx].FAP : false,
-            });
+        const curMatch = roundMatches.find((m) => m.GuildId1 === targetGid || m.GuildId2 === targetGid) || roundMatches[0];
+        const g1 = rosterGuilds.find((g) => g.GuildId === curMatch.GuildId1) || { GuildId: curMatch.GuildId1, GuildName: curMatch.GuildName1, Zone: serverName };
+        const g2 = rosterGuilds.find((g) => g.GuildId === curMatch.GuildId2) || { GuildId: curMatch.GuildId2, GuildName: curMatch.GuildName2, Zone: serverName };
+        const outcome = shared.Outcomes[`${fightRound}:${curMatch.BattleId}`];
+        let m1;
+        let m2;
+        let battleInfo;
+        if (outcome) {
+            m1 = (outcome.Teams?.[0] || []).map((s) => ({ ...s, FashionId: s.FashionModelId ?? 0, PVPInterLv: 1 }));
+            m2 = (outcome.Teams?.[1] || []).map((s) => ({ ...s, FashionId: s.FashionModelId ?? 0, PVPInterLv: 1 }));
+            battleInfo = Array.isArray(outcome.Fights) ? outcome.Fights : [];
+        } else {
+            m1 = enrichTeamSlots(curMatch.GuildId1);
+            m2 = enrichTeamSlots(curMatch.GuildId2);
+            battleInfo = [];
         }
         return ok({
-            BattleId: battleId,
-            GuildId1: g1.GuildId,
-            GuildName1: g1.GuildName,
-            GuildId2: g2?.GuildId || g1.GuildId,
-            GuildName2: g2?.GuildName || g1.GuildName,
+            BattleId: curMatch.BattleId,
+            GuildId1: curMatch.GuildId1,
+            GuildName1: curMatch.GuildName1,
+            GuildId2: curMatch.GuildId2,
+            GuildName2: curMatch.GuildName2,
             WinGuildId: outcome ? outcome.WinGuildId : "",
             GuildMembersInfo: [
-                { GuildId: g1.GuildId, GuildName: g1.GuildName, Zone: g1.Zone, Member: JSON.stringify(m1) },
-                ...(g2 && g2.GuildId !== g1.GuildId ? [{ GuildId: g2.GuildId, GuildName: g2.GuildName, Zone: g2.Zone, Member: JSON.stringify(m2) }] : []),
+                { GuildId: curMatch.GuildId1, GuildName: curMatch.GuildName1, Zone: g1.Zone || serverName, Member: JSON.stringify(m1) },
+                { GuildId: curMatch.GuildId2, GuildName: curMatch.GuildName2, Zone: g2.Zone || serverName, Member: JSON.stringify(m2) },
             ],
             BattleInfo: battleInfo,
         });
     }
+
     if (key === "globalguildwarfarerank.getteaminfo") {
         return ok({ TeamList: myGuildId ? enrichTeamSlots(myGuildId) : [] });
     }
+
     if (key === "globalguildwarfarerank.getguildbattlerank") {
+        // Sắp xếp thứ hạng theo kết quả thắng thua từ gwar.standings
+        const stds = gwar.standings((shared.Roster || []).map((r) => r.GuildId), shared.Outcomes);
+        const rgMap = new Map(rosterGuilds.map((g) => [g.GuildId, g]));
         return ok({
-            Rank: guilds.map((g, idx) => ({
-                Rank: idx + 1,
-                ...g,
-                Name: g.LeaderName,
-            })),
+            Rank: stds.map((st, idx) => {
+                const g = rgMap.get(st.GuildId) || {};
+                return {
+                    Rank: idx + 1,
+                    ...g,
+                    Name: g.LeaderName || "",
+                    Score: st.Wins,
+                };
+            }),
         });
     }
+
     if (key === "globalguildwarfareteam.getguildbattleteam") {
         const targetGid = _str_arg(args, 0, myGuildId) || myGuildId;
         return ok({
@@ -2033,6 +2265,7 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args,
             },
         });
     }
+
     if (key === "globalguildwarfareteam.alterguildbattleteam") {
         if (!myGuild) return err("Bạn chưa gia nhập Công Hội");
         const targetGid = _str_arg(args, 0, myGuildId) || myGuildId;
@@ -2043,15 +2276,16 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args,
             try { teamInfo = JSON.parse(teamInfo); } catch { teamInfo = null; }
         }
         if (Array.isArray(teamInfo)) {
-            const memberSet = new Set((Array.isArray(myGuild.Members) ? myGuild.Members : []).map((m) => String(m.PlayerId)));
-            shared.TeamsByGuild[targetGid] = teamInfo
-                .filter((x) => x && x.PlayerId && memberSet.has(String(x.PlayerId)))
-                .slice(0, 12)
+            const memberSet = new Set((Array.isArray(myGuild.Members) ? myGuild.Members : []).map((m) => String(m.PlayerId || m.Id)));
+            const rawRows = teamInfo
+                .filter((x) => x && (x.PlayerId || x.Id))
                 .map((x) => ({
                     ArmyType: Math.max(1, Math.min(3, Number(x.ArmyType || 1))),
                     LocationId: Math.max(1, Math.min(4, Number(x.LocationId || 1))),
-                    PlayerId: String(x.PlayerId),
+                    PlayerId: String(x.PlayerId || x.Id),
                 }));
+            shared.TeamsByGuild[targetGid] = gwar.cleanLineup(rawRows, memberSet);
+            teamCache.delete(targetGid);
             mp.saveSharedState(conn, mp.serverScope(sid), "shared_guild_warfare", shared);
         }
         return ok({
@@ -2061,68 +2295,93 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args,
             },
         });
     }
+
     if (key === "guildwarfarebet.getbetinfo") {
-        const guildMap = new Map(guilds.map((g) => [g.GuildId, g]));
-        const topGuildId = guilds[0]?.GuildId || "";
-        const nowSec = nowTs();
         let stateMutated = false;
         let totalPayout = 0;
         const betInfoList = pState.BattleBetInfo.map((b) => {
-            const g = guildMap.get(String(b.GuildId));
             const roundVal = Number(b.Round || 32);
+            const betGid = String(b.GuildId || "");
             const betDiamonds = Number(b.Money || 200);
-            const betTime = Number(b.Time || 0);
-            const isSettled = Boolean(b.Settled) || (betTime > 0 && nowSec - betTime >= 300);
-            let isReward = Number(b.IsReward || 0);
-            const match = buildRoundMatches(roundVal).find(
-                (m) => String(m.GuildId1) === String(b.GuildId) || String(m.GuildId2) === String(b.GuildId)
-            );
-            let odds;
-            if (match) {
-                const f1 = Math.max(1, Number(match.FAP1 || 1)), f2 = Math.max(1, Number(match.FAP2 || 1));
-                const p1 = f1 / (f1 + f2);
-                const pChosenRaw = String(match.GuildId1) === String(b.GuildId) ? p1 : 1 - p1;
-                const pChosen = Math.min(0.95, Math.max(0.05, pChosenRaw));
-                odds = Math.min(5, Number((0.95 / pChosen).toFixed(2)));
-            } else {
-                const totalPool = Math.max(1, Number(shared.BetCounts[b.GuildId] || 1));
-                odds = Math.max(1.2, Number((2.0 + 1.0 / totalPool).toFixed(2)));
-            }
-            if (isSettled && !b.Settled) {
-                if (match) {
-                    const outcome = resolveOutcome(roundVal, match);
-                    const won = outcome.WinGuildId === String(b.GuildId);
-                    const f1 = Math.max(1, Number(match.FAP1 || 1)), f2 = Math.max(1, Number(match.FAP2 || 1));
-                    const p1 = f1 / (f1 + f2);
-                    const pChosenRaw = String(match.GuildId1) === String(b.GuildId) ? p1 : 1 - p1;
-                    const pChosen = Math.min(0.95, Math.max(0.05, pChosenRaw));
-                    const payout = Math.min(betDiamonds * 5, Math.floor(betDiamonds * 0.95 / pChosen));
-                    b.Settled = true;
-                    b.IsReward = won ? 1 : 0;
-                    isReward = b.IsReward;
-                    if (won && !b.Paid) {
-                        b.Paid = true;
-                        totalPayout += payout;
+            const g = rosterGuilds.find((rg) => rg.GuildId === betGid) || guildMap.get(betGid);
+            const s = betSeason(b);
+            let odds = b.Odds || 2;
+
+            if (!b.Settled) {
+                if (s === season) {
+                    const match = buildRoundMatches(roundVal).find(
+                        (m) => m.GuildId1 === betGid || m.GuildId2 === betGid
+                    );
+                    const outcome = match ? shared.Outcomes[`${roundVal}:${match.BattleId}`] : null;
+                    if (outcome) {
+                        const p1 = Number(outcome.P1 ?? 0.5);
+                        const pChosenRaw = outcome.GuildId1 === betGid ? p1 : 1 - p1;
+                        const pChosen = Math.min(0.95, Math.max(0.05, pChosenRaw));
+                        const payout = Math.min(betDiamonds * 5, Math.floor(betDiamonds * 0.95 / pChosen));
+                        b.Odds = Math.min(5, Number((0.95 / pChosen).toFixed(2)));
+                        odds = b.Odds;
+                        b.Settled = true;
+                        const won = outcome.WinGuildId === betGid;
+                        b.IsReward = won ? 1 : 0;
+                        if (won && !b.Paid) {
+                            b.Paid = true;
+                            totalPayout += payout;
+                        }
+                        stateMutated = true;
+                    } else if (match) {
+                        const p1 = gwar.warP(teamOf(match.GuildId1), teamOf(match.GuildId2));
+                        const pChosenRaw = match.GuildId1 === betGid ? p1 : 1 - p1;
+                        const pChosen = Math.min(0.95, Math.max(0.05, pChosenRaw));
+                        odds = Math.min(5, Number((0.95 / pChosen).toFixed(2)));
+                    } else {
+                        odds = 2;
                     }
-                } else {
-                    b.Settled = true;
-                    b.IsReward = 0;
-                    isReward = 0;
+                } else if (s < season) {
+                    const h = shared.History?.[s]?.[`${roundVal}:${betGid}`];
+                    if (h) {
+                        const won = h[0] === 1;
+                        const pChosenRaw = Number(h[1] ?? 0.5);
+                        const pChosen = Math.min(0.95, Math.max(0.05, pChosenRaw));
+                        const payout = Math.min(betDiamonds * 5, Math.floor(betDiamonds * 0.95 / pChosen));
+                        b.Odds = Math.min(5, Number((0.95 / pChosen).toFixed(2)));
+                        odds = b.Odds;
+                        b.Settled = true;
+                        b.IsReward = won ? 1 : 0;
+                        if (won && !b.Paid) {
+                            b.Paid = true;
+                            totalPayout += payout;
+                        }
+                    } else if (!Number.isInteger(b.Season)) {
+                        b.Settled = true;
+                        b.IsReward = 0;
+                        b.Refund = true;
+                        if (!b.Paid) {
+                            b.Paid = true;
+                            totalPayout += betDiamonds;
+                        }
+                        odds = b.Odds || 2;
+                    } else {
+                        b.Settled = true;
+                        b.IsReward = 0;
+                        odds = b.Odds || 2;
+                    }
+                    stateMutated = true;
                 }
-                stateMutated = true;
             }
+
             return {
                 Round: roundVal,
                 Rank: roundVal,
-                GuildId: String(b.GuildId || ""),
+                GuildId: betGid,
                 TargetName: g ? g.GuildName : "Công Hội",
                 TargetServerName: g ? g.Zone : serverName,
-                IsOpen: isSettled,
-                IsReward: isSettled ? isReward : 0,
+                IsOpen: Boolean(b.Settled),
+                IsReward: Boolean(b.Settled) ? Number(b.IsReward || 0) : 0,
                 PlayerBetDimonds: `1111,0,${betDiamonds}`,
                 BetCount: odds,
             };
         });
+
         let payoutAv = {};
         if (stateMutated) {
             save_feature_state(conn, player_id, "v600_guildpvp", pState);
@@ -2132,6 +2391,7 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args,
         }
         return ok({ TotalMoney: Number(pState.TotalMoney || 0), BattleBetInfo: betInfoList }, payoutAv);
     }
+
     if (key === "guildwarfarebet.bet") {
         const round = _int_arg(args, 0, 32);
         const roundBetCost = { 32: 200, 16: 300, 8: 400, 4: 500, 2: 600 }[round];
@@ -2141,10 +2401,18 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args,
         if (!betMatch) {
             return err("Công Hội đặt cược không tồn tại trong vòng đấu");
         }
+        if (now >= gwar.roundCutoff(season, round)) {
+            return err("Vòng này đã khoá cược lúc 18 giờ");
+        }
+        // Kiểm tra các vòng trước đã kết thúc hay chưa trước khi cho cược
+        const prevUnfinished = (gwar.ROUNDS || []).some((r) => r > round && gwar.roundTime(season, r) > now);
+        if (prevUnfinished) {
+            return err("Vòng này chưa có cặp đấu, hãy đợi vòng trước đánh xong");
+        }
         if (shared.Outcomes && shared.Outcomes[`${round}:${betMatch.BattleId}`]) {
             return err("Trận đấu này đã có kết quả, không thể đặt cược");
         }
-        if (pState.BattleBetInfo.some((b) => Number(b.Round) === round)) {
+        if (pState.BattleBetInfo.some((b) => Number(b.Round) === round && betSeason(b) === season)) {
             return err("Bạn đã đặt cược vòng đấu này rồi");
         }
         let spendAv = {};
@@ -2154,12 +2422,13 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args,
             spendAv = av;
         }
         pState.TotalMoney = Number(pState.TotalMoney || 0) + roundBetCost;
-        pState.BattleBetInfo.push({ Round: round, GuildId: guildId, Money: roundBetCost, Time: nowTs() });
+        pState.BattleBetInfo.push({ Round: round, GuildId: guildId, Money: roundBetCost, Time: now, Season: season });
         shared.BetCounts[guildId] = Number(shared.BetCounts[guildId] || 0) + 1;
         save_feature_state(conn, player_id, "v600_guildpvp", pState);
         mp.saveSharedState(conn, mp.serverScope(sid), "shared_guild_warfare", shared);
         return ok({ TotalMoney: pState.TotalMoney, BattleBetInfo: pState.BattleBetInfo }, spendAv);
     }
+
     if (key === "guildwarfarebet.getbetnuminfo") {
         const g1 = _str_arg(args, 0, myGuildId);
         const g2 = _str_arg(args, 1, oppGuild?.GuildId || "");
@@ -2168,30 +2437,55 @@ function _handle_guild_warfare_shared(conn, player_id, moduleName, method, args,
             GuildId2Num: Number(shared.BetCounts[g2] || 0),
         });
     }
+
     if (key === "guildwarfareinspireinfo.getguildbattleinspireinfo") {
         return ok({ InspireInfo: myGuildId ? getGuildInspire(myGuildId) : [] });
     }
+
     if (key === "guildwarfareinspireinfo.guildbattleinspire") {
         if (!myGuild) return err("Bạn chưa gia nhập Công Hội");
         if (callerRank > 3) return err("Chỉ Hội Trưởng, Hội Phó hoặc Tinh Anh mới có quyền cổ vũ");
         const armyType = Math.max(1, Math.min(3, _int_arg(args, 0, 1)));
-        const list = getGuildInspire(myGuildId);
-        const row = list.find((r) => Number(r.ArmyType) === armyType);
-        if (!row) return err("Đội hình cổ vũ không hợp lệ");
-        if (Number(row.InspireCount || 0) >= 10) return err("Đã đạt cấp cổ vũ tối đa");
+        const hasUpcomingRound = gwar.ROUNDS.some((rnd) => now < gwar.roundCutoff(season, rnd));
+        if (!hasUpcomingRound) return err("Các trận tuần này đã xong, tuần sau hãy Cổ Vũ");
+        if (!shared.Roster.some((r) => r.GuildId === myGuildId)) {
+            return err("Công Hội của bạn không tham chiến tuần này");
+        }
+        if (!Array.isArray(shared.InspiresByGuild[myGuildId])) {
+            shared.InspiresByGuild[myGuildId] = [
+                { ArmyType: 1, InspireCount: 0, By: [] },
+                { ArmyType: 2, InspireCount: 0, By: [] },
+                { ArmyType: 3, InspireCount: 0, By: [] },
+            ];
+        }
+        const guildInspires = shared.InspiresByGuild[myGuildId];
+        const alreadyCheered = guildInspires.some((r) => Array.isArray(r.By) && r.By.includes(String(player_id)));
+        if (alreadyCheered) return err("Tuần này bạn đã Cổ Vũ rồi");
+
+        let targetArmy = guildInspires.find((r) => Number(r.ArmyType) === armyType);
+        if (!targetArmy) {
+            targetArmy = { ArmyType: armyType, InspireCount: 0, By: [] };
+            guildInspires.push(targetArmy);
+        }
+        if (Number(targetArmy.InspireCount || 0) >= gwar.CHEER_MAX) {
+            return err("Đội này đã đủ 10 lần Cổ Vũ");
+        }
+
         let spendAv = {};
         if (!temp_unlimited_config.is_unlimited()) {
             const [okSpend, av] = spend_currency(conn, player_id, "diamond", 50);
-            if (!okSpend) return err("Không đủ 50 Kim Cương để cổ vũ Bang Chiến");
+            if (!okSpend) return err("Không đủ 50 Kim Cương để Cổ Vũ");
             spendAv = av;
         }
-        row.InspireCount = Math.min(10, Number(row.InspireCount || 0) + 1);
-        row.IfInspire = true;
-        row.BuffR = row.InspireCount * 1000;
-        shared.InspiresByGuild[myGuildId] = list;
+
+        targetArmy.InspireCount = Number(targetArmy.InspireCount || 0) + 1;
+        if (!Array.isArray(targetArmy.By)) targetArmy.By = [];
+        targetArmy.By.push(String(player_id));
         mp.saveSharedState(conn, mp.serverScope(sid), "shared_guild_warfare", shared);
-        return ok({ InspireInfo: list }, spendAv);
+
+        return ok({ InspireInfo: getGuildInspire(myGuildId) }, spendAv);
     }
+
     return null;
 }
 
@@ -2726,7 +3020,13 @@ const _MODULE_HANDLERS = {
     guildfb: _handle_guild_fb_shared,
     guildfbshopbuy: _handle_guild_fb_shop_shared,
     globalguildfbfullrank: _handle_guild_fb_rank_shared,
-    guildreward: _handle_guild_reward,
+    // Bọc handler guildreward để chốt mùa cũ trước khi nhận thưởng
+    guildreward: (conn, player_id, method, args, ctx) => {
+        if (method === "rewars") {
+            openGuildWar(conn, mp.getPlayerServerId(conn, player_id));
+        }
+        return _handle_guild_reward(conn, player_id, method, args, ctx);
+    },
     pvpinter: _handle_pvp_inter,
     pvpintershopinfo: _handle_pvp_inter_shop,
     pvpintertop: _handle_pvp_inter_top,

@@ -50,7 +50,13 @@ import {
   RESOURCETYPE_SUB,
 } from "./rpc_common.js";
 import { _round32g_fight_info } from "./rpc_economy_shops.js";
+import * as fairArena from "./fair_arena.js";
+import { addWeek, syncWeek, weekEnd, weekRanked } from "./week_board.js";
+import { GOD_WEEK } from "./week_rewards.js";
+import * as fairSeason from "./fair_season.js";
 import { EMPTY_ENTITY_ID, V600_PET_MODEL_IDS, migratePlayerPetsV2 } from "./server_init_helpers.js";
+import * as uwar from "./uncharted_war.js";
+import * as uen from "./uncharted_energy.js";
 import {
   normStackNum,
   grantStackedEntity,
@@ -4385,6 +4391,58 @@ function fairPvpSyncRewardState(st) {
   st.RewardState = avail.join(",");
 }
 
+// Hỗ trợ lấy xếp hạng Vạn Cổ Đại Hội theo mùa giải
+function fairPvpRank(conn, playerId, st) {
+  const s = fairSeason.loadFairSeason(conn);
+  if (s.Played && s.Played[playerId]) {
+    upsertSharedRank(conn, "v600_fairpvp_rank", playerId, st.Point, { WinNum: st.WinNum });
+  }
+  const board = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "v600_fairpvp_rank", () => ({ Entries: {} }));
+  const list = fairSeason.fairRows(board, s);
+  const myRank = list.find((r) => toStr(r.PlayerId) === toStr(playerId)) || {
+    ...getPlayerRankEntry(conn, playerId, 0, st.Point),
+    WinNum: 0,
+    WinRatio: 0
+  };
+  return { list, myRank, season: s };
+}
+
+// Chấm kết quả trận Vạn Cổ Đại Hội đang dở dang theo kết quả từ judge hoặc dự đoán
+function fairPvpSettle(conn, playerId, st, now) {
+  if (!st?.Pending) return null;
+  const pendingId = st.Pending;
+  st.Pending = "";
+  const row = (st.Reports || []).find((r) => String(r?.FightId || r?.BattleReportId || r?.Id || "") === pendingId);
+  if (!row) return null;
+
+  const v = globalThis.__INU_PVP_JUDGE__?.verdict(playerId, "fairpvp") ?? null;
+  const win = v === 0 || v === 1 ? v : (row.Predicted === 1 ? 1 : 0);
+  const cfg = getLuaSingleCfg("FairpvpConfig.lua");
+  const winPts = Math.max(1, toInt(cfg.personalWinPoint, 10));
+  const losePts = Math.abs(toInt(cfg.personalDefeatPoint, -10)) || 10;
+  const scoreChange = win === 1 ? winPts : -losePts;
+
+  row.FightResult = win;
+  row.GameResult = win;
+  row.IsWin = win;
+  row.PointChange = scoreChange;
+  row.ChangeScore = scoreChange;
+  delete row.Predicted;
+  row.Settled = 1;
+
+  const vnDay = (t) => Math.floor((toInt(t, 0) + 7 * 3600) / 86400);
+  if (win === 1 && vnDay(row.Time) === vnDay(now)) {
+    st.WinNum = toInt(st.WinNum, 0) + 1;
+  }
+  fairPvpSyncRewardState(st);
+  st.Point = Math.max(0, toInt(st.Point, 1000) + scoreChange);
+  st.SeasonFightScore = st.Point;
+  fairSeason.notePlayed(conn, playerId, win === 1);
+  st.Rank = fairPvpRank(conn, playerId, st).myRank.Rank;
+  save_feature_state(conn, playerId, "v600_fairpvp", st);
+  return row;
+}
+
 function handleFairPvp(conn, playerId, module, method, data, ctx) {
   const now = nowTs();
   const defaultHeroPool = [
@@ -4415,6 +4473,18 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
   }));
   if (st.ChallengeNum === undefined || st.ChallengeNum === null) st.ChallengeNum = 0;
   if (st.BuyCount === undefined || st.BuyCount === null) st.BuyCount = 0;
+  const fs = fairSeason.syncFairSeason(conn, now);
+  if (st.Season !== fs.Season) {
+    st.Season = fs.Season;
+    st.Point = 1000;
+    st.SeasonFightScore = 1000;
+    if (st.Pending) {
+      st.Reports = (st.Reports || []).filter((r) => toStr(r?.FightId) !== toStr(st.Pending));
+      st.Pending = "";
+    }
+    save_feature_state(conn, playerId, "v600_fairpvp", st);
+  }
+  st.SeasonEndTime = fairSeason.seasonEnd(fs.Season);
   const _fpDay = Math.floor((now + 7 * 3600) / 86400);
   if (st.DayKey !== _fpDay) {
     st.DayKey = _fpDay;
@@ -4427,6 +4497,9 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
     save_feature_state(conn, playerId, "v600_fairpvp", st);
   }
   fairPvpSyncRewardState(st);
+  if (module === "fairpvp" && (method === "getfairpvpdata" || method === "match" || method === "drawchallengereward")) {
+    fairPvpSettle(conn, playerId, st, now);
+  }
   const _fpCfg0 = getLuaSingleCfg("FairpvpConfig.lua");
   const _fpDefaultCnt = Math.max(1, toInt(_fpCfg0.challengeNum, 10));
   st.FightCount = Math.max(0, toInt(st.BuyCount, 0) + (_fpDefaultCnt - toInt(st.ChallengeNum, 0)));
@@ -4437,7 +4510,7 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
 
   if (module === "fairpvp") {
     if (method === "getfairpvpdata") {
-      const { myRank } = buildSharedRankList(conn, "v600_fairpvp_rank", playerId, st.Point, { WinNum: st.WinNum });
+      const { myRank } = fairPvpRank(conn, playerId, st);
       st.Rank = myRank.Rank;
       st.SeasonFightScore = toInt(st.Point, 1000);
       st.FightCount = Math.max(0, toInt(st.BuyCount, 0) + (_fpDefaultCnt - toInt(st.ChallengeNum, 0)));
@@ -4461,29 +4534,50 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
       return ok({ BuyCount: st.BuyCount, FightCount: st.FightCount }, spendAv);
     }
     if (method === "match") {
+      if (fairSeason.fairLocked(now)) {
+        return err("Mùa này đã chốt lúc 23 giờ, mùa mới mở lúc 0 giờ");
+      }
       if (!temp_unlimited_config.is_unlimited() && toInt(st.FightCount, 0) <= 0) {
         return err("Đã hết lượt khiêu chiến Vạn Cổ Đại Hội");
       }
-      const fpCfg = getLuaSingleCfg("FairpvpConfig.lua");
-      const winPts = Math.max(10, toInt(fpCfg.personalWinPoint, 35));
-      const losePts = Math.abs(toInt(fpCfg.personalDefeatPoint, -10)) || 10;
       const fightId = nextNumericEntityId("88");
-      const { list: sharedList } = buildSharedRankList(conn, "v600_fairpvp_rank", playerId, st.Point, { WinNum: st.WinNum });
-      const opp = sharedList.find((e) => String(e.PlayerId) !== String(playerId)) || rank_fixtures()[0];
-      const oppFap = Math.max(12000, toInt(opp?.FAP, 18000));
+      const { list, season } = fairPvpRank(conn, playerId, st);
+      const sharedList = [...list];
+      if (sharedList.length < 5 && season.Last) {
+        for (const r of season.Last) {
+          if (!sharedList.some((it) => toStr(it.PlayerId) === toStr(r.PlayerId))) {
+            sharedList.push({ ...r, Score: 1000 });
+          }
+        }
+      }
+      const oppPick = fairArena.pickNear(sharedList, toInt(st.Point, 1000), playerId);
+      const isFixture = !oppPick;
+      const fixtures = rank_fixtures();
+      const opp = oppPick || fixtures[Math.floor(Math.random() * fixtures.length)] || fixtures[0];
+
+      const allowed = st.HeroModelIdInfo;
+      const npc = getLuaItems("FairpvpHeroNpc.lua") || {};
+      const camp = getLuaItems("FairpvpCampAttr.lua") || {};
+      const models = HERO_MODELS;
+
+      const myIds = fairArena.fairIds(st.FairpvpFormationInfo, allowed, npc);
+      const foeIds = isFixture
+        ? fairArena.randomIds(allowed, npc, Math.random)
+        : fairArena.fairIds(load_feature_state(conn, String(opp.PlayerId), "v600_fairpvp", () => null)?.FairpvpFormationInfo, allowed, npc);
+
+      const fightObj = fairArena.buildFairFight(myIds, foeIds, { models, npc, camp, rnd: Math.random });
+      globalThis.__INU_PVP_JUDGE__?.start(playerId, "fairpvp", fightObj, fightObj.IsWinFight);
+
+      const oppFap = isFixture ? Math.max(12000, toInt(opp?.FAP, 18000)) : toInt(opp?.FAP, 18000);
       const oppHead = toInt(opp?.HeadImageId, 12012005) || 12012005;
-      const fightObj = _round32g_fight_info(conn, playerId, ctx, oppHead, oppFap, true, false, "fairpvp", 1);
-      const isWin = toInt(fightObj?.IsWinFight, 1) === 1;
-      const scoreChange = isWin ? winPts : -losePts;
-      st.State = 0;
-      if (isWin) st.WinNum = toInt(st.WinNum, 0) + 1;
-      fairPvpSyncRewardState(st);
-      st.Point = Math.max(0, toInt(st.Point, 1000) + scoreChange);
-      st.SeasonFightScore = st.Point;
-      st.ChallengeNum = toInt(st.ChallengeNum, 0) + 1;
-      st.FightCount = Math.max(0, toInt(st.BuyCount, 0) + (_fpDefaultCnt - toInt(st.ChallengeNum, 0)));
       const oppZone = String(opp?.ServerName || opp?.Zone || "S1");
       const oppScore = toInt(opp?.Score ?? opp?.Point, 200);
+
+      st.State = 0;
+      st.ChallengeNum = toInt(st.ChallengeNum, 0) + 1;
+      st.FightCount = Math.max(0, toInt(st.BuyCount, 0) + (_fpDefaultCnt - toInt(st.ChallengeNum, 0)));
+      st.Pending = fightId;
+
       const reportRow = {
         Id: fightId,
         FightId: fightId,
@@ -4496,24 +4590,22 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
         TargetZone: oppZone,
         TargetBeforeSeasonFightScore: oppScore,
         FAP: oppFap,
-        FightResult: isWin ? 1 : 0,
-        GameResult: isWin ? 1 : 0,
-        IsWin: isWin ? 1 : 0,
-        PointChange: scoreChange,
-        ChangeScore: scoreChange,
+        FightResult: 0,
+        GameResult: 0,
+        IsWin: 0,
+        PointChange: 0,
+        ChangeScore: 0,
+        Predicted: fightObj.IsWinFight,
         Time: now,
       };
       cacheFairPvpReplay(fightId, JSON.stringify(fightObj));
       st.Reports.unshift(reportRow);
       if (st.Reports.length > 20) st.Reports = st.Reports.slice(0, 20);
-      // Strip any legacy persisted FightInfoJson blobs to keep player_snapshots lean
       st.Reports = st.Reports.map((r) => {
         if (!r || typeof r !== "object" || !("FightInfoJson" in r)) return r;
         const { FightInfoJson, ...rest } = r;
         return rest;
       });
-      const { myRank } = buildSharedRankList(conn, "v600_fairpvp_rank", playerId, st.Point, { WinNum: st.WinNum });
-      st.Rank = myRank.Rank;
       save_feature_state(conn, playerId, "v600_fairpvp", st);
       const matchPushData = JSON.stringify({
         BattleReportId: fightId,
@@ -4544,14 +4636,17 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
     }
     if (method === "getfightinfo") {
       const reqFightId = toStr(arg(data, 0, ""));
+      if (st.Pending && st.Pending === reqFightId) {
+        fairPvpSettle(conn, playerId, st, now);
+      }
       const saved = reqFightId
         ? (st.Reports || []).find((r) => String(r?.FightId || r?.BattleReportId || r?.Id || "") === reqFightId)
         : null;
       if (!saved) return err("Không tìm thấy báo cáo Vạn Cổ Đại Hội");
       const fightJson = FAIRPVP_REPLAY_CACHE.get(reqFightId) || saved.FightInfoJson || "";
       if (!fightJson) return err("Bản phát lại Vạn Cổ Đại Hội không còn khả dụng");
-      const gameResult = toInt(saved.GameResult ?? saved.FightResult, 1);
-      const changeScore = toInt(saved.ChangeScore ?? saved.PointChange, 10);
+      const gameResult = toInt(saved.GameResult ?? saved.FightResult, 0);
+      const changeScore = toInt(saved.ChangeScore ?? saved.PointChange, 0);
       return ok({
         FightInfo: fightJson,
         ChangeScore: changeScore,
@@ -4560,7 +4655,9 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
       });
     }
     if (method === "getreportlist") {
-      const safeReports = (st.Reports || []).map(({ FightInfoJson, ...rest }) => rest);
+      const safeReports = (st.Reports || [])
+        .filter((r) => !st.Pending || String(r?.FightId || r?.BattleReportId || r?.Id || "") !== String(st.Pending))
+        .map(({ FightInfoJson, ...rest }) => rest);
       return ok({ FightLog: safeReports, ReportList: safeReports });
     }
     if (method === "drawchallengereward") {
@@ -4580,15 +4677,35 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
       return ok({ RewardState: st.RewardState, BaseGetGameResourceList: [reward] }, av);
     }
     if (method === "getfairpvpranktotalpage") {
-      const { list, myRank } = buildSharedRankList(conn, "v600_fairpvp_rank", playerId, st.Point, { WinNum: st.WinNum });
-      return ok({ MyRank: myRank, TotalPage: Math.max(1, Math.ceil(list.length / 20)) });
+      const tag = toInt(arg(data, 0, 0), 0);
+      let list = [];
+      let myRank = null;
+      if (tag === 1) {
+        const s = fairSeason.loadFairSeason(conn);
+        list = s.Last || [];
+        myRank = list.find((r) => toStr(r.PlayerId) === toStr(playerId)) || null;
+      } else {
+        const res = fairPvpRank(conn, playerId, st);
+        list = res.list;
+        myRank = res.myRank;
+      }
+      return ok({ MyRank: myRank || { Rank: 0 }, TotalPage: Math.ceil(list.length / 20) });
     }
     if (method === "getfairpvprankdata") {
-      const { list } = buildSharedRankList(conn, "v600_fairpvp_rank", playerId, st.Point, { WinNum: st.WinNum });
-      return ok({ RankInfo: list });
+      const page = Math.max(1, toInt(arg(data, 0, 1), 1));
+      const tag = toInt(arg(data, 1, 0), 0);
+      let list = [];
+      if (tag === 1) {
+        const s = fairSeason.loadFairSeason(conn);
+        list = s.Last || [];
+      } else {
+        list = fairPvpRank(conn, playerId, st).list;
+      }
+      const start = (page - 1) * 20;
+      return ok({ RankInfo: list.slice(start, start + 20) });
     }
     if (method === "getformationforrank") {
-      const targetId = toStr(arg(data, 0, playerId));
+      const targetId = toStr(data.length > 1 ? data[1] : arg(data, 0, playerId));
       if (targetId && targetId !== playerId) {
         const targetSt = load_feature_state(conn, targetId, "v600_fairpvp", () => null);
         if (targetSt?.FairpvpFormationInfo) {
@@ -4602,8 +4719,14 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
   if (module === "fairpvpformation") {
     if (method === "changefairpvpformation") {
       const list = data.length === 1 && Array.isArray(data[0]) ? data[0] : data;
-      for (let i = 0; i < Math.min(6, list.length); i++) {
-        st.FairpvpFormationInfo[`Formation${i + 1}`] = toInt(list[i], st.FairpvpFormationInfo[`Formation${i + 1}`]);
+      const ids = list.slice(0, 6).map((x) => toInt(x, 0));
+      const pool = new Set((st.HeroModelIdInfo || []).map((x) => toInt(x, 0)));
+      const uniq = new Set(ids);
+      if (ids.length !== 6 || uniq.size !== 6 || ids.some((id) => !pool.has(id))) {
+        return err("Đội hình không hợp lệ");
+      }
+      for (let i = 0; i < 6; i++) {
+        st.FairpvpFormationInfo[`Formation${i + 1}`] = ids[i];
       }
       save_feature_state(conn, playerId, "v600_fairpvp", st);
       return ok({ FairpvpFormationInfo: st.FairpvpFormationInfo });
@@ -4614,6 +4737,15 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
       if (slotId === 7 || modelId >= 19010000) {
         st.FairpvpFormationInfo.FashionModelId = modelId;
       } else {
+        const pool = new Set((st.HeroModelIdInfo || []).map((x) => toInt(x, 0)));
+        if (!pool.has(modelId)) {
+          return err("Tướng này không dùng được ở vị trí đó");
+        }
+        for (let s = 1; s <= 6; s++) {
+          if (s !== slotId && toInt(st.FairpvpFormationInfo[`Formation${s}`], 0) === modelId) {
+            return err("Tướng này không dùng được ở vị trí đó");
+          }
+        }
         st.FairpvpFormationInfo[`Formation${slotId}`] = modelId;
       }
       save_feature_state(conn, playerId, "v600_fairpvp", st);
@@ -4650,18 +4782,6 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
       Formation7: 7, Formation8: 8, Formation9: 9,
     },
     Attribute: [],
-    Territories: {
-      "1": Array.from({ length: 6 }, (_, i) => ({
-        PointId: i + 1,
-        MapId: 1,
-        PlayerId: i === 0 ? playerId : EMPTY_ENTITY_ID,
-        PlayerName: i === 0 ? String(p.player_name || "Chiến Binh") : "",
-        FAP: i === 0 ? toInt(p.fap, 50000) : 0,
-        HeadImageId: i === 0 ? toInt(p.head_image_id, 12010001) : 0,
-        OccupyTime: i === 0 ? now : 0,
-        ProtectEndTime: i === 0 ? now + 30 : 0,
-      })),
-    },
     Reports: [],
     ShopBought: {},
   }));
@@ -4704,21 +4824,141 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
     if (!shared.Maps || typeof shared.Maps !== "object") shared.Maps = {};
     return shared;
   };
-  const ensureTerritoryMap = (shared, mapId) => {
-    const keyMap = String(mapId);
-    if (!Array.isArray(shared.Maps[keyMap]) || shared.Maps[keyMap].length === 0) {
-      shared.Maps[keyMap] = Array.from({ length: 6 }, (_, i) => ({
-        PointId: i + 1,
-        MapId: mapId,
-        PlayerId: EMPTY_ENTITY_ID,
-        PlayerName: "",
-        FAP: 0,
-        HeadImageId: 0,
-        OccupyTime: 0,
-        ProtectEndTime: 0,
-      }));
+  const mapPoints = (shared, mapId) =>
+    uwar.pointsOf(shared, mapId, Math.max(1, toInt(mapItems[String(mapId)]?.territoryNum, 5)), isValidEntityId);
+
+  const energyTbl = getLuaItems("UnchartedTerritoryRelation.lua");
+  const bankEnergy = (ownerId, ownerSt, shared) => {
+    for (const m of Object.keys(mapItems)) mapPoints(shared, m); // Bỏ ô không hợp lệ từ dữ liệu cũ, kẻo nó vẫn sinh Linh Khí
+    if (!ownerSt.EnergyDays) ownerSt.EnergyDays = {};
+    const r = uen.harvest(shared.Maps, ownerId, ownerSt.EnergyDays, energyTbl, now);
+    uen.pruneDays(ownerSt.EnergyDays, now);
+    ownerSt.EnergyBank = Math.min(9e12, toInt(ownerSt.EnergyBank, 0) + r.gain);
+    return r.changed;
+  };
+  const payEnergy = () => {
+    const n = toInt(st.EnergyBank, 0);
+    if (n <= 0) return [0, {}];
+    st.EnergyBank = 0;
+    const av = grant_reward_list(conn, playerId, [{ Goods: [{ ResourceTypeSub: 1605, GoodsModelId: uen.ENERGY_ID, ModelId: uen.ENERGY_ID, Num: n, Count: n }] }], ctx) || {};
+    return [n, av];
+  };
+  const viewPoints = (list) =>
+    uwar.pointView(list).map((pt) => ({
+      ...pt,
+      EnergyRate: uen.rateOf(energyTbl, pt.MapId),
+      Energy: String(pt.PlayerId) === String(playerId) ? uen.previewGain(pt, st.EnergyDays || {}, energyTbl, now) : 0,
+    }));
+
+  const takePoint = (shared, mapId, pointId) => {
+    const ucCfg = getLuaSingleCfg("UnchartedConfig.lua");
+    const protectSec = Math.max(5, toInt(ucCfg.protectionTime, 30));
+    bankEnergy(playerId, st, shared);
+    const list = mapPoints(shared, mapId).filter(
+      (t) => String(t.PlayerId) !== String(playerId) && toInt(t.PointId, -1) !== pointId,
+    );
+    list.push({
+      PointId: pointId,
+      MapId: mapId,
+      PlayerId: playerId,
+      PlayerName: String(p.player_name || "Chiến Binh"),
+      FAP: toInt(p.fap, 50000),
+      HeadImageId: toInt(p.head_image_id, 12010001) || 12010001,
+      FashionModelId: toInt(p.fashion_model_id, 0),
+      OccupyTime: now,
+      ProtectEndTime: now + protectSec,
+      PaidAt: now,
+    });
+    shared.Maps[String(mapId)] = list;
+    mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_uncharted_territories", shared);
+    st.Info.Prestige = toInt(st.Info.Prestige, 1000) + 50;
+    return list;
+  };
+
+  const settle = () => {
+    if (!st.Pending) return null;
+    const p0 = st.Pending;
+    st.Pending = null;
+    const v = globalThis.__INU_PVP_JUDGE__?.verdict(playerId, "uncharted") ?? null;
+    const win = v === 0 || v === 1 ? v : (p0.Predicted === 1 ? 1 : 0);
+    const row = st.Reports.find((r) => String(r.Id) === String(p0.Id));
+    if (row) {
+      row.FightResult = win;
+      row.GameResult = win;
     }
-    return shared.Maps[keyMap];
+    if (p0.Kind === "match") {
+      uwar.settleMatch(st.Info, mapItems, win);
+      if (win === 0) {
+        // Thua ghép trận thì đưa tướng địch vào hàng chờ để người chơi chọn mượn
+        st.Attribute = [
+          ...(st.Attribute || []).filter((a) => toInt(a.Formation, 0) > 0),
+          ...(Array.isArray(p0.Loot) ? p0.Loot : []),
+        ];
+      }
+    } else if (p0.Kind === "territory" && win === 1) {
+      const shared = loadSharedTerritories();
+      const list = mapPoints(shared, p0.MapId);
+      const cur = list.find((t) => toInt(t.PointId, -1) === toInt(p0.PointId, -1));
+      // Chỉ chiếm được nếu ô chưa có chủ mới khác người bị đánh
+      if (!cur || String(cur.PlayerId) === String(p0.HolderId)) {
+        const hst = load_feature_state(conn, p0.HolderId, "v600_uncharted", () => null);
+        if (hst) {
+          bankEnergy(p0.HolderId, hst, shared);
+        }
+        takePoint(shared, p0.MapId, p0.PointId);
+        if (hst) {
+          if (!Array.isArray(hst.Reports)) hst.Reports = [];
+          hst.Reports.unshift({
+            Id: p0.Id,
+            BattleReportId: p0.Id,
+            Type: 2,
+            AttackerId: playerId,
+            FightResult: 0,
+            GameResult: 0,
+            TargetId: playerId,
+            TargetName: String(p.player_name || "Chiến Binh"),
+            TargetLv: toInt(p.lv, 1),
+            TargetHeadImageId: toInt(p.head_image_id, 12010001) || 12010001,
+            TargetFashionModelId: toInt(p.fashion_model_id, 0),
+            FAP: toInt(p.fap, 50000),
+            Time: now,
+            FightTime: now,
+          });
+          if (hst.Reports.length > 20) hst.Reports = hst.Reports.slice(0, 20);
+          save_feature_state(conn, p0.HolderId, "v600_uncharted", hst);
+        }
+      }
+    }
+    upsertSharedRank(conn, "v600_uncharted_rank", playerId, st.Info.Prestige, { WinNum: st.Info.WinNum });
+    save_feature_state(conn, playerId, "v600_uncharted", st);
+    return { win, row };
+  };
+
+  const startFight = (fight, predicted, foe, type, extra) => {
+    const reportId = nextNumericEntityId("88");
+    cacheFairPvpReplay(reportId, JSON.stringify(fight));
+    globalThis.__INU_PVP_JUDGE__?.start(playerId, "uncharted", fight, predicted);
+    const foeFap = toInt(foe.fap, 1000);
+    const push = {
+      Id: reportId,
+      BattleReportId: reportId,
+      Type: type,
+      AttackerId: playerId,
+      TargetId: String(foe.player_id),
+      TargetName: String(foe.player_name || "Chiến Binh"),
+      TargetLv: toInt(foe.lv, 1),
+      TargetHeadImageId: toInt(foe.head_image_id, 12010001) || 12010001,
+      TargetFashionModelId: toInt(foe.fashion_model_id, 0),
+      TargetZone: mp.getServerName(toInt(foe.server_id, 1)),
+      FAP: foeFap,
+      TargetFap: foeFap,
+      Time: now,
+      FightTime: now,
+    };
+    st.Reports.unshift({ ...push, FightResult: 0, GameResult: 0 });
+    if (st.Reports.length > 20) st.Reports = st.Reports.slice(0, 20);
+    st.Pending = { Id: reportId, Predicted: predicted, ...extra };
+    return push;
   };
 
   if (module === "unchartedshop") {
@@ -4732,6 +4972,7 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
             const useP = String(r.use || "1605,16050115,1000").split(",");
             return {
               Id: id,
+              GoodID: id,
               GoodsModelId: toInt(outP[1], 16050001),
               Num: toInt(st.ShopBought[String(id)], 0),
               MaxNum: 20,
@@ -4741,10 +4982,11 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
             };
           })
         : [
-            { Id: 1, GoodsModelId: 16050001, Num: toInt(st.ShopBought["1"], 0), MaxNum: 20, Price: 100, SellingProps: "1605,16050001,5", Use: "1605,16050115,100" },
+            { Id: 1, GoodID: 1, GoodsModelId: 16050001, Num: toInt(st.ShopBought["1"], 0), MaxNum: 20, Price: 100, SellingProps: "1605,16050001,5", Use: "1605,16050115,100" },
           ];
+    const shopList = () => buildGoodsList().map((g) => ({ ...g, GoodID: g.Id }));
     if (method === "unchartedshopgoodsinfo") {
-      return ok({ GoodsList: buildGoodsList(), Prestige: st.Info.Prestige });
+      return ok({ GoodsList: buildGoodsList(), UnchartedShop: shopList(), Prestige: st.Info.Prestige });
     }
     if (method === "unchartedshopbuygoods") {
       const itemId = toInt(arg(data, 0, 1), 0);
@@ -4765,68 +5007,93 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
       const av = grant_reward_list(conn, playerId, [reward], ctx) || {};
       mergeAvatarDiff(av, spendAv);
       save_feature_state(conn, playerId, "v600_uncharted", st);
-      return ok({ BaseGetGameResourceList: [reward], GoodsList: buildGoodsList() }, av);
+      return ok({ BaseGetGameResourceList: [reward], GoodsList: buildGoodsList(), UnchartedShop: shopList() }, av);
     }
   }
 
   if (module === "uncharted") {
+    // Chốt kết quả trận đang chờ trước khi xử lý thao tác mới
+    if (["getinfo", "match", "territory", "copy", "reward", "formation"].includes(method)) {
+      settle();
+    }
     if (method === "getinfo") {
+      st.Info.Status = 0;
       upsertSharedRank(conn, "v600_uncharted_rank", playerId, st.Info.Prestige, { WinNum: st.Info.WinNum });
+      const shared = loadSharedTerritories();
+      if (bankEnergy(playerId, st, shared)) {
+        mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_uncharted_territories", shared);
+      }
+      const [gain, av] = payEnergy();
       save_feature_state(conn, playerId, "v600_uncharted", st);
       return ok({
-        Status: toInt(st.Info?.Status, 0),
+        Status: 0,
         Info: st.Info,
         Formation: st.Formation,
-        Attribute: st.Attribute,
-      });
+        Attribute: uwar.publicAttrs(st.Attribute),
+        GainEnergy: gain,
+      }, av);
     }
     if (method === "formation") {
-      const list = data.length === 1 && Array.isArray(data[0]) ? data[0] : data;
-      for (let i = 0; i < Math.min(9, list.length); i++) {
-        st.Formation[`Formation${i + 1}`] = toInt(list[i], i + 1);
+      const raw = data.length === 1 && Array.isArray(data[0]) ? data[0] : data;
+      const list = Array.isArray(raw) ? raw.map(Number) : [];
+      if (!uwar.validFormation(list, st.Attribute)) return err("Đội hình không hợp lệ");
+      for (let i = 0; i < 9; i++) {
+        st.Formation[`Formation${i + 1}`] = list[i];
       }
       save_feature_state(conn, playerId, "v600_uncharted", st);
       return ok({ Formation: st.Formation });
     }
     if (method === "copy") {
-      const heroModelId = toInt(arg(data, 0, 12011004), 12011004);
-      const pos = Math.max(7, Math.min(9, toInt(arg(data, 1, 7), 7)));
-      st.Attribute = (st.Attribute || []).filter((a) => toInt(a.Formation, 0) !== pos);
-      st.Attribute.push({ Formation: pos, HeroModelId: heroModelId, Step: 5, Lv: toInt(p.lv, 50) });
+      const heroModelId = toInt(arg(data, 0, 0), 0);
+      const pos = toInt(arg(data, 1, 7), 7);
+      if (pos !== 7 && pos !== 8 && pos !== 9) return err("Vị trí mượn tướng không hợp lệ");
+      const c = (st.Attribute || []).find(
+        (a) => toInt(a.Formation, 0) < 0 && toInt(a.HeroModelId, 0) === heroModelId,
+      );
+      if (!c) return err("Tướng này không còn để mượn");
+      const dup = (st.Attribute || []).some((a) => {
+        const f = toInt(a.Formation, 0);
+        return f >= 7 && f <= 9 && f !== pos && toInt(a.HeroModelId, 0) === heroModelId;
+      });
+      if (dup) return err("Bạn đã mượn tướng này rồi");
+      st.Attribute = [
+        ...(st.Attribute || []).filter((a) => {
+          const f = toInt(a.Formation, 0);
+          return f > 0 && f !== pos;
+        }),
+        { ...c, Formation: pos },
+      ];
       save_feature_state(conn, playerId, "v600_uncharted", st);
-      return ok({ Formation: st.Formation, Attribute: st.Attribute });
+      return ok({ Formation: st.Formation, Attribute: uwar.publicAttrs(st.Attribute) });
     }
     if (method === "match") {
+      if (!temp_unlimited_config.is_unlimited() && st.Info.FightCount <= 0) {
+        return err("Đã hết lượt khiêu chiến Bí Cảnh hôm nay");
+      }
+      const opp = uwar.pickOpponent(conn, playerId, Math.max(1, toInt(p.fap, 1)), 20);
+      if (!opp) return err("Chưa tìm được đối thủ, hãy thử lại sau");
+      const fight = mp.buildRealOpponentFightInfo(
+        conn,
+        playerId,
+        String(opp.player_id),
+        ctx,
+        toInt(opp.head_image_id, 12010001) || 12010001,
+        toInt(opp.fap, 1000),
+        "pvp",
+        null,
+      );
+      uwar.arrangeFight(fight, st.Formation, st.Attribute);
+      const predicted = uwar.sealFight(fight);
       if (!temp_unlimited_config.is_unlimited()) {
-        if (st.Info.FightCount <= 0) return err("Đã hết lượt khiêu chiến Bí Cảnh hôm nay");
         st.Info.FightCount -= 1;
       }
-      const mapId = mapItems[String(toInt(arg(data, 0, st.Info.MapId || 1), 1))]
-        ? toInt(arg(data, 0, st.Info.MapId || 1), 1)
-        : st.Info.MapId;
-      st.Info.MapId = mapId;
-      st.Info.Status = 1;
-      st.Info.WinNum = toInt(st.Info.WinNum, 0) + 1;
-      const curMaxStars = Math.max(1, toInt(mapItems[String(mapId)]?.upLvStarsNum, 5));
-      st.Info.Star = Math.min(curMaxStars, toInt(st.Info.Star, 0) + 1);
-      st.Info.Prestige = toInt(st.Info.Prestige, 1000) + 100;
-      const reportId = nextNumericEntityId("88");
-      const { list: sharedList } = buildSharedRankList(conn, "v600_uncharted_rank", playerId, st.Info.Prestige, { WinNum: st.Info.WinNum });
-      const opp = sharedList.find((e) => String(e.PlayerId) !== String(playerId)) || rank_fixtures()[1];
-      st.Reports.unshift({
-        Id: reportId,
-        BattleReportId: reportId,
-        Type: 1,
-        FightResult: 1,
-        TargetId: opp.PlayerId,
-        TargetName: opp.Name,
-        TargetLv: opp.Lv,
-        FAP: opp.FAP,
-        Time: now,
-      });
-      if (st.Reports.length > 20) st.Reports = st.Reports.slice(0, 20);
+      const limitQuality = toInt(getLuaSingleCfg("UnchartedConfig.lua")?.limitQuality, 15);
+      const loot = uwar.lootOf(fight, getLuaItems("UnchartedLimitHeroRelation.lua"), limitQuality);
+      const pushInfo = startFight(fight, predicted, opp, 1, { Kind: "match", Loot: loot });
+      st.Attribute = (st.Attribute || []).filter((a) => toInt(a.Formation, 0) > 0);
+      st.Info.Status = 0;
       save_feature_state(conn, playerId, "v600_uncharted", st);
-      return ok({ Status: 1, BattleReportId: reportId });
+      return ok({ Status: 0, BattleReportId: pushInfo.BattleReportId, PushInfo: pushInfo });
     }
     if (method === "cancelmatch") {
       st.Info.Status = 0;
@@ -4855,78 +5122,102 @@ function handleUncharted(conn, playerId, module, method, data, ctx) {
       const mapId = toInt(arg(data, 0, 1), 1);
       if (!mapItems[String(mapId)]) return err("Bản đồ Bí Cảnh không hợp lệ");
       const shared = loadSharedTerritories();
-      const list = ensureTerritoryMap(shared, mapId);
-      return ok({ Territory: list });
+      return ok({ Territory: viewPoints(mapPoints(shared, mapId)) });
     }
     if (method === "territory") {
       const mapId = toInt(arg(data, 0, 1), 1);
       if (!mapItems[String(mapId)]) return err("Bản đồ Bí Cảnh không hợp lệ");
-      const pointId = toInt(arg(data, 1, 1), 1);
-      const ucCfg = getLuaSingleCfg("UnchartedConfig.lua");
-      const protectSec = Math.max(5, toInt(ucCfg.protectionTime, 30));
+      if (mapId !== toInt(st.Info.MapId, 1)) return err("Bạn chỉ chiếm được lãnh địa ở khu của mình");
+      const territoryNum = Math.max(1, toInt(mapItems[String(mapId)]?.territoryNum, 5));
+      const pointId = Number(arg(data, 1, -1));
+      if (!Number.isInteger(pointId) || pointId < 0 || pointId >= territoryNum) {
+        return err("Không tìm thấy điểm lãnh địa");
+      }
       const shared = loadSharedTerritories();
-      const list = ensureTerritoryMap(shared, mapId);
-      const pt = list.find((t) => toInt(t.PointId, 0) === pointId);
-      if (!pt) return err("Không tìm thấy điểm lãnh địa");
-      if (String(pt.PlayerId) === String(playerId)) return err("Bạn đã chiếm điểm lãnh địa này");
-      if (
-        isValidEntityId(pt.PlayerId) &&
-        toInt(pt.ProtectEndTime, 0) > now
-      ) {
+      const list = mapPoints(shared, mapId);
+      const pt = list.find((t) => toInt(t.PointId, -1) === pointId);
+      if (pt && String(pt.PlayerId) === String(playerId)) return err("Bạn đã chiếm điểm lãnh địa này");
+      if (pt && isValidEntityId(pt.PlayerId) && toInt(pt.ProtectEndTime, 0) > now) {
         return err("Lãnh địa đang trong thời gian bảo hộ");
       }
-      if (!temp_unlimited_config.is_unlimited()) {
-        if (st.Info.FightCount <= 0) return err("Đã hết lượt khiêu chiến Bí Cảnh hôm nay");
-        st.Info.FightCount -= 1;
+      if (!temp_unlimited_config.is_unlimited() && st.Info.FightCount <= 0) {
+        return err("Đã hết lượt khiêu chiến Bí Cảnh hôm nay");
       }
-      // Release any other point previously held by this player on this map
-      for (const other of list) {
-        if (String(other.PlayerId) === String(playerId) && toInt(other.PointId, 0) !== pointId) {
-          other.PlayerId = EMPTY_ENTITY_ID;
-          other.PlayerName = "";
-          other.FAP = 0;
-          other.HeadImageId = 0;
-          other.OccupyTime = 0;
-          other.ProtectEndTime = 0;
-        }
+      const foe = pt && isValidEntityId(pt.PlayerId)
+        ? conn.execute(
+            "SELECT player_id, player_name, lv, fap, head_image_id, fashion_model_id, server_id FROM players WHERE player_id = ?",
+            [String(pt.PlayerId)],
+          ).fetchall()[0] || null
+        : null;
+      if (!foe) {
+        if (!temp_unlimited_config.is_unlimited()) st.Info.FightCount -= 1;
+        const newList = takePoint(shared, mapId, pointId);
+        upsertSharedRank(conn, "v600_uncharted_rank", playerId, st.Info.Prestige, { WinNum: st.Info.WinNum });
+        save_feature_state(conn, playerId, "v600_uncharted", st);
+        return ok({ Territory: viewPoints(newList), Captured: 1 });
       }
-      pt.PlayerId = playerId;
-      pt.PlayerName = String(p.player_name || "Chiến Binh");
-      pt.FAP = toInt(p.fap, 50000);
-      pt.HeadImageId = toInt(p.head_image_id, 12010001);
-      pt.OccupyTime = now;
-      pt.ProtectEndTime = now + protectSec;
-      st.Info.Prestige = toInt(st.Info.Prestige, 1000) + 50;
-      const reportId = nextNumericEntityId("88");
-      mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_uncharted_territories", shared);
-      upsertSharedRank(conn, "v600_uncharted_rank", playerId, st.Info.Prestige, { WinNum: st.Info.WinNum });
+      const fight = mp.buildRealOpponentFightInfo(
+        conn,
+        playerId,
+        String(foe.player_id),
+        ctx,
+        toInt(foe.head_image_id, 12010001) || 12010001,
+        toInt(foe.fap, 1000),
+        "pvp",
+        null,
+      );
+      uwar.arrangeFight(fight, st.Formation, st.Attribute);
+      uwar.weakenFoe(fight, uwar.decayFactor(mapItems[String(mapId)], toInt(pt.OccupyTime, now), now));
+      const predicted = uwar.sealFight(fight);
+      if (!temp_unlimited_config.is_unlimited()) st.Info.FightCount -= 1;
+      const pushInfo = startFight(fight, predicted, foe, 2, {
+        Kind: "territory",
+        MapId: mapId,
+        PointId: pointId,
+        HolderId: String(pt.PlayerId),
+      });
       save_feature_state(conn, playerId, "v600_uncharted", st);
-      return ok({ Territory: list, BattleReportId: reportId });
+      return ok({
+        Territory: viewPoints(list),
+        Captured: 0,
+        BattleReportId: pushInfo.BattleReportId,
+        PushInfo: pushInfo,
+      });
     }
     if (method === "cancelterritory") {
       const mapId = toInt(arg(data, 0, 1), 1);
       if (!mapItems[String(mapId)]) return err("Bản đồ Bí Cảnh không hợp lệ");
-      const pointId = toInt(arg(data, 1, 1), 1);
       const shared = loadSharedTerritories();
-      const list = ensureTerritoryMap(shared, mapId);
-      const pt = list.find((t) => toInt(t.PointId, 0) === pointId);
-      if (pt && String(pt.PlayerId) === String(playerId)) {
-        pt.PlayerId = EMPTY_ENTITY_ID;
-        pt.PlayerName = "";
-        pt.FAP = 0;
-        pt.HeadImageId = 0;
-        pt.OccupyTime = 0;
-        pt.ProtectEndTime = 0;
-      }
+      bankEnergy(playerId, st, shared);
+      const list = mapPoints(shared, mapId).filter((t) => String(t.PlayerId) !== String(playerId));
+      shared.Maps[String(mapId)] = list;
       mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_uncharted_territories", shared);
-      return ok({ Territory: list });
+      const [gain, av] = payEnergy();
+      save_feature_state(conn, playerId, "v600_uncharted", st);
+      return ok({ Territory: viewPoints(list), GainEnergy: gain }, av);
     }
     if (method === "getfightinfo") {
-      const fightObj = _round32g_fight_info(conn, playerId, ctx, 12013005, 22000, true, false, "uncharted", 1);
-      return ok({ FightInfo: JSON.stringify(fightObj), GameResult: 1 });
+      const id = toStr(arg(data, 0, ""));
+      if (st.Pending && String(st.Pending.Id) === id) {
+        settle();
+      }
+      const row = st.Reports.find((r) => String(r.Id) === id);
+      if (!row) return err("Không tìm thấy báo cáo Bí Cảnh");
+      const json = FAIRPVP_REPLAY_CACHE.get(id);
+      if (!json) return err("Bản phát lại Bí Cảnh không còn");
+      return ok({ FightInfo: json, GameResult: toInt(row.GameResult ?? row.FightResult, 0) });
     }
     if (method === "getreportlist") {
-      return ok({ FightLog: st.Reports });
+      const pendingId = st.Pending ? String(st.Pending.Id) : "";
+      const fightLog = st.Reports
+        .filter((r) => !pendingId || String(r.Id) !== pendingId)
+        .map((r) => ({
+          ...r,
+          FightTime: toInt(r.FightTime, 0) || toInt(r.Time, now),
+          AttackerId: r.AttackerId || playerId,
+          TargetHeadImageId: toInt(r.TargetHeadImageId, 0) || 12010001,
+        }));
+      return ok({ FightLog: fightLog });
     }
     if (method === "getlayerterritoryrank") {
       const { list, myRank } = buildSharedRankList(conn, "v600_uncharted_rank", playerId, st.Info.Prestige, { WinNum: st.Info.WinNum });
@@ -5054,12 +5345,59 @@ function loadGodDomainState(conn, playerId) {
   return st;
 }
 
+// Cộng điểm Vinh Dự tuần cho người chơi
+function noteGodGlory(conn, playerId, st, gain, now, fight = null) {
+  const s = syncWeek(conn, GOD_WEEK, now);
+  const old = s.Rows[playerId] || {};
+  const fights = toInt(old.Fights, 0) + (fight ? 1 : 0);
+  const wins = toInt(old.WinNum, 0) + (fight?.win ? 1 : 0);
+  const e = getPlayerRankEntry(conn, playerId, 0, 0);
+  addWeek(conn, GOD_WEEK, now, playerId, gain, {
+    Name: e.Name,
+    Lv: e.Lv,
+    FAP: e.FAP,
+    HeadImageId: e.HeadImageId,
+    FashionModelId: e.FashionModelId,
+    GuildName: e.GuildName,
+    Zone: e.Zone,
+    ServerName: e.ServerName,
+    MountModelId: toInt(st.PlaneModelId, 26010001),
+    Fights: fights,
+    WinNum: wins,
+  });
+}
+
+// Lấy dữ liệu bảng xếp hạng tuần Thành Trên Mây
+function godRankPage(conn, playerId, now, tag) {
+  const s = syncWeek(conn, GOD_WEEK, now);
+  const rawList = tag === 1 ? s.Last : weekRanked(s.Rows);
+  const list = rawList.map((r) => {
+    const copy = { ...r };
+    delete copy.By;
+    delete copy.At;
+    return {
+      ...copy,
+      PlayerId: r.Id,
+      PlayerName: r.Name,
+      Point: r.Score,
+      FightScore: r.Score,
+      Glory: r.Score,
+      WinRatio: r.Fights > 0 ? r.WinNum / r.Fights : 0,
+    };
+  });
+  const myRank = list.find((r) => r.Id === playerId) || { Rank: 0, Score: 0, FightScore: 0, WinRatio: 0 };
+  return { list, myRank };
+}
+
 function handleGodDomain(conn, playerId, module, method, data, ctx) {
   const now = nowTs();
   const p = getPlayerRow(conn, playerId);
   const st = loadGodDomainState(conn, playerId);
 
   if (module === "goddomaintotal" && method === "getinfo") {
+    // Hạn cũ chỉ đặt một lần lúc mới vào, quá 7 ngày là nút ghép trận bị khoá
+    st.EndTime = weekEnd(now);
+    st.SessionState = 1;
     save_feature_state(conn, playerId, "v600_goddomain", st);
     return ok({
       GameModuleId: st.GameModuleId,
@@ -5659,18 +5997,16 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       return ok({ RewardState: st.ScoreRewardState, BaseGetGameResourceList: [reward] }, av);
     }
     if (method === "getgoddomainranktotalpage") {
-      const { list, myRank } = buildSharedRankList(conn, "v600_goddomain_rank", playerId, st.Glory, {
-        WinNum: st.WinNum,
-        MountModelId: st.PlaneModelId,
-      });
-      return ok({ MyRank: myRank, TotalPage: Math.max(1, Math.ceil(list.length / 20)) });
+      const tag = toInt(arg(data, 0, 0), 0);
+      const { list, myRank } = godRankPage(conn, playerId, now, tag);
+      return ok({ MyRank: myRank, TotalPage: list.length === 0 ? 0 : Math.ceil(list.length / 10) });
     }
     if (method === "getgoddomainrankdata") {
-      const { list } = buildSharedRankList(conn, "v600_goddomain_rank", playerId, st.Glory, {
-        WinNum: st.WinNum,
-        MountModelId: st.PlaneModelId,
-      });
-      return ok({ GodDomainRankInfo: { Rank: list } });
+      const page = Math.max(1, toInt(arg(data, 0, 1), 1));
+      const tag = toInt(arg(data, 1, 0), 0);
+      const { list } = godRankPage(conn, playerId, now, tag);
+      const pagedList = list.slice((page - 1) * 10, page * 10);
+      return ok({ GodDomainRankInfo: { Rank: pagedList } });
     }
     if (method === "getgoddomainplayerrankdata") {
       // Lua calls GetGodDomainPlayerRankData({tag, PlayerId}); accept either 2-arg or 1-arg form
@@ -5818,7 +6154,7 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
         OccupyTime: now,
       };
       mp.saveSharedState(conn, mp.GLOBAL_SCOPE, "v600_goddomain_map", mapState);
-      upsertSharedRank(conn, "v600_goddomain_rank", playerId, st.Glory, { WinNum: st.WinNum, MountModelId: st.PlaneModelId });
+      noteGodGlory(conn, playerId, st, 100, now);
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok(
         {
@@ -5876,7 +6212,7 @@ function handleGodDomain(conn, playerId, module, method, data, ctx) {
       }
       st.Glory = toInt(st.Glory, 0) + gloryGain;
       const nextGlory = updateWallet(conn, playerId, "GodDomainGlory", gloryGain);
-      upsertSharedRank(conn, "v600_goddomain_rank", playerId, st.Glory, { WinNum: st.WinNum, MountModelId: st.PlaneModelId });
+      noteGodGlory(conn, playerId, st, gloryGain, now, { win: isWin });
       save_feature_state(conn, playerId, "v600_goddomain", st);
       return ok({ IsWin: isWin, KillNum: st.KillNum, Glory: st.Glory, FightInfo: fightObj }, { GodDomainGlory: nextGlory });
     }

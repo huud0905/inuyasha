@@ -97,7 +97,7 @@ function EquipmentScene:onEnterTransitionFinish()
         if self._module == EquipPageFlag.eGodWeaponPage then return RuleDescription.eGodWeapon end
         if self._module == EquipPageFlag.eGodIndiaPage then return RuleDescription.eGodIndia end
         return self._module == EquipPageFlag.eComposePage and "EquipCompose" or "EquipEnhance"
-    end, -2.9)
+    end)
 
     -- 执行该页面的新手引导
     self:executeGuide()

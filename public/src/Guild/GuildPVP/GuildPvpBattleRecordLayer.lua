@@ -111,6 +111,34 @@ function GuildPvpBattleRecordLayer:dealResponse( response )
         return false, false
     end
 
+    -- Đảm bảo đủ hai bên theo thứ tự GuildMembersInfo để tránh nil hoặc lệch bên
+    local guildOrder = {}
+    for _, info in ipairs(response.GuildMembersInfo or {}) do
+        table.insert(guildOrder, info.GuildId)
+    end
+    local removeKeys = {}
+    if #guildOrder >= 2 then
+        for k, v in pairs(self.mBattleRecord) do
+            local byGuildId = {}
+            for _, side in ipairs(v) do
+                byGuildId[side.GuildId] = side
+            end
+            local ordered = {}
+            for _, guildId in ipairs(guildOrder) do
+                table.insert(ordered, byGuildId[guildId] or { GuildId = guildId, Member = {} })
+            end
+            self.mBattleRecord[k] = ordered
+        end
+    else
+        -- Chỉ có một hội thì đánh dấu bỏ đội sau vòng lặp
+        for k, _ in pairs(self.mBattleRecord) do
+            table.insert(removeKeys, k)
+        end
+    end
+    for _, k in ipairs(removeKeys) do
+        self.mBattleRecord[k] = nil
+    end
+
     -- 判断当前军团的战斗是否胜利
     for k, v in pairs(self.mBattleRecord) do
         local lPlayers = v[1].Member
@@ -119,8 +147,15 @@ function GuildPvpBattleRecordLayer:dealResponse( response )
         
         local tempLPlayer = lPlayers[lIdx]
         local tempRPlayer = rPlayers[rIdx]
+        local hasResult = true
         while(tempLPlayer and tempRPlayer) do
             local lIsWin, rIsWin = checkFightResult(tempLPlayer, tempRPlayer)
+            -- Trận chưa có kết quả trong BattleInfo thì thoát sớm để tránh treo vòng lặp
+            if not lIsWin and not rIsWin then
+                hasResult = false
+                break
+            end
+
             -- 战斗结果
             tempLPlayer.Result = tempLPlayer.Result or {}
             table.insert(tempLPlayer.Result, lIsWin)
@@ -137,8 +172,14 @@ function GuildPvpBattleRecordLayer:dealResponse( response )
         end
 
         -- 当前此军团战斗结果
-        v[1].IsWin = (tempLPlayer ~= nil)
-        v[2].IsWin = (tempRPlayer ~= nil)
+        if not hasResult then
+            v[1].IsWin = false
+            v[2].IsWin = false
+        else
+            v[1].IsWin = (tempLPlayer ~= nil)
+            v[2].IsWin = (tempRPlayer ~= nil)
+        end
+        v.HasResult = hasResult
     end
 end
 
@@ -202,38 +243,46 @@ function GuildPvpBattleRecordLayer:loadListView( response )
         vsSprite:setScale(0.8)
         tempLayout:addChild(vsSprite,5)
 
-        local tempCheckBtn = ui.newButton({
-            normalImage = "c_8.png",
-            scale       = 0.8,
-            text        = TR("查 看"),
-            clickAction = function ( ... )
-                local tempLayer = require("Guild.GuildPVP.GuildPvpFightReplayLayer").new({
-                    GuildInfo = self.mGuildInfo,
-                    BattleRecord = self.mBattleRecord[armyType]
-                })
-                self:addChild(tempLayer)
-            end
-        })
-        tempCheckBtn:setPosition(cc.p(self.cellSize.width - 50, self.cellSize.height * 0.4))
-        tempLayout:addChild(tempCheckBtn)
+        local record = self.mBattleRecord[armyType]
+        -- Chỉ hiện nút xem khi cả hai bên có người và đội đã có kết quả
+        if record and record.HasResult and #record[1].Member > 0 and #record[2].Member > 0 then
+            local tempCheckBtn = ui.newButton({
+                normalImage = "c_8.png",
+                scale       = 0.8,
+                text        = TR("查 看"),
+                clickAction = function ( ... )
+                    local tempLayer = require("Guild.GuildPVP.GuildPvpFightReplayLayer").new({
+                        GuildInfo = self.mGuildInfo,
+                        BattleRecord = self.mBattleRecord[armyType]
+                    })
+                    self:addChild(tempLayer)
+                end
+            })
+            tempCheckBtn:setPosition(cc.p(self.cellSize.width - 50, self.cellSize.height * 0.4))
+            tempLayout:addChild(tempCheckBtn)
+        end
 
         return tempLayout
     end
 
-    for k, v in ipairs(self.mBattleRecord) do
-        local tempData = {
-            {
-                GuildInfo = self.mGuildInfo[v[1].GuildId],
-                IsWin     = v[1].IsWin,
-            },
-            {
-                GuildInfo = self.mGuildInfo[v[2].GuildId],
-                IsWin     = v[2].IsWin,
+    -- Duyệt đủ 3 đội để không bị dừng sớm ở đội trống đầu tiên
+    for armyType = 1, 3 do
+        local v = self.mBattleRecord[armyType]
+        if v then
+            local tempData = {
+                {
+                    GuildInfo = self.mGuildInfo[v[1].GuildId],
+                    IsWin     = v[1].IsWin,
+                },
+                {
+                    GuildInfo = self.mGuildInfo[v[2].GuildId],
+                    IsWin     = v[2].IsWin,
+                }
             }
-        }
-        local tempItem = cellForListView(k, tempData)
-        if not tolua.isnull(tempItem) then
-             self.mListView:pushBackCustomItem(tempItem)
+            local tempItem = cellForListView(armyType, tempData)
+            if not tolua.isnull(tempItem) then
+                 self.mListView:pushBackCustomItem(tempItem)
+            end
         end
     end
 end

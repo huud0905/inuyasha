@@ -1222,6 +1222,7 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
         "timed_recruit_84",
         "timed_recruit_85",
         "timed_recruit_86",
+        "timed_recruit_87",
         "timed_charge_gift",
         "timed_charge",
         "player_charge_events",
