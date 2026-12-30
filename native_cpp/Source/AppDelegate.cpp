@@ -5,6 +5,7 @@
 #include "core/NativeNetBridge.h"
 #include "core/OtaUpdater.h"
 #include "core/Spine21Binding.h"
+#include "base/StencilStateManager.h"
 
 #include <algorithm>
 #include <fstream>
@@ -318,6 +319,32 @@ void AppDelegate::installNativeInputHandlers(Director* director) {
     dispatcher->addEventListenerWithFixedPriority(keyListener, 1);
 }
 
+// Lấy truy cập vào biến private s_layer của StencilStateManager qua đặc tả mẫu friend hợp chuẩn C++
+template <int* Layer>
+struct StencilLayerAccess {
+    friend int& stencilLayer() { return *Layer; }
+};
+int& stencilLayer();
+template struct StencilLayerAccess<&ax::StencilStateManager::s_layer>;
+
+// Cài đặt bộ bảo vệ stencil để tự động sửa lỗi kẹt lớp stencil trước mỗi khung hình vẽ
+static void installStencilGuard(Director* director) {
+    if (!director) return;
+    auto* dispatcher = director->getEventDispatcher();
+    if (!dispatcher) return;
+
+    dispatcher->addCustomEventListener(Director::EVENT_BEFORE_DRAW, [](EventCustom*) {
+        if (stencilLayer() != -1) {
+            static int resetCount = 0;
+            if (resetCount < 5) {
+                resetCount++;
+                appendBootLog("Stencil layer was " + std::to_string(stencilLayer()) + ", reset to -1");
+            }
+            stencilLayer() = -1;
+        }
+    });
+}
+
 void AppDelegate::startNativePump(Director* director) {
     if (m_nativePumpScheduled || !director || !director->getScheduler()) return;
     director->getScheduler()->schedule(
@@ -455,6 +482,7 @@ bool AppDelegate::applicationDidFinishLaunching() {
     // 4. Start per-frame native callback pump & desktop/mobile key handlers
     installNativeInputHandlers(director);
     startNativePump(director);
+    installStencilGuard(director);
 
     // 5. Fallback safety OTA check 8s after boot ONLY if BootLoadingScene has not already
     //    started or finished the mandatory pre-login OTA check (avoids duplicate worker runs)
