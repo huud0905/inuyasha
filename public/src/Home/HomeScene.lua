@@ -57,6 +57,8 @@ local cacheTextureList = {
         pngFileNight = "home_plist_night.png",
         plistNewyear = "home_plist_newyear.plist",
         pngNewyear = "home_plist_newyear.png",
+        plistNewyearDay = "home_plist_newyear_day.plist", -- Năm Mới ban ngày
+        pngNewyearDay = "home_plist_newyear_day.png",
         plistChristmas = "home_plist_christmas.plist",
         pngChristmas = "home_plist_christmas.png",
         plistChristmasDay = "home_plist_christmas_day.plist",
@@ -298,10 +300,6 @@ function HomeScene:checkNewYearMode()
     local moduleInfo = NetworkResData:getModuleInfoById(ModuleSub.eNewYearsInterFace)
     if moduleInfo and moduleInfo.IfOpen == 1 then
         newyearMode = true
-    end
-
-    if newyearMode == true then
-        self.mIsNightMode = true
     end
 
     return newyearMode
@@ -681,8 +679,18 @@ function HomeScene:refreshCacheTextureList()
         local pngFileName = self.mIsNightMode and item.pngFileNight or item.pngFileDay
 
         if self.mIsNewyearMode == true then
-            plistFileName = item.plistNewyear
-            pngFileName = item.pngNewyear
+            if self.mIsNightMode == false then
+                if item.plistNewyearDay then
+                    plistFileName = item.plistNewyearDay
+                    pngFileName = item.pngNewyearDay
+                else
+                    plistFileName = item.plistFileDay
+                    pngFileName = item.pngFileDay
+                end
+            else
+                plistFileName = item.plistNewyear
+                pngFileName = item.pngNewyear
+            end
         elseif self.mIsChristmasMode then
             if self.mIsNightMode == false and item.plistChristmasDay then
                 plistFileName = item.plistChristmasDay
@@ -811,6 +819,13 @@ function HomeScene:createBgLayer()
         end
     end
 
+    if self.mIsNewyearMode == true and self.mIsNightMode == false then
+        -- Năm Mới ban ngày
+        tmpImage1, tmpImage2, tmpImage3, tmpImage4, tmpImage5 = "newyear_day_69.png", "sy_10.png", "newyear_day_66.png", "newyear_day_67.png", "newyear_day_79.png"
+        tmpImage6, tmpImage7, tmpImage8, tmpImage9, tmpImage10, tmpImage11 = "newyear_day_64.png", "newyear_day_63.png", "newyear_day_70.png", "newyear_day_71.png", "newyear_day_62.png", "newyear_day_61.png"
+        homePlist = "home_plist_newyear_day.plist"
+    end
+
     if  self.mIsChristmasMode then
         tmpImage1, tmpImage2, tmpImage3, tmpImage4, tmpImage5 = "christmas_sy_69.jpg", "sy_68.png", "christmas_sy_66.png", "christmas_sy_67.png", "christmas_sy_79.png"
         tmpImage6, tmpImage7, tmpImage8, tmpImage9, tmpImage10, tmpImage11 = "christmas_sy_64.png", "christmas_sy_63.png", "christmas_sy_70.png", "christmas_sy_71.png", "christmas_sy_62.png", "christmas_sy_61.png"
@@ -826,7 +841,7 @@ function HomeScene:createBgLayer()
 
     -- 远背景
     local fargroundSprite = tmpImage1
-    local bgSizeWidth = (self.mIsNightMode or self.mIsChristmasMode) and 188 or 18
+    local bgSizeWidth = (self.mIsNightMode or self.mIsChristmasMode or self.mIsNewyearMode) and 188 or 18
     local copyCount = math.ceil(2048 / bgSizeWidth / 2)
     for i = 0, copyCount - 1 do
         local tempSprite = cc.Sprite:createWithSpriteFrameName(fargroundSprite)

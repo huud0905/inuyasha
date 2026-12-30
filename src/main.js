@@ -117,6 +117,7 @@ const PLISTS = [
   'ui/home_plist_day.plist',
   'ui/home_plist_christmas.plist',
   'ui/home_plist_newyear.plist',
+  'ui/home_plist_newyear_day.plist',
   'ui/home_plist_night.plist',
 ];
 
