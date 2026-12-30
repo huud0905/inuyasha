@@ -1620,6 +1620,68 @@ bd.blinkEffect = function(params)
     ))
 end
 
+-- Exe và apk: ghép hình theo khuôn từ nhiều dải ảnh mỏng, không dùng cc.ClippingNode.
+-- Bộ đếm lớp khuôn (stencil) của phần mềm vẽ lệch một lần là mọi hình cắt khuôn biến mất tới khi tắt game.
+bd.useStripClip = _G.__INU_NATIVE_CPP__ and cc.DrawNode ~= nil
+
+-- Phần giữa hình tròn của một ảnh, bán kính tính theo điểm ảnh; trả về nil nếu không có ảnh
+bd.stripCircle = function(file, radius)
+    local texture = cc.Director:getInstance():getTextureCache():addImage(file)
+    if not texture then return nil end
+    local size = texture:getContentSize()
+    local node = cc.Node:create()
+    node:setContentSize(size)
+    node:setAnchorPoint(cc.p(0.5, 0.5))
+    node:setCascadeOpacityEnabled(true)
+    node:setCascadeColorEnabled(true)
+    for y = -math.floor(radius), math.floor(radius) - 1 do
+        local width = math.min(size.width, 2 * math.sqrt(math.max(0, radius * radius - (y + 0.5) * (y + 0.5))))
+        local top = size.height / 2 + y
+        if width >= 1 and top >= 0 and top + 1 <= size.height then
+            local strip = cc.Sprite:createWithTexture(texture, cc.rect((size.width - width) / 2, top, width, 1))
+            strip:setScaleY(1.3)
+            strip:setPosition(cc.p(size.width / 2, size.height - top - 0.5))
+            node:addChild(strip)
+        end
+    end
+    return node
+end
+
+-- Vệt nhọn đỏ của cảnh chiêu cuối, dài 550, đầu rộng 100
+bd.stripWedge = function()
+    local node = cc.Node:create()
+    local base = cc.DrawNode:create()
+    base:drawTriangle(cc.p(-275, 0), cc.p(275, -50), cc.p(275, 50), cc.c4f(0.2, 0.015, 0.13, 1))
+    node:addChild(base)
+    local texture = cc.Director:getInstance():getTextureCache():addImage("effect_zitiqieping.png")
+    if not texture then return node end
+    local glow = { src = 1, dst = 1 }
+    local count = 64
+    -- Vùng tinh vân đỏ trong ảnh hiệu ứng: x 653, y 5, rộng 283, cao 509
+    for _, layer in ipairs({ { zoom = 2.6, color = cc.c3b(255, 140, 190) }, { zoom = 2.0, color = cc.c3b(200, 90, 130) } }) do
+        for i = 0, count - 1 do
+            local height = 100 * (i + 0.35) / count
+            local width = math.max(1, height * layer.zoom)
+            local strip = cc.Sprite:createWithTexture(texture, cc.rect(653 + (283 - width) / 2, 5 + i * 509 / count, width, 509 / count))
+            strip:setRotation(90)
+            strip:setScaleX(height / width)
+            strip:setScaleY(550 / 509)
+            strip:setPosition(cc.p(-275 + (i + 0.5) * 550 / count, 0))
+            strip:setColor(layer.color)
+            strip:setBlendFunc(glow)
+            node:addChild(strip)
+        end
+    end
+    local light = cc.Sprite:createWithTexture(texture, cc.rect(1493, 285, 143, 27))
+    light:setColor(cc.c3b(255, 170, 150))
+    light:setBlendFunc(glow)
+    light:setScaleX(3.2)
+    light:setScaleY(0.9)
+    light:setPosition(cc.p(60, 0))
+    node:addChild(light)
+    return node
+end
+
 --随机云层移动效果
 -- params.parent
 --params.spriteList              table, sprite列表

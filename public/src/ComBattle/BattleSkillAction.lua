@@ -581,80 +581,53 @@ end
     })
 
     -- 遮罩层
-    local maskNode = nil
-    local clippingNode = cc.ClippingNode:create()
-    if _G.__INU_NATIVE_CPP__ and cc.DrawNode and type(cc.DrawNode.create) == "function" then
-        -- On Axmol 2.x Native, Spine21Node uses its own ProgramState without ClippingNode's alpha-test discard,
-        -- so a Spine stencil writes its full rectangular quad into the stencil buffer. Use exact geometric
-        -- DrawNode triangles matching `effect_zitiqieping.skel`'s `zhezhao` + `zhezhao2` bones/keyframes instead.
-        maskNode = cc.Node:create()
-        maskNode:setScale(bd.MinScale)
-        maskNode:setRotation(-10)
+    if bd.useStripClip then
+        -- Exe và apk: hai vệt đỏ vẽ thẳng, chuyển động theo xương zhezhao và zhezhao2 của effect_zitiqieping
+        local wedges = cc.Node:create()
+        wedges:setScale(bd.MinScale)
         local spd = math.max(1, BattleData.game.speed or 1)
-        local function makeSlashWedge(delayT, angleDeg, scaleVal, startX, startY, hitX, hitY, driftX, driftY, endX, endY)
-            local dn = cc.DrawNode:create()
-            local p1, p2, p3 = cc.p(-275, 0), cc.p(275, -50), cc.p(275, 50)
-            local verts = { p1, p2, p3 }
-            local drawn = false
-            if type(dn.drawTriangle) == "function" then
-                drawn = pcall(dn.drawTriangle, dn, p1, p2, p3, cc.c4f(1, 1, 1, 1))
-            end
-            if not drawn and type(dn.drawSolidPoly) == "function" then
-                drawn = pcall(dn.drawSolidPoly, dn, verts, 3, cc.c4f(1, 1, 1, 1))
-            end
-            if not drawn and type(dn.drawPolygon) == "function" then
-                pcall(dn.drawPolygon, dn, verts, 3, cc.c4f(1, 1, 1, 1), 0, cc.c4f(1, 1, 1, 1))
-            end
-            dn:setVisible(false)
-            dn:setRotation(-angleDeg)
-            dn:setScale(scaleVal)
-            dn:setPosition(startX, startY)
-            dn:runAction(cc.Sequence:create({
+        local function addWedge(delayT, angleDeg, scaleVal, from, hit, drift)
+            local wedge = bd.stripWedge()
+            wedge:setVisible(false)
+            wedge:setRotation(-angleDeg)
+            wedge:setScale(scaleVal)
+            wedge:setPosition(from)
+            wedge:runAction(cc.Sequence:create({
                 cc.DelayTime:create(delayT / spd),
                 cc.Show:create(),
-                cc.MoveTo:create(0.16 / spd, cc.p(hitX, hitY)),
-                cc.MoveTo:create(1.60 / spd, cc.p(driftX, driftY)),
-                cc.MoveTo:create(0.24 / spd, cc.p(endX, endY)),
+                cc.MoveTo:create(0.16 / spd, hit),
+                cc.MoveTo:create(1.60 / spd, drift),
+                cc.MoveTo:create(0.24 / spd, from),
                 cc.Hide:create(),
             }))
-            return dn
+            wedges:addChild(wedge)
         end
-        maskNode:addChild(makeSlashWedge(0.40, 20.75, 2.75, 873, 432, 237, 189, 195, 173, 873, 432))
-        maskNode:addChild(makeSlashWedge(0.47, 12.34, 2.90, 1079, 256, 253, 75, 179, 64, 1079, 256))
-        maskNode:setTag(90001)
-        clippingNode:setStencil(maskNode)
-        clippingNode:setRotation(10)
-        clippingNode:setAlphaThreshold(1.0)
+        addWedge(0.40, 20.75, 2.75, cc.p(873, 432), cc.p(237, 189), cc.p(195, 173))
+        addWedge(0.47, 12.34, 2.90, cc.p(1079, 256), cc.p(253, 75), cc.p(179, 64))
+        displayNode:addChild(wedges)
     else
-        maskNode = bd.addEffect({
+        local maskNode = bd.addEffect({
             effectName = "effect_zitiqieping",
             animation = "zhezhao",
             loop = false,
-            --parent = layer,
             scale = bd.MinScale,
-            --zorder = 2,
             endRelease = false,
-            --position = cc.p(bd.cx ,bd.cy + 130*bd.MinScale),
             rotationZ = -10,
         })
-        maskNode:setTag(90001)
+        local clippingNode = cc.ClippingNode:create()
         clippingNode:setStencil(maskNode)
         clippingNode:setRotation(10)
         clippingNode:setAlphaThreshold(0.1)
+        displayNode:addChild(clippingNode)
+        bd.addEffect({
+            effectName = "effect_zitiqieping",
+            animation = "zhezhaobeijing",
+            loop = false,
+            parent = clippingNode,
+            scale = bd.MinScale,
+            endRelease = false,
+        })
     end
-    --clippingNode:setPosition(0* bd.AutoScaleX, 0* bd.AutoScaleY)
-    displayNode:addChild(clippingNode)
-
-    local back = bd.addEffect({
-        effectName = "effect_zitiqieping",
-        animation = "zhezhaobeijing",
-        loop = false,
-        parent = clippingNode,
-        scale = bd.MinScale,
-        --zorder = 2,
-        endRelease = false,
-        --position = cc.p(bd.cx ,bd.cy),
-    })
 
     params.textScale = params.textScale or 1
     local pos = cc.p(800* (params.textScale - 1) * bd.AutoScaleX ,
