@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-29T14:57:11Z",
+  "updatedAt": "2026-12-30T13:25:28.828Z",
   "win32": {
     "version": "1.3.6.1798555272",
     "displayVersion": "1.3.6",
@@ -13,14 +13,14 @@
     "notes": "r885: exe installs a downloaded update on exit when the prompt was not accepted"
   },
   "android": {
-    "version": "1.3.6.29967144",
+    "version": "1.3.6.29977274",
     "displayVersion": "1.3.6",
-    "versionCode": 29967144,
-    "serverVersion": "r808",
+    "versionCode": 29977274,
+    "serverVersion": "r894",
     "releaseTag": "android-latest",
-    "apkUrl": "https://github.com/huud0905/inuyasha/releases/download/android-latest/InuYasha-Android-v1.3.6-r808-b29967144.apk",
-    "apkSha256": "6e7465681ac4a61a60f13cc30554337ee8fc8e5cc0a57895ee889d81a88f93c9",
-    "notes": "r808: exe and apk draw effect layers once-premultiplied, so glows match the web"
+    "apkUrl": "https://github.com/huud0905/inuyasha/releases/download/android-latest/InuYasha-Android-v1.3.6-r894-b29977274.apk",
+    "apkSha256": "c350ebfe3931bd53c49357b0d8925e00ee707411e02d9933e3c4163c31cc65e7",
+    "notes": "r894: Sky City works on exe and apk, no shifted screen when the app opens upright, clipped pictures no longer vanish"
   },
   "ios": {
     "version": "1.3.6",
