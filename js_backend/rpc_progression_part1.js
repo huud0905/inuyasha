@@ -1099,6 +1099,16 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       );
     } else {
       if (goldAvatar) mergeAvatarDiff(curAvatar, goldAvatar);
+      // Đá Song Sinh đúng cấp đích: có trong túi thì tốn 1 viên và ra 2 đá, không có thì ra 1 như thường
+      let outputQty = 1;
+      const twinUse = String(targetRow.syntheticDoubleUse ?? "").trim();
+      if (/^1605,\d+,1$/.test(twinUse)) {
+        const [hasTwin, twinAvatar] = spend_resource_str(conn, playerId, twinUse, context);
+        if (hasTwin) {
+          outputQty = 2;
+          mergeAvatarDiff(curAvatar, twinAvatar);
+        }
+      }
       gemsState.GemInfo = gemList;
       const cBatch = consumeStackedEntityBatch(conn, playerId, "Gem", requiredQtyById, {
         stateObj: gemsState,
@@ -1106,9 +1116,9 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
         avatar: curAvatar,
       });
       _save(conn, playerId, "gems", gemsState);
-      const granted = grantStackedEntity(conn, playerId, "Gem", nextMid, 1, { avatar: curAvatar });
+      const granted = grantStackedEntity(conn, playerId, "Gem", nextMid, outputQty, { avatar: curAvatar });
       const freshState = _state(conn, playerId, "gems", () => ({ GemInfo: [] }));
-      const newGem = granted.item ? { ...granted.item, Num: 1 } : { Id: nextNumericEntityId("5"), ModelId: nextMid, Lv: ((nextMid % 1000) + 1000) % 1000 || 1, Limit: ((Math.floor(nextMid / 1000) % 10) + 10) % 10 || 1, GemType: ((Math.floor(nextMid / 1000) % 10) + 10) % 10 || 1, Num: 1 };
+      const newGem = granted.item ? { ...granted.item, Num: outputQty, Count: outputQty } : { Id: nextNumericEntityId("5"), ModelId: nextMid, Lv: ((nextMid % 1000) + 1000) % 1000 || 1, Limit: ((Math.floor(nextMid / 1000) % 10) + 10) % 10 || 1, GemType: ((Math.floor(nextMid / 1000) % 10) + 10) % 10 || 1, Num: outputQty, Count: outputQty };
       return ok(
         {
           ConsumeList: cBatch.depletedIds,
