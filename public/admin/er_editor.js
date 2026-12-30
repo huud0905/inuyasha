@@ -16,7 +16,7 @@
     singleMax: "Giới hạn mỗi người", serverMax: "Giới hạn máy chủ",
     needVip: "VIP", needLv: "Cấp yêu cầu", weight: "Trọng số", Weight: "Trọng số",
     Reward: "Quà", Resource: "Quà", res: "Quà", ResourceList: "Quà hiển thị",
-    grant: "Quà thực nhận", GetResource: "Quà nhận", OutResource: "Quà nhận",
+    Tier: "Bậc", grant: "Quà thực nhận", GetResource: "Quà nhận", OutResource: "Quà nhận",
     CreditReward: "Quà mốc điểm", RankReward: "Quà xếp hạng",
     ...window.ErLabels?.field,
   };
@@ -810,6 +810,7 @@
       if (mapRow && dayMap(table)) return [`Ngày ${key}`];
       if (mapRow && table === "lvplan.diamonds") return [`Cấp ${key}`];
       if (mapRow && table === "playercharge.tiers") return [`Nạp ${key}`];
+      if (table === "skinspin.price") return [`Quay ${row.Times} lần`];
       if (has(row, "RankMin") && has(row, "RankMax")) {
         return [`Hạng ${row.RankMin}${String(row.RankMin) === String(row.RankMax) ? "" : ` – ${row.RankMax}`}`,
           "RankMin", "RankMax"];

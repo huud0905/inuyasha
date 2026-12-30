@@ -1999,6 +1999,16 @@ function handleGoodsUse(conn, player_id, data, ctx) {
         const units = Math.floor(count / maxNum);
         if (units < 1) return err(`Cần đủ ${maxNum} mảnh để hợp thành`);
         usedCount = units * maxNum;
+        if (typeId === 1607) {
+            // Skin nhân vật chính chỉ giữ được một bản, ghép thêm là mất trắng mảnh
+            const skinId = integer(luaRow?.outputModelID, 0);
+            const fashion = load_feature_state(conn, player_id, "fashion", () => ({}));
+            const list = Array.isArray(fashion?.FashionInfo) ? fashion.FashionInfo : [];
+            if (list.some((f) => integer(f?.ModelId ?? f?.FashionModelId, 0) === skinId)) {
+                return err("Bạn đã có skin này, hãy giữ mảnh để Tăng Cấp Thời Trang");
+            }
+            usedCount = maxNum;
+        }
     }
 
     // Universal Stack (Cách 3): all 9 entity kinds stack O(1) by ModelId, so arbitrary batch quantities are safe!

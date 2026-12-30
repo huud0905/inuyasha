@@ -103,6 +103,7 @@ export const MODULE_LABELS = {
   timedhopetreeinfo: 'Cây ước nguyện',
   timedinfo: 'Sự kiện tích nạp tích tiêu',
   timedluckdrawinfo: 'Vòng quay may mắn',
+  skinspin: 'Vòng Quay Skin',
   timedmillionaire: 'Đại phú hào',
   timedmoneytree: 'Cây tiền',
   timedmountedexchange: 'Đổi thú cưỡi giới hạn',
@@ -796,6 +797,10 @@ export const RPC_LABELS = {
 
   // TimedLuckdrawInfo
   'timedluckdrawinfo.luckdraw': 'Quay may mắn hạn giờ',
+
+  // SkinSpin
+  'skinspin.draw': 'Quay skin',
+  'skinspin.getinfo': 'Xem Vòng Quay Skin',
 
   // TimedMillionaire
   'timedmillionaire.dice': 'Đổ xúc xắc Đại phú hào',

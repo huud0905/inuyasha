@@ -49,6 +49,7 @@ export const EVENT_TABLES_BY_SUB = Object.freeze({
   6800: Object.freeze(["spike.shop"]),
   8500: Object.freeze(["palace.shop"]),
   10101: Object.freeze(["millionaire.lattice", "millionaire.circle"]),
+  12100: Object.freeze(["skinspin.pool", "skinspin.price"]),
   11201: Object.freeze(["score.rank", "score.box", "score.total"]),
   4407: Object.freeze(["charge.double"]),
   4429: Object.freeze(["charge.gift"]),
@@ -78,7 +79,7 @@ const MIRRORS = new Set(["HeroModelId", "EquipModelId", "TreasureModelId", "Good
 const RUNTIME_FIELDS = new Set(["EndDate", "IsReceive"]);
 const COUNT_FIELDS = new Set(["Count", "count", "Num", "Diamond", "BuyNum", "NeedNum", "NeedSpend"]);
 const NONEMPTY_TABLES = new Set([
-  "wheel.normal", "wheel.senior", "tree.pool", "tree.milestones", "egg.pool", "wechat.sign",
+  "wheel.normal", "wheel.senior", "tree.pool", "tree.milestones", "egg.pool", "wechat.sign", "skinspin.pool",
 ]);
 
 function toInt(value, fallback) {
@@ -257,6 +258,20 @@ function normalize(value, template, key, path, budget, runtime = template, field
     if (path === key && (key === "tree.pool" || key === "egg.pool") &&
         !Number.isFinite(rows.reduce((sum, row) => sum + row.weight, 0))) {
       throw new RangeError(`${path}: tổng trọng số vượt giới hạn`);
+    }
+    if (path === key && key === "skinspin.pool") {
+      const seen = new Set();
+      for (const row of rows) {
+        if (!/^(1901,1901\d{4}|2901,2901\d{4}),1$/.test(row.Res)) throw new RangeError(`${path}: mỗi dòng phải là một skin, dạng 1901,1901xxxx,1 hoặc 2901,2901xxxx,1`);
+        if (seen.has(row.Res)) throw new RangeError(`${path}: skin ${row.Res} bị ghi hai lần`);
+        seen.add(row.Res);
+        if (!Number.isInteger(row.Tier) || row.Tier < 1 || row.Tier > 5) throw new RangeError(`${path}: Tier là bậc từ 1 đến 5`);
+        if (!Number.isInteger(row.Weight) || row.Weight < 1 || row.Weight > 1_000_000) throw new RangeError(`${path}: Weight là số nguyên từ 1 đến 1.000.000`);
+      }
+    }
+    if (path === key && key === "skinspin.price") {
+      if (rows.map((row) => row.Times).sort((a, b) => a - b).join() !== "1,10") throw new RangeError(`${path}: phải có đúng hai dòng, Times 1 và Times 10`);
+      for (const row of rows) requireCount(row.Price, path);
     }
     // Bảng rơi đồ: chỉ nhận vật phẩm, không nhận Kim Cương, Vàng hay tướng
     if (path === key && (key === "boss.drop" || key === "stage.drop")) {

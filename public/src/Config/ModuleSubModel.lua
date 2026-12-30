@@ -13,7 +13,7 @@ ModuleSubModel = {
         pic = "模块图标"
     },
     key = {"Id"},
-    items_count = 450,
+    items_count = 451,
     items = {
         [0] = {
             Id = 0,
@@ -4667,6 +4667,19 @@ ModuleSubModel = {
             openLv = 23,
             advancedOpenVIPLv = 0,
             VIPNeedLv = 23,
+            pic = ""
+        },
+        [12100] = {
+            Id = 12100,
+            alias = "SkinSpin",
+            moduleId = 121,
+            moduleAlias = "SkinSpin",
+            name = "Vòng Quay Skin",
+            isClient = 1,
+            ifOpen = 1,
+            openLv = 1,
+            advancedOpenVIPLv = 0,
+            VIPNeedLv = 1,
             pic = ""
         },
         [10101] = {

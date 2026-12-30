@@ -1,6 +1,9 @@
 import { BATTLE_PASS_BOX, BATTLE_PASS_BOX_VIP, BATTLE_PASS_REWARDS } from "./battle_pass_rewards.js"; // Bảng quà Chiến Lệnh
+import { SKIN_SPIN_POOL, SKIN_SPIN_PRICE } from "./skin_spin_defaults.js";
 
 export const EXTRA_REWARD_TABLES_B = {
+  "skinspin.pool": { group: "Vòng Quay Skin", label: "Skin có thể trúng (Weight 100 = 1% khi tổng là 10.000; Tier 1 Hiếm, 2 Sử Thi, 3 Huyền Thoại, 4 Thần Thoại, 5 Tân Niên)", build: () => structuredClone(SKIN_SPIN_POOL) },
+  "skinspin.price": { group: "Vòng Quay Skin", label: "Giá quay 1 lần và 10 lần (Kim Cương)", build: () => structuredClone(SKIN_SPIN_PRICE) },
   "battlepass.rewards": { group: "Chiến Lệnh", label: "Quà 50 cấp Chiến Lệnh (miễn phí và cao cấp). Quà Mảnh Thần A tự đổi A, B, C theo mùa", build: () => structuredClone(BATTLE_PASS_REWARDS) },
   "battlepass.box": { group: "Chiến Lệnh", label: "Rương bí ẩn, người chơi miễn phí (Weight 100 = 1%)", build: () => structuredClone(BATTLE_PASS_BOX) },
   "battlepass.boxvip": { group: "Chiến Lệnh", label: "Rương bí ẩn, người đã mở Cao Cấp (Weight 100 = 1%)", build: () => structuredClone(BATTLE_PASS_BOX_VIP) },

@@ -420,6 +420,7 @@ ModuleSub = {
     eIntegralRankingReward = 11202,    -- "积分奖励"
     eIntegralRankingRewardDay = 11203,    -- "每日积分排行奖励"
     eIntegralRankingRewardTotal = 11204,    -- "总积分排行奖励"
+    eSkinSpin = 12100,    -- Vòng Quay Skin
     eGoddomainSpecial = 8308,    -- "神域争霸特效"
     eGodIndiaRebirth = 11107,    -- "大神印重生"
     eGodIndiaBag = 11108,    -- "神印背包"
