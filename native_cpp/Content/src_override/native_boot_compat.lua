@@ -4311,6 +4311,7 @@ local function installNetworkCompat()
                                         if _G.__native_active_sockets[id] ~= mgr then break end
                                         local ev, payload, msgId = wsPoll(id)
                                         if not ev then break end
+                                        if ev == 2 and (not msgId or msgId == 0) and type(payload) == "string" then msgId = tonumber(string.match(payload, '.*"Id":"?(%d+)"?,"ModuleName"')) or 0 end -- Bù đắp wsPoll C++ trả msgId=0 bằng cách trích xuất trực tiếp trường Id trong payload JSON
                                         if type(mgr._onNativeEvent) == "function" then pcall(mgr._onNativeEvent, mgr, ev) end
                                         if type(extFn) == "function" then
                                             local okE, errE = pcall(extFn, ev, msgId or 0, payload)
