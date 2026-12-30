@@ -6561,6 +6561,21 @@ function NetworkResData:getGem(gemId)
     end
 end
 
+-- 宝石升到下一级需要的宝石数量(含被升级的宝石本身),取自下一级的 syntheticUse "2000,<上一级Id>,N";没有下一级返回 nil,没配置默认 4
+function NetworkResData:getGemComposeNeed(gemModelId)
+    local nextRow = GemModel and GemModel.items and gemModelId and GemModel.items[gemModelId + 1]
+    if not nextRow then
+        return nil
+    end
+    for part in string.gmatch(nextRow.syntheticUse or "", "[^|]+") do
+        local kind, _, num = string.match(part, "^%s*(%d+)%s*,%s*(%d+)%s*,%s*(%d+)%s*$")
+        if tonumber(kind) == 2000 and tonumber(num) then
+            return tonumber(num)
+        end
+    end
+    return 4
+end
+
 -- 宝石是否可以升级
 --[[
     --参数:
@@ -6576,11 +6591,12 @@ function NetworkResData:gemIsUpLevel( gemModelId )
 
     local gemList = self:getGemList({unbattle = true})
 
+    local needOthers = (self:getGemComposeNeed(gemModelId) or 4) - 1
     local count = 0
     for i,v in ipairs(gemList) do
         if v.ModelId == gemModelId and IdIsValid(v.Id) then
             count = count + 1
-            if count >= 3 then
+            if count >= needOthers then
                 return true
             end
         end

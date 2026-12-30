@@ -77,8 +77,9 @@ function GemLevelUpLayer:ctor(pargrams)
     end
 
     --提示语
+    local needOthers = (NetworkResData:getGemComposeNeed(self.mGemData.ModelId) or 4) - 1
     local tishiLable = ui.newLabel({
-        text = TR("升级需要消耗同等级同部位的3个灵石"),
+        text = string.format("Nâng cấp cần %d đá cùng loại cùng cấp", needOthers),
         size = 24,
         needShadow = true
     })
@@ -259,7 +260,12 @@ function GemLevelUpLayer:requestLevelUp()
     end
     local targetId = self.mGemData and self.mGemData.Id
     local tempList = {}
-    local remaining = 3
+    local need = NetworkResData:getGemComposeNeed(self.mGemData and self.mGemData.ModelId)
+    if not need then
+        ui.showFlashView({parent = self, text = "Đá đã đạt cấp tối đa"})
+        return
+    end
+    local remaining = need - 1
     for _, row in ipairs(self.mCellList or {}) do
         local available = math.max(1, tonumber(row.Num) or 1)
         if row.Id == targetId then

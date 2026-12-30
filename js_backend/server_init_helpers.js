@@ -1007,7 +1007,7 @@ export function buildSlotInfo(conn, playerId, slotIds = null, preloaded = null) 
       }
       const mid = Math.trunc(Number(g.ModelId ?? g.GemModelId ?? 0));
       const gType = mid > 0 ? ((Math.floor(mid / 1000) % 10) + 10) % 10 : 0;
-      const gLv = mid > 0 ? ((mid % 100) + 100) % 100 : 0;
+      const gLv = mid > 0 ? ((mid % 1000) + 1000) % 1000 : 0;
       return {
         Id: String(g.Id),
         ModelId: mid,
@@ -2254,7 +2254,7 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
     gemInfo = gemRaw.GemInfo.map((g) => {
       const mid = Math.trunc(Number(g?.ModelId ?? g?.GemModelId ?? 0));
       const gType = mid > 0 ? ((Math.floor(mid / 1000) % 10) + 10) % 10 : 1;
-      const gLv = mid > 0 ? ((mid % 100) + 100) % 100 : 1;
+      const gLv = mid > 0 ? ((mid % 1000) + 1000) % 1000 : 1;
       return {
         Id: String(g?.Id || nextNumericEntityId("5")),
         ModelId: mid,
@@ -2270,7 +2270,7 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
       for (const mg of misplacedGems) {
         const mid = Math.trunc(Number(mg.goods_model_id ?? mg[1] ?? 0));
         const gType = ((Math.floor(mid / 1000) % 10) + 10) % 10 || 1;
-        const gLv = ((mid % 100) + 100) % 100 || 1;
+        const gLv = ((mid % 1000) + 1000) % 1000 || 1;
         const cnt = normStackNum(mg.num ?? mg[2], 1);
         gemInfo.push({ Id: nextNumericEntityId("5"), ModelId: mid, Lv: gLv, Limit: gType, GemType: gType, Num: cnt });
       }

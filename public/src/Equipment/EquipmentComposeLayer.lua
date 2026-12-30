@@ -236,7 +236,8 @@ function EquipmentComposeLayer:initGemstone()
 
     --排除最高级的宝石
     for i ,v in pairs(unattleGemList) do
-        if v.Lv ~= maxLv then
+        -- Lv15 trở lên cần 5 đá, màn này chỉ có 4 ô: hợp ở màn nâng cấp đá hoặc Hợp Nhanh
+        if v.Lv ~= maxLv and (NetworkResData:getGemComposeNeed(v.ModelId) or 4) <= 4 then
             table.insert(gemList, v)
         end
     end

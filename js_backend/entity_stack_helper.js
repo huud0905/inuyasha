@@ -728,7 +728,7 @@ export function mergeExpBooks(conn, playerId, { modelId, addExp = 0, newRowId = 
 function hydrateGemObj(modelId, num = 1, id = null) {
   const mid = toInt(modelId, 20001001) || 20001001;
   const gemType = ((Math.floor(mid / 1000) % 10) + 10) % 10 || 1;
-  const lv = ((mid % 100) + 100) % 100 || 1;
+  const lv = ((mid % 1000) + 1000) % 1000 || 1;
   return {
     Id: id ? String(id) : nextNumericEntityId("5"),
     ModelId: mid,

@@ -2732,7 +2732,7 @@ export function revokePlayerItemsAdmin(conn, payload = {}) {
   let gemMinLevel = 0;
   if (hasGemReq) {
     gemMinLevel = Number(gemMinRaw);
-    if (!Number.isSafeInteger(gemMinLevel) || gemMinLevel < 1 || gemMinLevel > 99) {
+    if (!Number.isSafeInteger(gemMinLevel) || gemMinLevel < 1 || gemMinLevel > 999) {
       throw new Error("Danh sách thu hồi không hợp lệ!");
     }
   }
@@ -2850,7 +2850,7 @@ export function revokePlayerItemsAdmin(conn, payload = {}) {
     const remainingGems = [];
     for (const gem of gemInfo) {
       const modelId = Number(gem?.ModelId);
-      const level = ((modelId % 100) + 100) % 100;
+      const level = ((modelId % 1000) + 1000) % 1000;
       if (modelId >= 20000000 && modelId < 20010000 && level >= gemMinLevel) {
         if (gem?.Id) {
           removedIds.add(String(gem.Id));

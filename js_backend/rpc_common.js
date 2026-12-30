@@ -764,7 +764,7 @@ export function check_bag_capacity_for_rewards(conn, player_id, reward_groups) {
 export function hydrateGemObject(modelId, id = null, num = 1) {
   const mid = goodsInteger(modelId) || 20001001;
   const gemType = ((Math.floor(mid / 1000) % 10) + 10) % 10 || 1;
-  const lv = ((mid % 100) + 100) % 100 || 1;
+  const lv = ((mid % 1000) + 1000) % 1000 || 1;
   return {
     Id: id ? String(id) : nextNumericEntityId("5"),
     ModelId: mid,

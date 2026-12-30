@@ -916,10 +916,26 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
   }
 
   // Gems
+  // Số đá (gồm đá đích) cần để hợp lên cấp của `row`: đọc từ "2000,<id đá cấp trước>,N" trong syntheticUse (mặc định 4).
+  const gemComposeNeed = (row) => {
+    for (const part of String(row?.syntheticUse ?? "").split("||")) {
+      const segs = part.trim().split(",");
+      if (segs.length >= 3 && Number(segs[0].trim()) === 2000) {
+        const n = Math.trunc(Number(segs[2].trim()));
+        if (Number.isSafeInteger(n) && n >= 2 && n <= 64) return n;
+      }
+    }
+    return 4;
+  };
+  const gemComposeNextRow = (mid) => {
+    const row = apk_config_engine._model_row("GemModel.json", mid + 1);
+    return row && Number(row.ID) === mid + 1;
+  };
+
   if (key === "gem.gemcompose") {
     const rawIds = arg(dataList, 0, []);
-    if (!Array.isArray(rawIds) || rawIds.length !== 4) {
-      return err("Cần đúng 4 đá cùng loại cùng cấp để hợp");
+    if (!Array.isArray(rawIds) || rawIds.length < 2 || rawIds.length > 64) {
+      return err("Danh sách đá để hợp không hợp lệ");
     }
     const gemIds = [];
     for (const rawId of rawIds) {
@@ -952,7 +968,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       }
     }
 
-    const targetId = gemIds[3];
+    const targetId = gemIds[gemIds.length - 1];
     const isEquippedUpgrade = equippedIds.has(targetId);
     const baseGem = gemById[targetId];
     const curMid = Number(baseGem?.ModelId);
@@ -960,8 +976,18 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       return err("Không tìm thấy đá cần tăng cấp");
     }
 
+    const nextMid = curMid + 1;
+    const targetRow = apk_config_engine._model_row("GemModel.json", nextMid);
+    if (!targetRow || Number(targetRow.ID) !== nextMid) {
+      return err("Đá đã đạt cấp tối đa");
+    }
+    const needGems = gemComposeNeed(targetRow);
+    if (gemIds.length !== needGems) {
+      return err(`Cần đúng ${needGems} đá cùng loại cùng cấp để hợp`);
+    }
+
     const consumeQtyById = new Map();
-    for (const id of gemIds.slice(0, 3)) {
+    for (const id of gemIds.slice(0, needGems - 1)) {
       if (equippedIds.has(id)) {
         return err("Không thể dùng đá đang trang bị làm nguyên liệu");
       }
@@ -974,17 +1000,11 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       const gem = gemById[id];
       const stackNum = normStackNum(gem?.Num, 1);
       if (!gem || Number(gem.ModelId) !== curMid || stackNum < qty) {
-        return err("Không đủ 4 đá cùng loại cùng cấp để hợp");
+        return err(`Không đủ ${needGems} đá cùng loại cùng cấp để hợp`);
       }
     }
-    const curLv = curMid % 100;
-    if (curLv >= 15) {
-      return err("Đá đã đạt cấp tối đa");
-    }
-    const nextMid = curMid + 1;
 
     let goldCost = 0;
-    const targetRow = apk_config_engine._model_row("GemModel.json", nextMid);
     const syntheticUse = String(targetRow?.syntheticUse ?? "").trim();
     if (syntheticUse) {
       for (const part of syntheticUse.split("||")) {
@@ -1024,7 +1044,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       });
       gemList = gemsState.GemInfo;
       const nextType = ((Math.floor(nextMid / 1000) % 10) + 10) % 10 || 1;
-      const nextLv = ((nextMid % 100) + 100) % 100 || 1;
+      const nextLv = ((nextMid % 1000) + 1000) % 1000 || 1;
       let upgraded = null;
       for (const g of gemList) {
         if (String((g ?? {}).Id) === targetId) {
@@ -1088,7 +1108,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       _save(conn, playerId, "gems", gemsState);
       const granted = grantStackedEntity(conn, playerId, "Gem", nextMid, 1, { avatar: curAvatar });
       const freshState = _state(conn, playerId, "gems", () => ({ GemInfo: [] }));
-      const newGem = granted.item ? { ...granted.item, Num: 1 } : { Id: nextNumericEntityId("5"), ModelId: nextMid, Lv: ((nextMid % 100) + 100) % 100 || 1, Limit: ((Math.floor(nextMid / 1000) % 10) + 10) % 10 || 1, GemType: ((Math.floor(nextMid / 1000) % 10) + 10) % 10 || 1, Num: 1 };
+      const newGem = granted.item ? { ...granted.item, Num: 1 } : { Id: nextNumericEntityId("5"), ModelId: nextMid, Lv: ((nextMid % 1000) + 1000) % 1000 || 1, Limit: ((Math.floor(nextMid / 1000) % 10) + 10) % 10 || 1, GemType: ((Math.floor(nextMid / 1000) % 10) + 10) % 10 || 1, Num: 1 };
       return ok(
         {
           ConsumeList: cBatch.depletedIds,
@@ -1122,7 +1142,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       if (!g || typeof g !== "object") continue;
       const gid = String(g.Id ?? "");
       const mid = _int(g.ModelId, 0);
-      if (gid && !equippedIds.has(gid) && mid > 0 && (mid % 100) < 15) {
+      if (gid && !equippedIds.has(gid) && mid > 0 && gemComposeNextRow(mid)) {
         if (!byModel.has(mid)) byModel.set(mid, []);
         byModel.get(mid).push({ id: gid, rem: normStackNum(g.Num, 1) });
       }
@@ -1161,9 +1181,10 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     for (const mid of [...byModel.keys()].sort((a, b) => a - b)) {
       const bucket = byModel.get(mid);
       const totalUnits = bucket.reduce((s, b) => s + b.rem, 0);
-      const maxByStones = Math.floor(totalUnits / 4);
-      if (maxByStones <= 0) continue;
       const nextM = mid + 1;
+      const needPer = gemComposeNeed(apk_config_engine._model_row("GemModel.json", nextM));
+      const maxByStones = Math.floor(totalUnits / needPer);
+      if (maxByStones <= 0) continue;
       const unitPrice = getGemComposeGoldCost(nextM);
       let combines = maxByStones;
       if (!isUnlimited && unitPrice > 0) {
@@ -1186,7 +1207,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
           remainingGold -= cost;
         }
       }
-      let need = combines * 4;
+      let need = combines * needPer;
       for (const b of bucket) {
         if (need <= 0) break;
         const take = Math.min(b.rem, need);
@@ -1202,7 +1223,7 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
       if (blockedByGold) {
         return err("Không đủ Vàng để hợp đá");
       }
-      return err("Không đủ 4 đá cùng loại cùng cấp để hợp nhanh");
+      return err("Không đủ đá cùng loại cùng cấp để hợp nhanh");
     }
 
     if (totalGoldCost > 0) {

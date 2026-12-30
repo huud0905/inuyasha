@@ -953,7 +953,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
 
         const equipped = _dict(current[type - 1]);
         const equipped_model = _int(equipped.ModelId);
-        let best_level = equipped.Id === EMPTY_ID ? 0 : ((equipped_model % 100) + 100) % 100;
+        let best_level = equipped.Id === EMPTY_ID ? 0 : ((equipped_model % 1000) + 1000) % 1000;
         let best = null;
         for (const gem of gem_list) {
           if (!isDict(gem)) continue;
@@ -962,7 +962,7 @@ export function handle_progression_rpc(conn, player_id, key, data, ctx) {
           const gem_type = ((Math.floor(model / 1000) % 10) + 10) % 10;
           if (id.length === 0 || used.has(id) || gem_type !== type) continue;
 
-          const level = ((model % 100) + 100) % 100;
+          const level = ((model % 1000) + 1000) % 1000;
           if (level > best_level) {
             best_level = level;
             best = hydrateGemObject(model, id, 1);
