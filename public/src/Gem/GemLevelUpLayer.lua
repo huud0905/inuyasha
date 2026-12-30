@@ -79,7 +79,7 @@ function GemLevelUpLayer:ctor(pargrams)
     --提示语
     local needOthers = (NetworkResData:getGemComposeNeed(self.mGemData.ModelId) or 4) - 1
     local tishiLable = ui.newLabel({
-        text = string.format("Nâng cấp cần %d đá cùng loại cùng cấp", needOthers),
+        text = string.format("Cần thêm %d đá cùng loại cùng cấp", needOthers),
         size = 24,
         needShadow = true
     })
