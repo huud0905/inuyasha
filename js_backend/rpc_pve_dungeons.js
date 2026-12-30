@@ -1768,6 +1768,19 @@ function _normalize_xxbz_state(state) {
     normalized.sort((a, b) => _as_int(a.TreasureId, 0) - _as_int(b.TreasureId, 0));
     state.XxbzList = normalized;
 
+    // Dữ liệu cũ thiếu XxbzInfo/BuyCount/CooledTime: dựng lại từ chính số đã lưu, không cộng lượt, không mở lại mốc.
+    if (state.BuyCount === undefined) state.BuyCount = 0;
+    if (state.CooledTime === undefined) state.CooledTime = 0;
+    if (!_isPlainObject(state.XxbzInfo)) {
+        state.XxbzInfo = {
+            RemainNum: 5,
+            MaxNum: 5,
+            BuyCount: _as_int(state.BuyCount, 0),
+            CooledTime: _as_int(state.CooledTime, 0),
+            CurrBoxId: 1,
+        };
+    }
+
     const nowSec = Math.floor(Date.now() / 1000);
     const day = Math.floor((nowSec + 7 * 3600) / 86400);
     const kcMode = kc2027On(nowSec) ? "once" : "daily";

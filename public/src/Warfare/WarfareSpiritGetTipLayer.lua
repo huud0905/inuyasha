@@ -44,55 +44,48 @@ end
 
 --创建界面
 function WarfareSpiritGetTipLayer:createUI()
-    local posX  = 0
-    local posY = 0
-    local offestX = 0
-    --创建3个提示
-    local widgetSize = cc.size(300, 100)
+    local localEventHub = function()
+        local home = _G.currViewHomeObj
+        local items = home and home.mEventHubOn and home.mEventHubItems
+        self:removeFromParent()
+        local ok = items and pcall(function()
+            game.replaceScene(require("Home.EventCenterScene").new({ items = items }), "CCTransitionShrinkGrow", 0.2)
+        end)
+        if not ok then
+            ui.showFlashView({ text = TR("Xem quà Kết Giới trong nút Sự Kiện ngoài sảnh khi có sự kiện") })
+        end
+    end
+
     local infos = {
-    {labelText = TR("兑换指定结界材料"), btnText = TR("帮会商店"), clickAction = function()
-    self:removeFromParent()
-    local layer = require("Guild.GuildShopLayer").new({})
-    display.getRunningScene():addChild(layer)
-end,
-},
-{labelText = TR("随机获得结界材料"), btnText = TR("勇闯金库"), clickAction = function()
-self:removeFromParent()
-ShowSubModule({subModuleId = ModuleSub.eChallengeGGZJ})
-end,
-},
-{labelText = TR("获得指定结界材料"), btnText = TR("噩梦副本"), clickAction = function()
-self:removeFromParent()
-game.replaceScene(require("Adventure.AdventureScene").new(BattleType.eNightmare), "CCtransitionCrossFade", 0.1)
-end,
-},
-}
-for i, v in ipairs(infos) do
-    local widget = ccui.Widget:create()
-    widget:setContentSize(widgetSize)
-    --标签
-    local label = ui.newLabel{
-    text = v.labelText,
-    color = ColorList.ccLabelText,
-    needOutLine = true,
-    size = 25,
+        { labelText = TR("Quà Nạp Đơn, Tích Nạp, Tích Tiêu"), btnText = TR("Sự Kiện"), clickAction = localEventHub },
+        { labelText = TR("Quà mốc Cây Tiền"), btnText = TR("Sự Kiện"), clickAction = localEventHub },
     }
-    label:setPosition(cc.p(40, 50))
-    widget:addChild(label)
-    --按钮
-    local btn = ui.newButton({
-    normalImage = "c_7.png",
-    text = v.btnText,
-    textColor = ColorList.ccBtnText,
-    position = cc.p(230, widgetSize.height / 2),
-    clickAction = function ()
-    v.clickAction()
-end
-})
-widget:addChild(btn)
-widget:setPosition(cc.p(self.mBgSize.width / 2 + 20 ,350 - (i - 1) * widgetSize.height))
-self.mBgSprite:addChild(widget)
-end
+
+    for i, v in ipairs(infos) do
+        local y = self.mBgSize.height * 0.62 - (i - 1) * 110
+
+        local label = ui.newLabel({
+            text = v.labelText,
+            color = ColorList.ccLabelText,
+            needOutLine = true,
+            size = 22,
+            dimensions = cc.size(self.mBgSize.width - 315, 0)
+        })
+        label:setAnchorPoint(cc.p(0, 0.5))
+        label:setPosition(cc.p(75, y))
+        self.mBgSprite:addChild(label)
+
+        local btn = ui.newButton({
+            normalImage = "c_7.png",
+            text = v.btnText,
+            textColor = ColorList.ccBtnText,
+            position = cc.p(self.mBgSize.width - 150, y),
+            clickAction = function()
+                v.clickAction()
+            end
+        })
+        self.mBgSprite:addChild(btn)
+    end
 end
 
 return WarfareSpiritGetTipLayer

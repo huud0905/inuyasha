@@ -564,8 +564,8 @@ function TimedTreasure:responseInfor(event)
     LoadingWait:ends()
     if event and event.Status == 0 then
         self.mInforList = event.Value.XxbzList
-        self.mMissTime = event.Value.CooledTime
-        self.mHaveRefreshNum = event.Value.XxbzInfo.BuyCount
+        self.mMissTime = event.Value.CooledTime or 0
+        self.mHaveRefreshNum = (event.Value.XxbzInfo or {}).BuyCount or 0
 
         self:CountDown()
 

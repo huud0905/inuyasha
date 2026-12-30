@@ -496,6 +496,12 @@ function WrestleRaceScene:getChallengeChance()
 end
 
 function WrestleRaceScene:onEnter()
+    -- Mở thẳng bằng new() thì chưa có thông tin mùa: đặt 0 rồi hỏi máy chủ, đừng để bộ đếm so sánh nil
+    if self.mDrawThreeDayRewardSecond == nil then
+        self.mDrawThreeDayRewardSecond = 0
+        self.mLabelRecoveTimeSecond = self.mLabelRecoveTimeSecond or 0
+        self:requestSignupInfo()
+    end
     self:createTimer()
     self:updateTimerLable()
 end
@@ -1382,7 +1388,7 @@ function WrestleRaceScene:createTimer()
         local deltaTime = os.time() - lastTimeTick
         lastTimeTick = os.time()
 
-        if IsInTruce == 1 and serverTime < SignupInfo.InitBeginDate then
+        if IsInTruce == 1 and SignupInfo and serverTime and serverTime < SignupInfo.InitBeginDate then
             --休战时不计算剩余奖励时间
             self.mDrawDayRewardSecond = 0
             --领取三日大奖的剩余时间

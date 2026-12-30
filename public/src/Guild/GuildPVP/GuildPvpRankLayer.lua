@@ -86,17 +86,6 @@ function GuildPvpRankLayer:refreshListItem( lvItem, index )
         tempLabel:setAnchorPoint(cc.p(0.5, 0.5))
         lvItem:addChild(tempLabel)
 
-        -- 角色名
-        tempLabel = ui.newLabel({
-            text        = tempData.Name or "",
-            size        = 28,                     
-            color       = ColorList.ccBlack,     
-            align       = ui.TEXT_ALIGN_LEFT,    
-            valign      = ui.TEXT_VALIGN_CENTER,
-        })
-        tempLabel:setAnchorPoint(cc.p(0, 0.5))
-        tempLabel:setPosition(cc.p(self.mCellSize.width * 0.3, self.mCellSize.height * 0.7))
-        lvItem:addChild(tempLabel)
 
         local labelData = {
             {
