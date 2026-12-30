@@ -13726,6 +13726,7 @@ input[type="date"], input[type="datetime-local"] {
         4432: ["tree.show", "tree.milestones", "tree.pool"],
         6305: ["tree.show", "tree.milestones", "tree.pool"],
         6405: ["tree.show", "tree.milestones", "tree.pool"],
+        4431: ["boss.drop"], 4433: ["stage.drop"],
         4700: ["critical.tasks"],
         6800: ["spike.shop"],
         8500: ["palace.shop"],
@@ -14374,7 +14375,9 @@ input[type="date"], input[type="datetime-local"] {
             ? "% giá phải trả, vd 50 = nửa giá"
             : sub === 4418 || sub === 4419
               ? "Phẩm chất có thể bạo kích, vd 10,15,20"
-              : "Số lần nhân / % tổng (để trống = mặc định)";
+              : sub === 4415
+                ? "% vàng nhận được, 100 tới 1000, vd 150 = 1,5 lần"
+                : "Số lần nhân, 1 tới 10, vd 2 = gấp đôi";
         const welfarePh =
           sub === 4416 || sub === 4417
             ? "50"

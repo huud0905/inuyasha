@@ -31,6 +31,7 @@ import { gddhRankOf, nextGddhSeasonEnd, rankedGddh, rankGddhGuilds } from "./gdd
 import { ledgerRecord } from "./resource_ledger.js";
 import { handle_profile_rpc } from "./player_profile.js";
 import { settleFight, stabilize } from "./fight_replay.js";
+import { timesNum, welfareTimes } from "./event_effects.js";
 import {
   aggregateConsumeQuantities,
   consumeStackedEntityBatch,
@@ -2061,7 +2062,7 @@ function _reconcile_gddh_last_fight(conn, player_id, state, finalWin) {
     const oldAdd = (serverWin === 1 ? 10 : 5) * mult;
     const newAdd = (finalWin === 1 ? 10 : 5) * mult;
     state.Integral = _safe_int(state.Integral, 100) + (newAdd - oldAdd);
-    const coinDelta = lf.isFullPower ? 4 : 2;
+    const coinDelta = timesNum(lf.isFullPower ? 4 : 2, Math.max(1, Number(lf.coinTimes) || 1));
     state.Rank = gddhRankOf(conn, player_id, state.Integral);
     if (finalWin === 1) {
       state.HistortRank = Math.min(_safe_int(state.HistortRank, state.Rank), state.Rank);
@@ -2325,10 +2326,12 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
     }
     state.Integral = prevIntegral + addIntegral;
     state.Rank = gddhRankOf(conn, player_id, state.Integral);
+    const coinTimes = welfareTimes(conn, 4414); // Phúc Lợi Đấu Võ
     if (isWin) {
+      const coinGain = timesNum(isFullPower ? 4 : 2, coinTimes);
       state.HistortRank = Math.min(prevHistortRank, state.Rank);
-      state.GDDHCoin = _safe_int(state.GDDHCoin, 0) + (isFullPower ? 4 : 2);
-      ledgerRecord(conn, player_id, "wallet:GDDHCoin", (isFullPower ? 4 : 2), state.GDDHCoin);
+      state.GDDHCoin = _safe_int(state.GDDHCoin, 0) + coinGain;
+      ledgerRecord(conn, player_id, "wallet:GDDHCoin", coinGain, state.GDDHCoin);
     }
 
     // Track daily challenge-count milestones (GddhAttackRewardRelation: 5, 15, 25).
@@ -2354,6 +2357,7 @@ export function _round32g_handle_gddh(conn, player_id, key, data, ctx) {
       prevHistortRank,
       prevIntegral,
       isFullPower,
+      coinTimes,
       serverWin: winInt,
       synced: false,
       ts: now,

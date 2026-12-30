@@ -164,6 +164,16 @@ export const EVENT_REWARD_TABLES = {
       { type: 1605, modelId: 16050065, count: 80, weight: 9 },
       { type: 1606, modelId: 16060035, count: 8, weight: 5 },
     ]) },
+  "boss.drop": { group: "Rơi đồ", label: "Rơi thêm khi đánh Yêu Vương (Rate = %)", build: () => ([
+      { Id: 1, Rate: 40, GetResource: "1605,16050001,5" },
+      { Id: 2, Rate: 25, GetResource: "1605,16050065,3" },
+      { Id: 3, Rate: 5, GetResource: "1605,16050009,1" },
+    ]) },
+  "stage.drop": { group: "Rơi đồ", label: "Rơi thêm khi đánh Ải Thường (Rate = %)", build: () => ([
+      { Id: 1, Rate: 15, GetResource: "1605,16050001,2" },
+      { Id: 2, Rate: 8, GetResource: "1605,16050065,1" },
+      { Id: 3, Rate: 2, GetResource: "1605,16050014,1" },
+    ]) },
   "egg.pool": { group: "Quay thưởng", label: "Đập Trứng", build: ({ _reward_entry, _resource, dailyNeedNum, now }) => ([
       { Id: 1, OutResource: "1111,0,300", weight: 18 },
       { Id: 2, OutResource: "1111,0,1000", weight: 7 },

@@ -1,6 +1,7 @@
 /** RPC handlers for PvE, dungeon, territory, and expedition features. */
 
 import * as _part1 from "./rpc_pve_dungeons_part1.js";
+import { scaleAttr, welfareTimes } from "./event_effects.js";
 import { loadCfg, nowTs, uuid4 } from "./runtime_env.js";
 
 import * as apk_config_engine from "./apk_config_engine.js";
@@ -820,6 +821,7 @@ function _ggzj_fight(conn, player_id, data, ctx) {
     state.Target = [_build_ggzj_target(conn, player_id, next_node, 0, ctx, state.BeatenIds || [])];
 
     const [reward_groups] = _make_reward_groups(10000 + cur_node * 2000, 0, 400 + cur_node * 60);
+    scaleAttr(reward_groups, 1112, welfareTimes(conn, 4415)); // Phúc Lợi Kim Khố: chỉ nhân Vàng
     const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
     save_feature_state(conn, player_id, "ggzj", state);
 
@@ -1022,6 +1024,7 @@ function _ggzj_receiveboxrewards(conn, player_id, data, ctx) {
     state.ReceivedBoxes.push(box_id);
     state.BoxProcess = Math.max(_as_int(state.BoxProcess, 0), box_id);
     const reward_groups = _ggzj_box_reward_groups(conn, player_id, box_id);
+    scaleAttr(reward_groups, 1112, welfareTimes(conn, 4415));
     const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
     save_feature_state(conn, player_id, "ggzj", state);
     return ok(
@@ -1048,6 +1051,7 @@ function _ggzj_receiveclearancerewards(conn, player_id, data, ctx) {
     state.ClearanceRewardFlag = 1;
     state.IsReceiveClearanceRewards = true;
     const [reward_groups] = _make_reward_groups(30000, 150);
+    scaleAttr(reward_groups, 1112, welfareTimes(conn, 4415));
     const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
     save_feature_state(conn, player_id, "ggzj", state);
     return ok(

@@ -25,6 +25,10 @@ end,
 local times = extraInfo["RefNum"]
 return times
 end,
+-- x2 Chiến Công Mộ Thần Binh
+[ModuleSub.eTimedWelfareMaxBDD]           = function(extraInfo)
+return extraInfo["RefNum"] * 100
+end,
 -- 福利多多-装备召唤打折
 [ModuleSub.eTimedWelfareMaxEquip]         = function(extraInfo)
 local times = extraInfo["RefNum"]
@@ -69,6 +73,11 @@ end
 -- 获取勇闯金库金币加成(双倍时返回200,无活动时无返回)
 function WelfareData:getGGZJ()
     return self:do_GetData(ModuleSub.eTimedWelfareMaxYCJK)
+end
+
+-- Phần trăm Chiến Công Mộ Thần Binh (gấp đôi trả về 200, không có sự kiện thì nil)
+function WelfareData:getBDD()
+    return self:do_GetData(ModuleSub.eTimedWelfareMaxBDD)
 end
 
 -- 福利多多-装备召唤打折系数(五折时返回50)

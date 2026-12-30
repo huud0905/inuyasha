@@ -5,6 +5,7 @@ import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import { equipLvUpTo } from "./equip_lv_cost.js";
 import * as admin_engine from "./admin_engine.js";
+import { activeDrops, rollDrops } from "./event_effects.js";
 import * as bot_players_engine from "./bot_players_engine.js";
 import * as mp from "./multiplayer_store.js";
 import { paidTotalVnd, vipFromVnd, vipProgressVnd } from "./first_charge.js";
@@ -891,7 +892,11 @@ export function _settle_battle_fight(conn, player_id, data, target_cs_hp) {
 
   const mc_bonus = get_month_card_bonus(conn, player_id);
   const gained_exp = Math.trunc(10 * Math.max(1, cur_lv) * mc_bonus.exp);
-  const [raw_gained_gold, gained_hexp, drop_reward] = apk_story_fap_engine.resolve_battle_node_rewards(node_id, is_first_clear);
+  const [raw_gained_gold, gained_hexp, node_drop] = apk_story_fap_engine.resolve_battle_node_rewards(node_id, is_first_clear);
+  const event_drop = rollDrops(activeDrops(conn, 4433)); // Sự kiện 4433: Ải Thường rơi thêm đồ
+  const drop_reward = event_drop
+    ? apk_config_engine.merge_reward_dict(structuredClone(node_drop ?? {}), event_drop)
+    : node_drop;
   const gained_gold = Math.trunc(raw_gained_gold * mc_bonus.gold);
 
   runExec(
@@ -2378,8 +2383,13 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         };
 
         const mc_bonus = get_month_card_bonus(conn, player_id);
+        const event_drop_rows = activeDrops(conn, 4433); // Sự kiện 4433: mỗi lượt quét cũng rơi thêm
         for (let i = 0; i < fight_count; i++) {
-          const [raw_gained_gold, gained_hexp, drop_reward] = apk_story_fap_engine.resolve_battle_node_rewards(node_id, false);
+          const [raw_gained_gold, gained_hexp, node_drop] = apk_story_fap_engine.resolve_battle_node_rewards(node_id, false);
+          const event_drop = rollDrops(event_drop_rows);
+          const drop_reward = event_drop
+            ? apk_config_engine.merge_reward_dict(structuredClone(node_drop ?? {}), event_drop)
+            : node_drop;
           const gained_gold = Math.trunc(raw_gained_gold * mc_bonus.gold);
           const gained_exp = Math.trunc(10 * cur_lv * mc_bonus.exp);
           total_gold += gained_gold;

@@ -68,6 +68,7 @@ function XzyyPrepareFightLayer:ctor(NodeId,isPassed,proposeFap)
     self.mBgSprite:addChild(button)
 
     local imgList = {"xzyy_18.png","xzyy_19.png","xzyy_20.png"}
+    local meritRate = (require("TimedActivity.WelfareData"):getBDD() or 100) / 100 -- sự kiện x2 Chiến Công
 
     --三根横线
     for i = 1,3 do
@@ -100,7 +101,7 @@ function XzyyPrepareFightLayer:ctor(NodeId,isPassed,proposeFap)
         --战功
         local dropVal = tonumber(nodeInfor[i].drop) or 0
         local zhangong = ui.newLabel({
-            text = string.format(TR("{06ff00}战功:{ffffff}%d{db_1124.png}"), dropVal * dropVal + 50),
+            text = string.format(TR("{06ff00}战功:{ffffff}%d{db_1124.png}"), math.floor((dropVal * dropVal + 50) * meritRate)),
             size = 23,
             font = _FONT_DEFAULT,
         })

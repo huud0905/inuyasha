@@ -87,6 +87,10 @@ function XzyyRewardLayer:ctor(pargrams)
         end
         for index, item in ipairs(goodsInfor) do
 
+            if tonumber(item[1]) == ResourcetypeSub.eMerit then -- sự kiện x2 Chiến Công
+                local rate = (require("TimedActivity.WelfareData"):getBDD() or 100) / 100
+                item[3] = math.floor(tonumber(item[3]) * rate)
+            end
             local cellSize = cc.size(120, 180)
             local cell = ccui.Layout:create()
             cell:setContentSize(cellSize)

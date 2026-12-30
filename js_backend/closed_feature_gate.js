@@ -20,7 +20,12 @@ const EVENT_RPC = new Map([
   ["timedsmashingeggsinfo.smashingeggs", [4426, 6306, 6406]],
   ["timedxssbinfo.callequip", [4410]],
   ["timedxssbinfo.receivereward", [4410]],
-  ["timesmiaosha.receive", [4431, 6314, 6414]],
+  ["timesmiaosha.receive", [7000]], // Trùm Mua Sắm; 4431 là sự kiện rơi đồ Yêu Vương
+  ["timespike.receivedreward", [6800]],
+  ["limitthebounty.receivedreward", [6900]],
+  ["timedmountexchange.buychip", [8400]],
+  ["timedmountexchange.exchange", [8400]],
+  ["timespalacetreasures.receive", [8500]],
 ]);
 
 const MODULE_RPC = new Map([

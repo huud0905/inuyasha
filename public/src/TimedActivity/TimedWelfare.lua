@@ -16,57 +16,63 @@ local tickCache = require("Common.TimeTickCache")
 召唤暴击：活动期间内，装备召唤出现xx颜色装备时，有概率出现暴击，得到多个装备
 --]]
 
-local timesStr = {
-    ["2"] = TR("两"),
-    ["3"] = TR("三"),
-    ["4"] = TR("四"),
-    ["5"] = TR("五"),
-    ["6"] = TR("六"),
-    ["7"] = TR("七"),
-    ["8"] = TR("八"),
-    ["9"] = TR("九"),
-}
+-- Số nguyên thì viết không có phần thập phân
+local function numText(value)
+    value = tonumber(value) or 0
+    if value == math.floor(value) then return string.format("%d", value) end
+    return tostring(value)
+end
+
+-- Danh sách món rơi và tỉ lệ, lấy đúng bảng máy chủ đang chạy
+local function dropText(extraInfo)
+    local lines = {}
+    for _, row in ipairs(extraInfo["Drops"] or {}) do
+        local names = {}
+        for _, one in ipairs(splitStrBySep(row.R, "||")) do
+            local part = splitStrBySep(one, ",")
+            table.insert(names, string.format("%s x%s", GetResourceName(tonumber(part[1]), tonumber(part[2])), numText(part[3])))
+        end
+        table.insert(lines, string.format("%s (%s%%)", table.concat(names, ", "), numText(row.P)))
+    end
+    return table.concat(lines, "; ")
+end
 
 -- 福利多多活动
 local WelfareActivity = {
     -- 福利多多-竞技场
     [ModuleSub.eTimedWelfareMaxJJC] = function(extraInfo)
-        local times = tostring(extraInfo["RefNum"])
-        times = timesStr[times] or times
-        local subject = string.format(TR("%s倍声望"), times)
-        local intro = string.format(TR("活动期间内，决斗挑战可以获得%s倍声望"), times)
+        local times = numText(extraInfo["RefNum"])
+        local subject = string.format("Danh Vọng x%s", times)
+        local intro = string.format("Trong thời gian sự kiện, mỗi trận Quyết Đấu nhận Danh Vọng gấp %s lần.", times)
         return subject, intro, ModuleSub.eChallengeArena
     end,
     -- 福利多多-斗武大会
     [ModuleSub.eTimedWelfareMaxDWDH] = function(extraInfo)
-        local times = tostring(extraInfo["RefNum"])
-        times = timesStr[times] or times
-        local subject = string.format(TR("%s倍武勋"), times)
-        local intro = string.format(TR("活动期间内，挑战斗武大会可以获得%s倍武勋"), times)
+        local times = numText(extraInfo["RefNum"])
+        local subject = string.format("Điểm Đấu Võ x%s", times)
+        local intro = string.format("Trong thời gian sự kiện, mỗi trận thắng Đấu Võ nhận điểm đổi quà gấp %s lần.", times)
         return subject, intro, ModuleSub.eChallengeWrestle
     end,
 
     -- 福利多多-勇闯金库
     [ModuleSub.eTimedWelfareMaxYCJK] = function(extraInfo)
-        local times = tostring(extraInfo["RefNum"])
-        local subject = TR("金币收益增加")
-        local intro = string.format(TR("活动期间内，挑战勇闯金库金币收益增加%s%%"), times - 100)
+        local more = numText((tonumber(extraInfo["RefNum"]) or 100) - 100)
+        local subject = string.format("Vàng tăng %s%%", more)
+        local intro = string.format("Trong thời gian sự kiện, Vàng nhận ở Kho Vàng tăng thêm %s%%, gồm cả rương và quà vượt hết ải.", more)
         return subject, intro, ModuleSub.eChallengeGGZJ
     end,
     -- 福利多多-装备召唤打折
     [ModuleSub.eTimedWelfareMaxEquip] = function(extraInfo)
-        local times = extraInfo["RefNum"] / 10
-        times = timesStr[tostring(times)] or times
-        local subject = TR("装备召唤打折")
-        local intro = string.format(TR("活动期间内，装备召唤%s折"), times)
+        local off = numText(100 - (tonumber(extraInfo["RefNum"]) or 100))
+        local subject = string.format("Triệu Hồi Trang Bị giảm %s%%", off)
+        local intro = string.format("Trong thời gian sự kiện, Triệu Hồi Trang Bị giảm giá %s%%.", off)
         return subject, intro, ModuleSub.eEquipRecruit
     end,
     -- 福利多多-主将召唤打折
     [ModuleSub.eTimedWelfareMaxHero]          = function(extraInfo)
-        local times = extraInfo["RefNum"] / 10
-        times = timesStr[tostring(times)] or times
-        local subject = TR("人物召唤打折")
-        local intro = string.format(TR("活动期间内，人物召唤%s折"), times)
+        local off = numText(100 - (tonumber(extraInfo["RefNum"]) or 100))
+        local subject = string.format("Chiêu Mộ Tướng giảm %s%%", off)
+        local intro = string.format("Trong thời gian sự kiện, Chiêu Mộ Tướng giảm giá %s%%.", off)
         return subject, intro, ModuleSub.eHeroRecruit
     end,
     -- 福利多多-装备合成暴击
@@ -115,16 +121,20 @@ local WelfareActivity = {
     end,
     -- 福利多多-血战妖域战功翻倍
     [ModuleSub.eTimedWelfareMaxBDD] = function(extraInfo)
-        local times = tostring(extraInfo["RefNum"])
-        local subject = TR("战功翻倍")
-        local intro
-        if times == "2" then
-            intro = TR("活动期间内，血战妖域战功翻倍")
-        else
-            intro = string.format(TR("活动期间内，血战妖域战功翻%s倍"), timesStr[times] or times)
-        end
-
+        local times = numText(extraInfo["RefNum"])
+        local subject = string.format("Chiến Công x%s", times)
+        local intro = string.format("Trong thời gian sự kiện, Chiến Công nhận ở Mộ Thần Binh gấp %s lần, gồm cả Vượt Ải Nhanh và rương sao.", times)
         return subject, intro, ModuleSub.ePracticeBloodyDemonDomain
+    end,
+    -- 4431: đánh Yêu Vương rơi thêm đồ
+    [ModuleSub.eTimedBossDrop] = function(extraInfo)
+        local intro = string.format("Mỗi lượt đánh Yêu Vương có thể rơi thêm: %s. Đánh Toàn Lực tính 3 lượt.", dropText(extraInfo))
+        return "Yêu Vương rơi thêm quà", intro, ModuleSub.eBattleBoss
+    end,
+    -- 4433: đánh Ải Thường rơi thêm đồ
+    [ModuleSub.eTimedHolidayDrop] = function(extraInfo)
+        local intro = string.format("Mỗi trận thắng hoặc lượt quét Ải Thường có thể rơi thêm: %s.", dropText(extraInfo))
+        return "Ải Thường rơi thêm quà", intro, ModuleSub.eBattleNormal
     end,
 }
 

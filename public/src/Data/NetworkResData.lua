@@ -118,10 +118,7 @@ NetworkResData = {
     --需要踢掉的限时活动
     mNeedEliminateActivity =
     {
-        [ModuleSub.eTimedWelfareMaxJJC] = true,   -- "福利多多-競技場"
-        [ModuleSub.eTimedWelfareMaxYCJK] = true,    -- "福利多多-勇闖金庫"
-        [ModuleSub.eTimedWelfareMaxDWDH] = true, -- "福利多多-鬥武大會"
-        [ModuleSub.eTimedWelfareMaxBDD] = true,  -- "福利多多-血戰妖域戰功翻倍"
+        -- Bốn loại nhân thưởng nay có trang riêng trong màn Sự Kiện nên không bỏ qua nữa
     }
 
 }

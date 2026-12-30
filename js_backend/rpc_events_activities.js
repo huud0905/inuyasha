@@ -1301,11 +1301,12 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     let state = _state(conn, player_id, feature, { Claimed: false });
     const bountyEntries = rewardTable(conn, "login.gifts", { _reward_entry }).bounty;
     const bountyReward = _groups(bountyEntries);
+    const bountyEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [6900] }, end_time);
     if (key.endsWith(".getinfo")) {
       return ok({
         BaseGetGameResourceList: bountyReward,
         BaseGetGameRes: bountyReward,
-        EndDate: end_time,
+        EndDate: bountyEnd,
         TriggerLv: 20,
       });
     }
@@ -1325,11 +1326,12 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     let state = _state(conn, player_id, feature, { Claimed: false });
     const spikeEntries = rewardTable(conn, "login.gifts", { _reward_entry }).spike;
     const spikeReward = _groups(spikeEntries);
+    const saleEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [6800] }, end_time);
     if (key.endsWith(".getinfo")) {
       return ok({
         BaseGetGameResourceList: spikeReward,
         BaseGetGam: spikeReward,
-        EndDate: end_time,
+        EndDate: saleEnd,
         ReceiveMoney: 0,
         TriggerLv: 10,
       });
@@ -3943,8 +3945,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   // Limited-time purchase activities (TimeSpikeKingLayer).
   if (key.startsWith("timesmiaosha.")) {
     const feature = "times_miaosha";
-    _eventEpoch(conn, player_id, "times_miaosha", [4431, 6314, 6414], () => _epochResetFeature(conn, player_id, feature));
-    const spikeEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4431, 6314, 6414] }, end_time);
+    _eventEpoch(conn, player_id, "times_miaosha", [7000], () => _epochResetFeature(conn, player_id, feature));
+    const spikeEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [7000] }, end_time);
     const spikeCatalog = rewardTable(conn, "spike.shop", {});
     let state = _state(conn, player_id, feature, { Received: {} });
     if (!state.Received || typeof state.Received !== "object") state.Received = {};

@@ -57,21 +57,26 @@ local TimedActivityList = {
         id   = ModuleSub.eTimedMountExchange,
         name = TR("限时飞行精灵"), module= "TimedMountExchangeLayer", image = "xshd_42.png", title= "", background= "xshd_37.jpg",
     },
-    --[[[ModuleSub.eTimedWelfareMaxJJC] = {
+    [ModuleSub.eTimedWelfareMaxJJC] = {
         id= ModuleSub.eTimedWelfareMaxJJC,
-        name = TR("福利多多-竞技场"), module= "TimedWelfare", image = "xshd_42.png", title= "xshd_22.png", background= "xshd_37.jpg",
+        name = "Phúc Lợi Đấu Trường", module= "TimedWelfare", image = "xshd_42.png", title= "xshd_22.png", background= "xshd_37.jpg",
     },
-    ]]
-    --[[[ModuleSub.eTimedWelfareMaxDWDH] = {
+    [ModuleSub.eTimedWelfareMaxDWDH] = {
         id= ModuleSub.eTimedWelfareMaxDWDH,
-        name = TR("福利多多-斗武大会"), module= "TimedWelfare", image = "xshd_42.png", title= "xshd_22.png", background= "xshd_37.jpg",
+        name = "Phúc Lợi Đấu Võ", module= "TimedWelfare", image = "xshd_42.png", title= "xshd_22.png", background= "xshd_37.jpg",
     },
-    ]]
-    --[[[ModuleSub.eTimedWelfareMaxYCJK] = {
+    [ModuleSub.eTimedWelfareMaxYCJK] = {
         id= ModuleSub.eTimedWelfareMaxYCJK,
-        name = TR("福利多多-勇闯金库"), module= "TimedWelfare", image = "xshd_42.png", title= "xshd_22.png", background= "xshd_37.jpg",
+        name = "Phúc Lợi Kho Vàng", module= "TimedWelfare", image = "xshd_42.png", title= "xshd_22.png", background= "xshd_37.jpg",
     },
-    ]]
+    [ModuleSub.eTimedBossDrop] = {
+        id= ModuleSub.eTimedBossDrop,
+        name = "Yêu Vương Rơi Quà", module= "TimedWelfare", image = "xshd_42.png", title= "xshd_22.png", background= "xshd_37.jpg",
+    },
+    [ModuleSub.eTimedHolidayDrop] = {
+        id= ModuleSub.eTimedHolidayDrop,
+        name = "Ải Thường Rơi Quà", module= "TimedWelfare", image = "xshd_42.png", title= "xshd_22.png", background= "xshd_37.jpg",
+    },
     [ModuleSub.eTimedWelfareMaxEquip] = {
         id= ModuleSub.eTimedWelfareMaxEquip,
         name = TR("福利多多-装备召唤打折"), module= "TimedWelfare", image = "xshd_42.png", title= "xshd_21.png", background= "xshd_37.jpg",
@@ -88,12 +93,10 @@ local TimedActivityList = {
         id= ModuleSub.eTimedWelfareEquipCallCrid,
         name = TR("福利多多-装备召唤暴击"), module= "TimedWelfare", image = "xshd_42.png", title= "xshd_19.png", background= "xshd_37.jpg",
     },
-    --[[
     [ModuleSub.eTimedWelfareMaxBDD] = {
         id= ModuleSub.eTimedWelfareMaxBDD,
-        name = TR("福利多多-血战妖域战功翻倍"), module= "TimedWelfare", image = "xshd_42.png", title= "xshd_19.png", background= "xshd_37.jpg",
+        name = "x2 Chiến Công", module= "TimedWelfare", image = "xshd_42.png", title= "xshd_19.png", background= "xshd_37.jpg",
     },
-    ]]
     [ModuleSub.eTimedWishingTree] = {
         id= ModuleSub.eTimedWishingTree,
         name = TR("许愿树"), module= "TimedPrayTree", image = "xshd_41.png", title= "xshd_24.png", background= "xshd_37.jpg",

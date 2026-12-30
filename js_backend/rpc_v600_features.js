@@ -35,6 +35,14 @@ import {
 } from "./pet_skills.js";
 import { noteHistory } from "./player_history.js";
 import { _build_remote_formation } from "./rpc_pvp_social_part1.js";
+import { getActiveEventEndTime } from "./admin_engine.js";
+import { timesNum, welfareTimes } from "./event_effects.js";
+
+// Giờ kết thúc theo lịch đặt trong adnim; không có lịch thì giữ mốc cũ còn hạn, hoặc 7 ngày
+function scheduledEnd(conn, moduleSub, savedEnd, now) {
+  const saved = Math.trunc(Number(savedEnd)) || 0;
+  return getActiveEventEndTime(conn, { moduleSubs: [moduleSub] }, saved > now ? saved : now + 7 * 86400);
+}
 import {
   load_feature_state,
   save_feature_state,
@@ -3720,9 +3728,7 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     const syncedRewardStr = [...mergedClaimedCircles].join(",");
     st.Info.Reward = syncedRewardStr;
     st.Info.RewardIdStr = syncedRewardStr;
-    if (!toInt(st.Info.EndDate, 0) || toInt(st.Info.EndDate, 0) < now) {
-      st.Info.EndDate = now + 7 * 86400;
-    }
+    st.Info.EndDate = scheduledEnd(conn, 10101, st.Info.EndDate, now);
     // Sync ChargeMoney with timed_charge.ChargeNum if player recharged before Millionaire hook existed
     const tcForMil = load_feature_state(conn, playerId, "timed_charge", () => ({ ChargeNum: 0 }));
     st.ChargeMoney = Math.max(toInt(st.ChargeMoney, 0), toInt(tcForMil?.ChargeNum, 0));
@@ -3854,7 +3860,7 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
       ChipBuyInfo: defaultChipBuy(),
     }));
     if (!st.ActivityInfo || typeof st.ActivityInfo !== "object") st.ActivityInfo = { ShowEndDate: now + 7 * 86400, Score: 0 };
-    if (!toInt(st.ActivityInfo.ShowEndDate, 0)) st.ActivityInfo.ShowEndDate = toInt(st.ActivityInfo.EndDate, now + 7 * 86400);
+    st.ActivityInfo.ShowEndDate = scheduledEnd(conn, 8400, st.ActivityInfo.ShowEndDate ?? st.ActivityInfo.EndDate, now);
     st.ActivityInfo.Score = Math.max(0, toInt(st.ActivityInfo.Score ?? st.ActivityInfo.TotalScore, 0));
     // Also read real mount ownership if stored in goddomain state
     const gdSt = load_feature_state(conn, playerId, "v600_goddomain", () => null);
@@ -3997,7 +4003,7 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
         : [];
       st.Info.Reward = [...new Set(legacyDraw)].join(",");
     }
-    st.Info.EndDate = toInt(st.Info.EndDate, 0) > now ? toInt(st.Info.EndDate, now + 7 * 86400) : now + 7 * 86400;
+    st.Info.EndDate = scheduledEnd(conn, 11201, st.Info.EndDate, now);
 
     st.DailyRelation = buildDefaultDailyRelation();
     st.Reward = buildDefaultBoxRewards();
@@ -4051,18 +4057,18 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
       : toInt(chargeState?.ChargeNum, 0);
     st.ChargeMoney = realCharge;
     const savedConfig = Array.isArray(st.Config) ? st.Config : [];
+    const palaceEnd = scheduledEnd(conn, 8500, 0, now);
     st.Config = defaultPalaceCfg().map((cfg) => {
       const saved = savedConfig.find((row) => toInt(row?.Id, 0) === cfg.Id);
       const needVal = toInt(cfg.ChargeMoney ?? cfg.NeedCharge, 10);
       const resStr = String(cfg.GetResource || cfg.Reward || "1111,0,200");
-      const endDate = toInt(saved?.EndDate, 0);
       return {
         ...cfg,
         NeedCharge: needVal,
         ChargeMoney: needVal,
         Reward: resStr,
         GetResource: resStr,
-        EndDate: endDate > 0 && endDate >= now ? endDate : cfg.EndDate,
+        EndDate: palaceEnd,
         IsReceive: toInt(saved?.IsReceive, 0) === 2 ? 2 : (realCharge >= needVal ? 1 : 0),
       };
     });
@@ -4264,7 +4270,7 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
 
     const addIntegral = 10 * n;
     state.Integral = toInt(state.Integral, 100) + addIntegral;
-    state.GDDHCoin = toInt(state.GDDHCoin, 500) + 2 * n;
+    state.GDDHCoin = toInt(state.GDDHCoin, 500) + timesNum(2 * n, welfareTimes(conn, 4414));
     if (!unlimited) {
       const before = toInt(state.RankCount, 10);
       if (before >= 10 && before - n < 10) state.LastRecoveTime = Math.floor(Date.now() / 1000);

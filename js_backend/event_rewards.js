@@ -43,6 +43,8 @@ export const EVENT_TABLES_BY_SUB = Object.freeze({
   4432: Object.freeze(["tree.show", "tree.milestones", "tree.pool"]),
   6305: Object.freeze(["tree.show", "tree.milestones", "tree.pool"]),
   6405: Object.freeze(["tree.show", "tree.milestones", "tree.pool"]),
+  4431: Object.freeze(["boss.drop"]),
+  4433: Object.freeze(["stage.drop"]),
   4700: Object.freeze(["critical.tasks", "noel.lamps"]),
   6800: Object.freeze(["spike.shop"]),
   8500: Object.freeze(["palace.shop"]),
@@ -255,6 +257,15 @@ function normalize(value, template, key, path, budget, runtime = template, field
     if (path === key && (key === "tree.pool" || key === "egg.pool") &&
         !Number.isFinite(rows.reduce((sum, row) => sum + row.weight, 0))) {
       throw new RangeError(`${path}: tổng trọng số vượt giới hạn`);
+    }
+    // Bảng rơi đồ: chỉ nhận vật phẩm, không nhận Kim Cương, Vàng hay tướng
+    if (path === key && (key === "boss.drop" || key === "stage.drop")) {
+      for (const row of rows) {
+        if (!(row.Rate > 0 && row.Rate <= 100)) throw new RangeError(`${path}: tỉ lệ rơi phải trên 0 và không quá 100 (%)`);
+        if (!String(row.GetResource).split("||").every((one) => /^16\d\d,16\d{6},[1-9]\d{0,4}$/.test(one))) {
+          throw new RangeError(`${path}: chỉ được dùng vật phẩm mã 16xx, không dùng Kim Cương hay Vàng`);
+        }
+      }
     }
     return rows;
   }

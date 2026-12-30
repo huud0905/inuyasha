@@ -25,6 +25,7 @@ import * as rpc_economy_shops from "./rpc_economy_shops.js";
 import * as mp from "./multiplayer_store.js";
 import * as admin_engine from "./admin_engine.js";
 import * as rules from "./pvp_inter_rules.js";
+import { timesNum, welfareTimes } from "./event_effects.js";
 import { mergeAvatarDiff, mergeAvatars } from "./avatar_merge.js";
 
 function _isPlainObject(val) {
@@ -557,10 +558,12 @@ function _reconcile_pvp_last_fight(conn, player_id, state, ctx, finalWin) {
       lf.synced = true;
       save_feature_state(conn, player_id, "pvp", state);
 
+      // Hệ số Danh Vọng lấy lúc vào trận, sự kiện hết giữa chừng vẫn trả đúng số đã hứa
+      const prestige = Math.max(1, Number(lf.prestigeTimes) || 1);
       const diffRewardGroup = {
         PlayerAttr: [
           { ResourceTypeSub: 1112, ModelId: 0, Num: 1000, Count: 1000 },
-          { ResourceTypeSub: 1115, ModelId: 0, Num: 150, Count: 150 },
+          { ResourceTypeSub: 1115, ModelId: 0, Num: timesNum(250, prestige) - timesNum(100, prestige), Count: timesNum(250, prestige) - timesNum(100, prestige) },
           ...firstRankExtras,
         ],
         Goods: [{ ResourceTypeSub: 1605, ModelId: 16050001, GoodsModelId: 16050001, Num: 1, Count: 1 }],
@@ -570,7 +573,7 @@ function _reconcile_pvp_last_fight(conn, player_id, state, ctx, finalWin) {
         {
           PlayerAttr: [
             { ResourceTypeSub: 1112, ModelId: 0, Num: 1500, Count: 1500 },
-            { ResourceTypeSub: 1115, ModelId: 0, Num: 250, Count: 250 },
+            { ResourceTypeSub: 1115, ModelId: 0, Num: timesNum(250, prestige), Count: timesNum(250, prestige) },
             ...firstRankExtras,
           ],
           Goods: [{ ResourceTypeSub: 1605, ModelId: 16050001, GoodsModelId: 16050001, Num: 1, Count: 1 }],
@@ -732,7 +735,10 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
       mp.recordEnemyAttack(conn, player_id, target_pid, "pvp");
     }
 
+    const prestigeTimes = welfareTimes(conn, 4413); // Phúc Lợi Đấu Trường
+    const prestigeGain = timesNum(isWin ? 250 : 100, prestigeTimes);
     state.lastFight = {
+      prestigeTimes,
       fightId: uuid4(),
       targetId: target_pid,
       targetRank: opp_rank,
@@ -751,7 +757,7 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
 
     const playerAttrs = [
       { ResourceTypeSub: 1112, ModelId: 0, Num: isWin ? 1500 : 500, Count: isWin ? 1500 : 500 },
-      { ResourceTypeSub: 1115, ModelId: 0, Num: isWin ? 250 : 100, Count: isWin ? 250 : 100 },
+      { ResourceTypeSub: 1115, ModelId: 0, Num: prestigeGain, Count: prestigeGain },
       ...firstRankExtras,
     ];
     const reward_group = {
@@ -871,10 +877,11 @@ export function _handle_pvp(conn, player_id, key, data, ctx) {
     if (!staOk) {
       return err("Không đủ Thể lực/Tinh lực để càn quét 5 lần");
     }
+    const sweepPrestige = timesNum(1250, welfareTimes(conn, 4413));
     const reward_group = {
       PlayerAttr: [
         { ResourceTypeSub: 1112, ModelId: 0, Num: 7500, Count: 7500 },
-        { ResourceTypeSub: 1115, ModelId: 0, Num: 1250, Count: 1250 },
+        { ResourceTypeSub: 1115, ModelId: 0, Num: sweepPrestige, Count: sweepPrestige },
       ],
       Goods: [{ ResourceTypeSub: 1605, ModelId: 16050001, GoodsModelId: 16050001, Num: 5, Count: 5 }],
     };

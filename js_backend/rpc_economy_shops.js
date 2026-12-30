@@ -30,6 +30,8 @@ import { trustClaimedWin } from "./pve_win_check.js";
 import { kc2027On } from "./kc_2027.js";
 import { charge_sweep } from "./sweep_cost.js";
 import { FIGHT_HP, tuneBoss } from "./yeu_vuong.js";
+import { activeDrops, rollDrops } from "./event_effects.js";
+import { merge_reward_dict } from "./apk_config_engine.js";
 import { mergeAvatarDiff, mergeAvatars } from "./avatar_merge.js";
 
 const emptyObject = () => ({});
@@ -1147,6 +1149,9 @@ export function _round32g_boss(conn, player_id, method, data, ctx, now) {
             if (!bossAlive) stones += 10;
             if (advancedBoss) stones *= 2;
             const rewards = [_round32g_reward(2000, stones)];
+            // Sự kiện 4431: rơi thêm, Đánh Toàn Lực tính như 3 lượt; gộp vào nhóm đầu để màn thắng hiện ra
+            const eventDrop = rollDrops(activeDrops(conn, 4431), cost);
+            if (eventDrop) rewards[0] = merge_reward_dict(rewards[0], eventDrop);
             if (!bossAlive) {
                 info.NextBoss.NCount = Math.max(0, (Number(info.NextBoss.NCount) || 5) - 1);
                 const killGold = Math.max(2000, Number(boss.DropResource?.Num || 2000));

@@ -13,7 +13,7 @@ import { dropPlayerInvite, inviteOn } from "./invite.js";
 import * as vietqr from "./vietqr_engine.js";
 import { revokeBattlePassPremium } from "./battle_pass.js";
 import { defaultRewardCenter, markDoubleUsed, paidTotalVnd, restoreFirstDoubleUsed, syncFirstChargeGifts, trimFirstChargeOrderHistory, usedDoubleProducts, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
-import { doublePhaseStart } from "./event_rewards.js";
+import { doublePhaseStart, rewardTable } from "./event_rewards.js";
 import { feature2027On } from "./feature_2027.js";
 import { petSkillByBook } from "./pet_skills.js";
 import { markAvatarDirty } from "./avatar_sync_queue.js";
@@ -157,12 +157,12 @@ export const EVENT_PRESETS = [
   // 4. Phúc Lợi x2 & Giảm Giá (4413..4420)
   { category: "Phúc Lợi x2 & Giảm Giá", moduleSub: 4413, activityId: 4413, activityEnumId: 13, name: "Phúc Lợi Đấu Trường" },
   { category: "Phúc Lợi x2 & Giảm Giá", moduleSub: 4414, activityId: 4414, activityEnumId: 14, name: "Phúc Lợi Đấu Võ Đại Hội" },
-  { category: "Phúc Lợi x2 & Giảm Giá", moduleSub: 4415, activityId: 4415, activityEnumId: 15, name: "Phúc Lợi Kim Khố" },
+  { category: "Phúc Lợi x2 & Giảm Giá", moduleSub: 4415, activityId: 4415, activityEnumId: 15, name: "Phúc Lợi Kho Vàng" },
   { category: "Phúc Lợi x2 & Giảm Giá", moduleSub: 4416, activityId: 4416, activityEnumId: 16, name: "Giảm Giá Triệu Hồi Trang Bị" },
   { category: "Phúc Lợi x2 & Giảm Giá", moduleSub: 4417, activityId: 4417, activityEnumId: 17, name: "Giảm Giá Chiêu Mộ Tướng" },
   { category: "Phúc Lợi x2 & Giảm Giá", moduleSub: 4418, activityId: 4418, activityEnumId: 18, name: "Bạo Kích Ghép Trang Bị" },
   { category: "Phúc Lợi x2 & Giảm Giá", moduleSub: 4419, activityId: 4419, activityEnumId: 19, name: "Bạo Kích Triệu Hồi Trang Bị" },
-  { category: "Phúc Lợi x2 & Giảm Giá", moduleSub: 4420, activityId: 4420, activityEnumId: 20, name: "x2 Chiến Công Huyết Chiến Yêu Vực" },
+  { category: "Phúc Lợi x2 & Giảm Giá", moduleSub: 4420, activityId: 4420, activityEnumId: 20, name: "x2 Chiến Công Mộ Thần Binh" },
 
   // 5. Đua Top Xếp Hạng (4421, 4422, 4430)
   { category: "Đua Top Xếp Hạng", moduleSub: 4421, activityId: 4421, activityEnumId: 21, name: "Đua Top Nạp" },
@@ -199,8 +199,8 @@ export const EVENT_PRESETS = [
   { category: "Sự Kiện v600", moduleSub: 10101, activityId: 10101, activityEnumId: 104, name: "v600 - Đại Phú Ông (Millionaire)" },
   { category: "Sự Kiện v600", moduleSub: 8400, activityId: 8400, activityEnumId: 102, name: "v600 - Đổi Phi Hành Khí Hạn Giờ" },
   { category: "Sự Kiện v600", moduleSub: 8500, activityId: 8500, activityEnumId: 47, name: "v600 - Bảo Tàng Sát Sinh Hoàn" },
-  { category: "Sự Kiện v600", moduleSub: 4431, activityId: 4431, activityEnumId: 39, name: "v600 - Phúc Lợi Rơi Đặc Biệt Boss" },
-  { category: "Sự Kiện v600", moduleSub: 4433, activityId: 4433, activityEnumId: 49, name: "v600 - Rơi Vật Phẩm Lễ Hội Hạn Giờ" },
+  { category: "Sự Kiện v600", moduleSub: 4431, activityId: 4431, activityEnumId: 39, name: "Yêu Vương Rơi Quà" },
+  { category: "Sự Kiện v600", moduleSub: 4433, activityId: 4433, activityEnumId: 49, name: "Ải Thường Rơi Quà" },
   { category: "Sự Kiện v600", moduleSub: 10701, activityId: 10701, activityEnumId: 105, name: "v600 - Phản Hồi Năng Động (ActiveFeedback)" },
   { category: "Sự Kiện v600", moduleSub: 11201, activityId: 11201, activityEnumId: 106, name: "v600 - Đua Top Tích Điểm Mới (IntegralRanking)" },
   { category: "Sự Kiện v600", moduleSub: 4430, activityId: 4430, activityEnumId: 45, name: "v600 - Đua Top Tích Điểm Nạp (TimedScoreRank)" },
@@ -786,6 +786,16 @@ export function saveAdminEvents(conn, list) {
   return normalized;
 }
 
+// Bảng rơi đồ của sự kiện 4431 (Yêu Vương) và 4433 (Ải Thường), sửa được trong adnim
+export const DROP_TABLE_BY_SUB = Object.freeze({ 4431: "boss.drop", 4433: "stage.drop" });
+
+// Danh sách món và tỉ lệ để màn hình hiện đúng bảng đang chạy
+function dropPreview(conn, moduleSub) {
+  const key = DROP_TABLE_BY_SUB[moduleSub];
+  if (!conn || !key) return null;
+  return rewardTable(conn, key, {}).map((row) => ({ R: row.GetResource, P: row.Rate }));
+}
+
 const WELFARE_REF_DEFAULTS = Object.freeze({
   4413: 2,
   4414: 2,
@@ -813,8 +823,9 @@ function normalizeWelfareRefNum(moduleSub, rawRefNum) {
   if (!raw) return defVal;
   const n = Number(raw);
   if (!Number.isFinite(n)) return defVal;
-  const maxVal = mod === 4416 || mod === 4417 ? 100 : 1000;
-  return Math.max(1, Math.min(maxVal, Math.trunc(n)));
+  // Loại nhân thưởng: nhiều nhất 10 lần; Kim Khố ghi phần trăm nên từ 100 tới 1000
+  const [minVal, maxVal] = mod === 4416 || mod === 4417 ? [1, 100] : mod === 4415 ? [100, 1000] : [1, 10];
+  return Math.max(minVal, Math.min(maxVal, Math.trunc(n)));
 }
 
 export function getActiveTimedActivityOpenInfo(conn, nowSec = null, serverId = null) {
@@ -865,6 +876,7 @@ export function getActiveTimedActivityOpenInfo(conn, nowSec = null, serverId = n
     const endDateVal = endTs || (now + 7 * 86400);
     const startDateVal = startTs > 0 ? startTs : Math.max(0, endDateVal - 7 * 86400);
     const refNumVal = normalizeWelfareRefNum(ev.moduleSub, ev.refNum);
+    const drops = dropPreview(conn, mp.safeInt(ev.moduleSub, 0));
     out[key].push({
       ActivityId: ev.activityId,
       Name: ev.name,
@@ -874,6 +886,7 @@ export function getActiveTimedActivityOpenInfo(conn, nowSec = null, serverId = n
       ExtraInfo: {
         ActivityEnumId: ev.activityEnumId,
         ...(refNumVal !== undefined ? { RefNum: refNumVal } : {}),
+        ...(drops ? { Drops: drops } : {}),
       },
     });
   }

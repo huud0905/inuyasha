@@ -74,6 +74,36 @@ local HelpText = {
         "3. Sáng đủ 10 đèn thì Cây Thông rực sáng và bạn nhận quà lớn nhất.",
         "4. " .. CLOSE_LINE,
     },
+    ["4413"] = {
+        "1. Trong thời gian sự kiện, đánh Quyết Đấu nhận nhiều Danh Vọng hơn, số lần nhân ghi trên màn hình.",
+        "2. Tính cho cả trận thắng, trận thua và Khiêu Chiến Nhanh. Quà xếp hạng hằng ngày không được nhân.",
+        "3. Bạn không cần nhận gì cả, cứ đánh như bình thường.",
+    },
+    ["4414"] = {
+        "1. Trong thời gian sự kiện, đánh Đấu Võ nhận nhiều điểm đổi quà hơn, số lần nhân ghi trên màn hình.",
+        "2. Tính cho trận thắng và Khiêu Chiến Nhanh. Rương lượt đánh và điểm xếp hạng không được nhân.",
+        "3. Bạn không cần nhận gì cả, cứ đánh như bình thường.",
+    },
+    ["4415"] = {
+        "1. Trong thời gian sự kiện, Vàng nhận ở Kho Vàng tăng thêm như ghi trên màn hình.",
+        "2. Tính cho Vàng khi thắng ải, mở rương và vượt hết ải. Kim Cương và món khác giữ nguyên.",
+        "3. Bạn không cần nhận gì cả, cứ đánh như bình thường.",
+    },
+    ["4420"] = {
+        "1. Trong thời gian sự kiện, Chiến Công nhận ở Mộ Thần Binh được nhân lên như ghi trên màn hình.",
+        "2. Tính cho cả thắng ải, Vượt Ải Nhanh và rương sao. Màn chọn ải đã hiện số sau khi nhân.",
+        "3. Bạn không cần nhận gì cả, cứ đánh như bình thường.",
+    },
+    ["4431"] = {
+        "1. Trong thời gian sự kiện, mỗi lượt đánh Yêu Vương có thể rơi thêm món ghi trên màn hình, hạ được hay không đều tính.",
+        "2. Mỗi món có tỉ lệ riêng, có thể rơi nhiều món cùng lúc. Đánh Toàn Lực được tính như 3 lượt.",
+        "3. Món rơi vào thẳng túi và hiện ở màn kết quả.",
+    },
+    ["4433"] = {
+        "1. Trong thời gian sự kiện, mỗi trận thắng Ải Thường có thể rơi thêm món ghi trên màn hình.",
+        "2. Quét nhiều lượt thì mỗi lượt đều được tính. Ải Tinh Anh và Ác Mộng không tính.",
+        "3. Món rơi vào thẳng túi và hiện ở màn kết quả.",
+    },
     ["4416"] = {
         "1. Trong thời gian sự kiện, triệu hồi trang bị bằng Kim Cương được giảm giá như ghi trên màn hình.",
         "2. Giảm cho cả triệu hồi 1 lần và 10 lần.",

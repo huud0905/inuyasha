@@ -13,6 +13,7 @@ import * as apk_story_fap_engine from "./apk_story_fap_engine.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as rpc_economy_shops from "./rpc_economy_shops.js";
 import * as rpc_pvp_social from "./rpc_pvp_social.js";
+import { scaleAttr, welfareTimes } from "./event_effects.js";
 import {
     err,
     grant_reward_list,
@@ -915,8 +916,6 @@ export function _bddinfo_fight(conn, player_id, data, ctx) {
     bddTrackStars(state, delta_star);
     info.CanUseStarCount += delta_star;
     info.MaxStarCount = Math.max(info.MaxStarCount, info.StarCount);
-    state.Feats += 50;
-    info.Feats = state.Feats;
 
     if (state.NodeInfo.every((node) => node.Passed)) {
         const floor_stars = state.NodeInfo.reduce((sum, node) => sum + _as_int(node.StarCount), 0);
@@ -930,12 +929,14 @@ export function _bddinfo_fight(conn, player_id, data, ctx) {
     const reward_flat = [
         ...apk_full_parity_engine.resolve_bdd_point_reward(node_id, star, false),
         _bdd_currency(1112, bdd.BDD_WIN_GOLD), _bdd_currency(1117, bdd.BDD_WIN_SOUL),
+        _bdd_currency(1124, 50), // Chiến Công cố định mỗi ải, để trong quà cho màn kết quả hiện đủ
     ];
     for (let d = prev_star + 1; d <= new_star; d += 1) {
         reward_flat.push(...apk_full_parity_engine.resolve_bdd_first_pass_reward(node_id, d));
     }
-    let reward_groups = apk_full_parity_engine.flat_list_to_grant_groups(reward_flat);
+    let reward_groups = apk_full_parity_engine.flat_list_to_grant_groups(bdd.mergeFlat(reward_flat));
     if (reward_groups.length === 0) [reward_groups] = _make_reward_groups(5000, 0, 250);
+    scaleAttr(reward_groups, 1124, welfareTimes(conn, 4420)); // x2 Chiến Công
     const { grantGroups, feats } = _bdd_take_feats(state, reward_groups);
     const avatar = grantGroups.some((group) => Object.values(group).some(hasEntries))
         ? _safe_grant(conn, player_id, grantGroups, ctx)
@@ -992,6 +993,7 @@ export function _bddinfo_onekeymax(conn, player_id, data, ctx) {
     }
 
     const reward_groups = apk_full_parity_engine.flat_list_to_grant_groups(bdd.mergeFlat(flat));
+    scaleAttr(reward_groups, 1124, welfareTimes(conn, 4420));
     const { grantGroups, feats } = _bdd_take_feats(state, reward_groups);
     const avatar = grantGroups.some((group) => Object.values(group).some(hasEntries))
         ? _safe_grant(conn, player_id, grantGroups, ctx)
@@ -1045,6 +1047,7 @@ export function _bddinfo_rewardbox(conn, player_id, data, ctx) {
         apk_full_parity_engine.resolve_bdd_star_box_reward(floor_id, stars),
     );
     if (reward_groups.length === 0) return err("Không tìm thấy phần thưởng!");
+    scaleAttr(reward_groups, 1124, welfareTimes(conn, 4420));
     state._LegacyBoxRewardIds = legacy_ids.slice();
     state._BoxClaims = claims;
     claims[claim_key] = true;
