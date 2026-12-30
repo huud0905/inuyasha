@@ -274,7 +274,7 @@ function BootLoadingScene:refreshVersionLabel()
             resolved = v
         end
     end
-    local verStr = (resolved ~= "") and ("Phiên bản: " .. resolved) or ""
+    local verStr = (resolved ~= "") and ("Phiên bản: " .. (AppVersionLabel or tostring)(resolved)) or ""
     if verStr ~= self.mLastVerText then
         self.mLastVerText = verStr
         self.mVerLabel:setString(verStr)

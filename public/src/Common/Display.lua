@@ -723,4 +723,17 @@ layer:registerScriptHandler(onNodeEvent)
 return layer
 end
 
+-- Chuyển đổi số phiên bản rN sang nhãn v2.0.K từ sau 0h 1/1/2027 (1798736400)
+function AppVersionLabel(ver)
+    if os.time() >= 1798736400 then
+        local n = string.match(tostring(ver), "^r(%d+)$")
+        if n then
+            local k = tonumber(n) - 898
+            if k < 0 then k = 0 end
+            return "v2.0." .. k
+        end
+    end
+    return ver
+end
+
 return display

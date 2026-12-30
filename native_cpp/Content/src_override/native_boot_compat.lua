@@ -818,7 +818,7 @@ local function installLuaRuntimeShims(onlyOtaBridges)
 
                 local fontFile = (type(_G.__inuResolveVietnameseFont) == "function" and _G.__inuResolveVietnameseFont(DEFAULT_FONT_FILE))
                     or DEFAULT_FONT_FILE
-                local verLabel = ver ~= "" and (" " .. ver) or ""
+                local verLabel = ver ~= "" and (" " .. (_G.AppVersionLabel and _G.AppVersionLabel(ver) or ver)) or ""
                 local title = cc.Label:createWithTTF("Đã tải xong bản cập nhật" .. verLabel .. ".", fontFile, 26)
                 local instruction = cc.Label:createWithTTF("Chạm vào màn hình để đóng game, sau đó mở lại.", fontFile, 26)
                 if not (title and instruction) then return false end
@@ -923,10 +923,12 @@ local function installLuaRuntimeShims(onlyOtaBridges)
                     if totalFiles > 0 then
                         pct = math.max(5, math.min(99, math.floor((doneFiles / totalFiles) * 100)))
                     end
-                    local msg = string.format("Đang cập nhật phiên bản %s (%d/%d)...", remoteVer ~= "" and remoteVer or "mới", doneFiles, totalFiles)
+                    local showVer = remoteVer ~= "" and (_G.AppVersionLabel and _G.AppVersionLabel(remoteVer) or remoteVer) or "mới"
+                    local msg = string.format("Đang cập nhật phiên bản %s (%d/%d)...", showVer, doneFiles, totalFiles)
                     return pct, false, false, "updating", msg
                 elseif st == 5 then
-                    local verLabel = remoteVer ~= "" and (" (" .. remoteVer .. ")") or ""
+                    local dispVer = remoteVer ~= "" and (_G.AppVersionLabel and _G.AppVersionLabel(remoteVer) or remoteVer) or ""
+                    local verLabel = dispVer ~= "" and (" (" .. dispVer .. ")") or ""
                     local alreadyRebootedThisVer = (remoteVer ~= "" and tostring(_G.__INU_NATIVE_OTA_REBOOTED_VER__ or "") == remoteVer)
                     local manualReqAt = tonumber(_G.__INU_MANUAL_OTA_REQ_TIME__ or 0) or 0
                     if manualReqAt > 0 and (os.clock() - manualReqAt) < 0.6 and alreadyRebootedThisVer then
@@ -954,7 +956,8 @@ local function installLuaRuntimeShims(onlyOtaBridges)
                     return 100, true, false, "up_to_date", "Đã áp dụng phiên bản mới nhất" .. verLabel
                 elseif st == 4 then
                     _nativeUpdDone = true
-                    local verLabel = remoteVer ~= "" and (" (" .. remoteVer .. ")") or ""
+                    local dispVer = remoteVer ~= "" and (_G.AppVersionLabel and _G.AppVersionLabel(remoteVer) or remoteVer) or ""
+                    local verLabel = dispVer ~= "" and (" (" .. dispVer .. ")") or ""
                     return 100, true, false, "up_to_date", "Đã là phiên bản mới nhất" .. verLabel
                 else
                     _nativeUpdDone = true

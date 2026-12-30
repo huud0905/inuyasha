@@ -472,7 +472,7 @@ function SettingLayer:ctor()
                         local doneF = tonumber(p.completedFiles) or 0
                         local totalF = tonumber(p.totalFiles) or 0
                         if self.mFooterRight and not tolua.isnull(self.mFooterRight) then
-                            self.mFooterRight:setString(string.format("Đang tải %s (%d/%d)...", verShow, doneF, totalF))
+                            self.mFooterRight:setString(string.format("Đang tải %s (%d/%d)...", (AppVersionLabel or tostring)(verShow), doneF, totalF))
                         end
                         if ticks >= 240 then
                             self._otaPollNode:stopAllActions()
@@ -483,24 +483,24 @@ function SettingLayer:ctor()
                             _G.__INU_NATIVE_OTA_APPLIED_VER__ = verShow
                         end
                         _G.__INU_PENDING_SOFT_REBOOT_VER__ = nil
-                        triggerSoftRebootSafe(verShow, "Đã tải xong " .. verShow .. "! Đang tự nạp lại game...")
+                        triggerSoftRebootSafe(verShow, "Đã tải xong " .. (AppVersionLabel or tostring)(verShow) .. "! Đang tự nạp lại game...")
                         return
                     elseif st == 4 then
                         self._otaPollNode:stopAllActions()
                         if hadPendingRebootVer and type(_G.__INU_TRIGGER_SOFT_REBOOT__) == "function" then
                             _G.__INU_PENDING_SOFT_REBOOT_VER__ = nil
-                            triggerSoftRebootSafe(hadPendingRebootVer, "Đang nạp bản cập nhật " .. hadPendingRebootVer .. "...")
+                            triggerSoftRebootSafe(hadPendingRebootVer, "Đang nạp bản cập nhật " .. (AppVersionLabel or tostring)(hadPendingRebootVer) .. "...")
                             return
                         end
                         if self.mFooterRight and not tolua.isnull(self.mFooterRight) then
-                            self.mFooterRight:setString(string.format("Phiên bản: %s (%s)", getAppVersionText(), platLabel))
+                            self.mFooterRight:setString(string.format("Phiên bản: %s (%s)", (AppVersionLabel or tostring)(getAppVersionText()), platLabel))
                         end
-                        ui.showFlashView({ parent = self, text = "Đã là phiên bản mới nhất (" .. verShow .. ")!" })
+                        ui.showFlashView({ parent = self, text = "Đã là phiên bản mới nhất (" .. (AppVersionLabel or tostring)(verShow) .. ")!" })
                         return
                     elseif st == 6 or ticks >= 60 then
                         self._otaPollNode:stopAllActions()
                         if self.mFooterRight and not tolua.isnull(self.mFooterRight) then
-                            self.mFooterRight:setString(string.format("Phiên bản: %s (%s)", getAppVersionText(), platLabel))
+                            self.mFooterRight:setString(string.format("Phiên bản: %s (%s)", (AppVersionLabel or tostring)(getAppVersionText()), platLabel))
                         end
                         ui.showFlashView({ parent = self, text = "Chưa kiểm tra được bản mới, vui lòng thử lại sau." })
                         return
@@ -536,21 +536,21 @@ function SettingLayer:ctor()
                         self._otaPollNode:stopAllActions()
                         local verNow = getAppVersionText()
                         if self.mFooterRight and not tolua.isnull(self.mFooterRight) then
-                            self.mFooterRight:setString(string.format("Phiên bản: %s (%s)", verNow, platLabel))
+                            self.mFooterRight:setString(string.format("Phiên bản: %s (%s)", (AppVersionLabel or tostring)(verNow), platLabel))
                         end
                         if stage == "up_to_date" then
-                            ui.showFlashView({ parent = self, text = "Đã là phiên bản mới nhất (" .. verNow .. ")!" })
+                            ui.showFlashView({ parent = self, text = "Đã là phiên bản mới nhất (" .. (AppVersionLabel or tostring)(verNow) .. ")!" })
                         elseif stage == "offline" then
                             ui.showFlashView({ parent = self, text = "Chưa kiểm tra được bản mới, vui lòng thử lại sau." })
                         else
-                            ui.showFlashView({ parent = self, text = (msg and msg ~= "") and msg or ("Phiên bản hiện tại: " .. verNow) })
+                            ui.showFlashView({ parent = self, text = (msg and msg ~= "") and msg or ("Phiên bản hiện tại: " .. (AppVersionLabel or tostring)(verNow)) })
                         end
                         return
                     end
                     if ticks >= 120 then
                         self._otaPollNode:stopAllActions()
                         if self.mFooterRight and not tolua.isnull(self.mFooterRight) then
-                            self.mFooterRight:setString(string.format("Phiên bản: %s (%s)", getAppVersionText(), platLabel))
+                            self.mFooterRight:setString(string.format("Phiên bản: %s (%s)", (AppVersionLabel or tostring)(getAppVersionText()), platLabel))
                         end
                         ui.showFlashView({ parent = self, text = "Kiểm tra cập nhật hết thời gian, vui lòng thử lại sau." })
                     end
@@ -971,7 +971,7 @@ function SettingLayer:ctor()
     self.mBgSprite:addChild(footerLeft)
 
     local footerRight = ui.newLabel({
-        text = string.format("Phiên bản: %s (%s)", getAppVersionText(), getPlatformLabel()),
+        text = string.format("Phiên bản: %s (%s)", (AppVersionLabel or tostring)(getAppVersionText()), getPlatformLabel()),
         size = 18,
         color = cc.c3b(80, 52, 28),
         font = _FONT_LiSHU,
