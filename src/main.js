@@ -4156,6 +4156,12 @@ async function loadResIndex(verTag = '20261210r509') {
     const res = await fetch(`public/res/res_index.json?v=${encodeURIComponent(verTag)}`);
     if (res.ok) {
       resIndex = await res.json();
+      // Vài mục ghi thừa "public/res/" ở đầu; nơi dùng sẽ tự thêm phần này.
+      const trim = (s) => String(s).replace(/^public\/res\//, '');
+      for (const [name, file] of Object.entries(resIndex.byName || {})) resIndex.byName[name] = trim(file);
+      for (const key of Object.keys(resIndex.sizes || {})) {
+        if (trim(key) !== key) resIndex.sizes[trim(key)] = resIndex.sizes[key];
+      }
       console.log(
         '[Boot] res_index.json loaded with',
         resIndex.totalFiles || Object.keys(resIndex.byName || {}).length,

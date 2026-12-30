@@ -53,6 +53,7 @@ local LAYERS = {
     [ModuleSub.eActiveFeedback] = { name = "Thưởng Năng Động", path = "Home.ActiveFeedbackLayer", redId = ModuleSub.eActiveFeedbackHongDian },
     [ModuleSub.eYiYuanDuoBao] = { name = "Đoạt Bảo", path = "TimedActivity.YiJiDuoBaoLayer" },
     [ModuleSub.eOpenContest] = { name = "Đua Top SV Mới", path = "OpenActivity.OpenSeriveCompetitionLayer" },
+    [ModuleSub.eSkinSpin] = { name = "Vòng Quay Skin", path = "ExtraActivity.SkinSpinLayer", image = "yh_1017.png" },
     [ModuleSub.eTrader] = { name = "Shop Giờ Vàng", path = "Store.LimitStoreScene", scene = true },
     [ModuleSub.eTheMillionaire] = { name = "Đại Phú Ông", path = "TimedActivity.DafuWengScene", scene = true },
     [ModuleSub.eIntegralRanking] = { name = "BXH Điểm", path = "TimedActivity.IntegralRankingScene", scene = true }
@@ -264,7 +265,7 @@ function EventCenterScene:buildCategories()
                     key = "l" .. mId,
                     name = def.name,
                     redId = def.redId or mId,
-                    image = TILES[mId] or (ICONS[entry.normalImage] and "ev_" .. entry.normalImage) or nil,
+                    image = def.image or TILES[mId] or (ICONS[entry.normalImage] and "ev_" .. entry.normalImage) or nil,
                     icon = TILES[mId] and ICONS[entry.normalImage] and "ev_" .. entry.normalImage or nil,
                     kind = def.scene and "scene" or "layer",
                     path = def.path,
@@ -678,7 +679,7 @@ function EventCenterScene:showEmbedded(item)
             local s = bgLayer.mBgSprite and bgLayer.mBgSprite:getScaleX() or 1
             local w = bgLayer.mBgSize and bgLayer.mBgSize.width or 1136
             local h = bgLayer.mBgSize and bgLayer.mBgSize.height or 640
-            if w == 1136 and h == 640 then
+            if w == 1136 and h == 640 and not layer.mFullArea then
                 w, h = 981, 560
             end
             vw, vh = w * s, h * s

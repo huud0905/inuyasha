@@ -153,6 +153,7 @@ export const EVENT_PRESETS = [
   { category: "Vui Chơi & Quay Thưởng", moduleSub: 4700, activityId: 4700, activityEnumId: 4700, name: "Thắp Sáng Noel" },
   { category: "Vui Chơi & Quay Thưởng", moduleSub: 6800, activityId: 6800, activityEnumId: 6800, name: "Giờ Vàng Giá Sốc (Săn Sale)" },
   { category: "Vui Chơi & Quay Thưởng", moduleSub: 6900, activityId: 6900, activityEnumId: 6900, name: "Treo Thưởng Hạn Giờ" },
+  { category: "Vui Chơi & Quay Thưởng", moduleSub: 12100, activityId: 12100, activityEnumId: 12100, name: "Vòng Quay Skin" },
 
   // 4. Phúc Lợi x2 & Giảm Giá (4413..4420)
   { category: "Phúc Lợi x2 & Giảm Giá", moduleSub: 4413, activityId: 4413, activityEnumId: 13, name: "Phúc Lợi Đấu Trường" },
@@ -1185,6 +1186,7 @@ export function getEffectiveModulesInfo(conn, serverId = null) {
   setModuleOpen(6300, hasFest63xx && !hasHoliday64xx);
   setModuleOpen(6400, hasHoliday64xx);
   setModuleOpen(9300, hasRecruit9300);
+  setModuleOpen(12100, activeKeys.includes("12100")); // Vòng Quay Skin
   setModuleOpen(7703, feature2027On()); // quà người quay lại, nút chỉ hiện với người có quà
   // Home-screen theme schedule (Vietnam time, UTC+7): Noel runs until the New Year start, then the
   // New Year lobby (5900) until the end date, after which the plain day/night lobby returns.

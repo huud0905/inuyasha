@@ -26,6 +26,7 @@ const EVENT_RPC = new Map([
   ["timedmountexchange.buychip", [8400]],
   ["timedmountexchange.exchange", [8400]],
   ["timespalacetreasures.receive", [8500]],
+  ["skinspin.draw", [12100]],
 ]);
 
 const MODULE_RPC = new Map([

@@ -39,6 +39,7 @@ local eventHubMembers = {
     [ModuleSub.eYiYuanDuoBao] = { order = 16 },
     [ModuleSub.eTrader] = { order = 17 },
     [ModuleSub.eTimedRecruit] = { order = 18 },
+    [ModuleSub.eSkinSpin] = { order = 19 },
 }
 
 -- 防沉迷处理, 弹出提醒
@@ -3143,6 +3144,16 @@ function HomeScene:createTopLayer()
                         layer:removeFromParent()
                     end,
                 })
+                self:addChild(self.mModalLayer)
+            end,
+        }, -- Vòng Quay Skin
+        {
+            normalImage = "yh_1017.png",
+            activityName = "Quay Skin",
+            muduleId = ModuleSub.eSkinSpin,
+            clickAction = function()
+                self:removeModalLayer()
+                self.mModalLayer = require("ExtraActivity.SkinSpinLayer").new()
                 self:addChild(self.mModalLayer)
             end,
         }, -- "限时秒杀"

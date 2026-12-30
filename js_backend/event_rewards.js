@@ -48,6 +48,7 @@ export const EVENT_TABLES_BY_SUB = Object.freeze({
   4700: Object.freeze(["critical.tasks", "noel.lamps"]),
   8500: Object.freeze(["palace.shop"]),
   10101: Object.freeze(["millionaire.lattice", "millionaire.circle"]),
+  12100: Object.freeze(["skinspin.pool", "skinspin.price"]),
   11201: Object.freeze(["score.rank", "score.box", "score.total"]),
   4407: Object.freeze(["charge.double"]),
   4429: Object.freeze(["charge.gift"]),
@@ -77,7 +78,7 @@ const MIRRORS = new Set(["HeroModelId", "EquipModelId", "TreasureModelId", "Good
 const RUNTIME_FIELDS = new Set(["EndDate", "IsReceive"]);
 const COUNT_FIELDS = new Set(["Count", "count", "Num", "Diamond", "BuyNum", "NeedNum", "NeedSpend"]);
 const NONEMPTY_TABLES = new Set([
-  "wheel.normal", "wheel.senior", "tree.pool", "tree.milestones", "egg.pool", "wechat.sign",
+  "wheel.normal", "wheel.senior", "tree.pool", "tree.milestones", "egg.pool", "wechat.sign", "skinspin.pool",
 ]);
 
 function toInt(value, fallback) {
@@ -256,6 +257,25 @@ function normalize(value, template, key, path, budget, runtime = template, field
     if (path === key && (key === "tree.pool" || key === "egg.pool") &&
         !Number.isFinite(rows.reduce((sum, row) => sum + row.weight, 0))) {
       throw new RangeError(`${path}: tổng trọng số vượt giới hạn`);
+    }
+    // Vòng Quay Skin: đúng một skin, còn lại là quà mồi (vật phẩm, mảnh skin, Vàng), không nhận Kim Cương
+    if (path === key && key === "skinspin.pool") {
+      let skins = 0;
+      for (const row of rows) {
+        if (/^(1901,1901\d{4}|2901,2901\d{4}),/.test(row.Res)) {
+          skins += 1;
+          if (!row.Res.endsWith(",1") || row.Res.includes("||")) throw new RangeError(`${path}: skin chỉ để số lượng 1`);
+        } else if (!/^(1112,0|(16\d\d|1508),\2\d{4}),[1-9]\d{0,8}$/.test(row.Res)) {
+          throw new RangeError(`${path}: quà mồi chỉ nhận một vật phẩm, mảnh skin hoặc Vàng, không nhận Kim Cương`);
+        }
+        if (!Number.isInteger(row.Tier) || row.Tier < 1 || row.Tier > 5) throw new RangeError(`${path}: Bậc là số từ 1 đến 5`);
+        if (!Number.isInteger(row.Weight) || row.Weight < 1 || row.Weight > 1_000_000) throw new RangeError(`${path}: Trọng số là số nguyên từ 1 đến 1.000.000`);
+      }
+      if (skins !== 1) throw new RangeError(`${path}: phải có đúng một skin, đang có ${skins}`);
+    }
+    if (path === key && key === "skinspin.price") {
+      if (rows.map((row) => row.Times).sort((a, b) => a - b).join() !== "1,10") throw new RangeError(`${path}: phải có đúng hai dòng, Times 1 và Times 10`);
+      for (const row of rows) requireCount(row.Price, path);
     }
     // Bảng rơi đồ: chỉ nhận vật phẩm, không nhận Kim Cương, Vàng hay tướng
     if (path === key && (key === "boss.drop" || key === "stage.drop")) {
