@@ -4144,7 +4144,7 @@ local function installNetworkCompat()
         SM.__index = SM
 
         function SM:create()
-            return setmetatable({ _wsId = 0, _listener = nil, _isExt = false }, self)
+            return setmetatable({ _wsId = 0, _listener = nil, _isExt = false, _opened = false, _pending = nil }, self)
         end
 
         -- Khi máy chủ đang tạm chuyển sang địa chỉ Render (HttpClient đặt __INU_FALLBACK_UNTIL) thì chat cũng đi theo.
@@ -4178,22 +4178,51 @@ local function installNetworkCompat()
             local ok, id = pcall(wsConnect, hostNow, tonumber(port) or 0, channel)
             if ok and type(id) == "number" and id > 0 then
                 self._wsId = id
+                self._opened = false
+                self._pending = nil
                 _G.__native_active_sockets[id] = self
                 return true
             end
             return false
         end
 
-        function SM:addMessageToSendQueue(msg)
+        function SM:_send(payload)
             local wsSend = _G.__host_ws_send or (_G.NativeNet and _G.NativeNet.wsSend)
-            if self._wsId and self._wsId > 0 and type(wsSend) == "function" then
-                pcall(wsSend, self._wsId, tostring(msg or ""))
+            if not (self._wsId and self._wsId > 0 and type(wsSend) == "function") then
+                return
+            end
+            if self._opened then
+                pcall(wsSend, self._wsId, payload)
+            else
+                self._pending = self._pending or {}
+                if #self._pending < 32 then
+                    self._pending[#self._pending + 1] = payload
+                end
             end
         end
 
+        function SM:_onNativeEvent(ev)
+            local nEv = tonumber(ev)
+            if nEv == 1 or nEv == 6 then
+                local list = self._pending
+                self._pending = nil
+                self._opened = true
+                if list then
+                    for i = 1, #list do
+                        self:_send(list[i])
+                    end
+                end
+            elseif nEv == 3 or nEv == 4 or nEv == 7 then
+                self._pending = nil
+            end
+        end
+
+        function SM:addMessageToSendQueue(msg)
+            self:_send(tostring(msg or ""))
+        end
+
         function SM:addIdMessageToSendQueue(reqId, msg)
-            local wsSend = _G.__host_ws_send or (_G.NativeNet and _G.NativeNet.wsSend)
-            if not (self._wsId and self._wsId > 0 and type(wsSend) == "function") then
+            if not (self._wsId and self._wsId > 0) then
                 return
             end
             local raw = tostring(msg or "")
@@ -4222,7 +4251,7 @@ local function installNetworkCompat()
                     end
                 end
             end
-            pcall(wsSend, self._wsId, payload)
+            self:_send(payload)
         end
 
         function SM:reconnect()
@@ -4248,6 +4277,8 @@ local function installNetworkCompat()
             end
             self._listener = nil
             self._isExt = false
+            self._pending = nil
+            self._opened = false
         end
 
         _G.SocketManager = SM
@@ -4280,6 +4311,7 @@ local function installNetworkCompat()
                                         if _G.__native_active_sockets[id] ~= mgr then break end
                                         local ev, payload, msgId = wsPoll(id)
                                         if not ev then break end
+                                        if type(mgr._onNativeEvent) == "function" then pcall(mgr._onNativeEvent, mgr, ev) end
                                         if type(extFn) == "function" then
                                             local okE, errE = pcall(extFn, ev, msgId or 0, payload)
                                             if not okE then safeLog("[ExtSocket Error]", errE) end
