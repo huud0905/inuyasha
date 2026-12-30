@@ -115,6 +115,33 @@ function EquipmentComposeLayer:resettingData()
         end
     end
     self.mSelectColorLv = nil
+    self:refreshGemSlots()
+end
+
+-- Đá quý: thường cần 4 viên, từ Lv15 trở lên cần 5 viên nên mở thêm ô ở giữa.
+function EquipmentComposeLayer:refreshGemSlots()
+    local wide = false
+    if self.mType == selectType.eGemstone then
+        local need = self.mSelectColorLv and NetworkResData:getGemComposeNeed(self.mSelectColorLv) or 4
+        wide = need > 4
+        if wide and not self.mPosList[5] then
+            self.mPosList[5] = { x = 800, y = 310 }
+            table.insert(self.mLeftPos, 5)
+        elseif not wide and self.mPosList[5] then
+            self.mPosList[5] = nil
+            for i = #self.mLeftPos, 1, -1 do
+                if self.mLeftPos[i] == 5 then
+                    table.remove(self.mLeftPos, i)
+                end
+            end
+        end
+        if self.mGemHint then
+            self.mGemHint:setString(wide and "Từ Lv16 cần 5 viên đá cùng loại cùng cấp" or TR("相同部位相同等级4个灵石可合成一个高级灵石"))
+        end
+    end
+    if self.mFifthSlot then
+        self.mFifthSlot:setVisible(wide)
+    end
 end
 
 function EquipmentComposeLayer:onEnterTransitionFinish()
@@ -236,8 +263,7 @@ function EquipmentComposeLayer:initGemstone()
 
     --排除最高级的宝石
     for i ,v in pairs(unattleGemList) do
-        -- Lv15 trở lên cần 5 đá, màn này chỉ có 4 ô: hợp ở màn nâng cấp đá hoặc Hợp Nhanh
-        if v.Lv ~= maxLv and (NetworkResData:getGemComposeNeed(v.ModelId) or 4) <= 4 then
+        if v.Lv ~= maxLv then
             table.insert(gemList, v)
         end
     end
@@ -438,6 +464,14 @@ function EquipmentComposeLayer:createUI()
         addImg:setPosition(cc.p(btnMaterial:getContentSize().width / 2, btnMaterial:getContentSize().height / 2))
         btnMaterial:addChild(addImg)
     end
+    -- Ô thứ 5 của đá quý, chỉ hiện khi loại đá đang chọn cần 5 viên
+    self.mFifthSlot = cc.Sprite:create("c_92.png")
+    self.mFifthSlot:setPosition(cc.p(800, 310))
+    self.mFifthSlot:setVisible(false)
+    self.mNode:addChild(self.mFifthSlot)
+    local fifthAdd = cc.Sprite:create("c_58.png")
+    fifthAdd:setPosition(cc.p(self.mFifthSlot:getContentSize().width / 2, self.mFifthSlot:getContentSize().height / 2))
+    self.mFifthSlot:addChild(fifthAdd)
 
 
     --消耗的金币　
@@ -462,6 +496,7 @@ function EquipmentComposeLayer:createUI()
     tishiLabe1:setPosition(cc.p(550, 530))
     tishiLabe1:setAnchorPoint(cc.p(0, 0.5))
     self.mNode:addChild(tishiLabe1)
+    self.mGemHint = tishiLabe1
 
 
     local tishiLabe2 = ui.newLabel({
@@ -830,9 +865,17 @@ function EquipmentComposeLayer:oneKeyInput()
         return total
     end
 
+    -- Đá quý mỗi cấp cần số viên khác nhau
+    local function slotsNeeded(color)
+        if self.mType == selectType.eGemstone then
+            return NetworkResData:getGemComposeNeed(color) or 4
+        end
+        return freeSlots
+    end
+
     if not self.mSelectColorLv then
         for i, v in pairs(colorList) do
-            if sumColorUnits(v) >= freeSlots then
+            if sumColorUnits(v) >= slotsNeeded(i) then
                 if self.mSelectColorLv then 
                     if self.mSelectColorLv > i then
                     self.mSelectColorLv = i
@@ -853,6 +896,11 @@ function EquipmentComposeLayer:oneKeyInput()
                 self.mSelectColorLv = i
             end
         end
+    end
+
+    if self.mType == selectType.eGemstone then
+        self:refreshGemSlots()
+        freeSlots = #self.mPosList - #self.mSelectEquipment
     end
 
     local tempList = {}
@@ -921,6 +969,7 @@ function EquipmentComposeLayer:moveCard(index)
         end
 
         self.mSelectColorLv = colorLv
+        self:refreshGemSlots()
     end
 
     if self.mType == selectType.eEquipment then
@@ -1066,6 +1115,7 @@ function EquipmentComposeLayer:moveCard(index)
 
                 if #self.mSelectEquipment == 0 then
                     self.mSelectColorLv = nil
+                    self:refreshGemSlots()
                     self.mEquipDoubleCompose:setVisible(false)
                     self.mBtnStone:setEmpty({CardShowAttr.eBorder}, "c_1.png", "c_99.png")
                     self.mConposeGoldLabel:setString(string.format(TR("花费") .. "  {%s} %d", GetPlayerAttrImage(ResourcetypeSub.eGold), 0))

@@ -76,7 +76,7 @@ for (let t = 1; t <= 6; t++) {
       pic: `bs_${PIC_DIGIT[t]}${String(art).padStart(3, "0")}`,
       quality: QUALITY,
       starsNum: (lv - 16) % LEVELS_PER_ART,
-      syntheticDoubleUse: "",
+      syntheticDoubleUse: `1605,${16051000 + lv},1`, // Đá Song Sinh cùng cấp, xem GoodsModel 16051016 trở đi
       syntheticUse: `1112,0,${gold}||2000,${gid(t, lv - 1)},${GEMS_PER_COMPOSE}`,
       typeID: 2000,
     };

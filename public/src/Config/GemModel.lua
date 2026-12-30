@@ -253,7 +253,7 @@ GemModel = {
             pic = "bs_1008",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051016,1",
             syntheticUse = "1112,0,2000000||2000,20001015,5",
             typeID = 2000
         },
@@ -268,7 +268,7 @@ GemModel = {
             pic = "bs_1008",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051017,1",
             syntheticUse = "1112,0,3000000||2000,20001016,5",
             typeID = 2000
         },
@@ -283,7 +283,7 @@ GemModel = {
             pic = "bs_1009",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051018,1",
             syntheticUse = "1112,0,4500000||2000,20001017,5",
             typeID = 2000
         },
@@ -298,7 +298,7 @@ GemModel = {
             pic = "bs_1009",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051019,1",
             syntheticUse = "1112,0,6750000||2000,20001018,5",
             typeID = 2000
         },
@@ -313,7 +313,7 @@ GemModel = {
             pic = "bs_1010",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051020,1",
             syntheticUse = "1112,0,10125000||2000,20001019,5",
             typeID = 2000
         },
@@ -328,7 +328,7 @@ GemModel = {
             pic = "bs_1010",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051021,1",
             syntheticUse = "1112,0,15188000||2000,20001020,5",
             typeID = 2000
         },
@@ -343,7 +343,7 @@ GemModel = {
             pic = "bs_1011",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051022,1",
             syntheticUse = "1112,0,22782000||2000,20001021,5",
             typeID = 2000
         },
@@ -358,7 +358,7 @@ GemModel = {
             pic = "bs_1011",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051023,1",
             syntheticUse = "1112,0,34172000||2000,20001022,5",
             typeID = 2000
         },
@@ -373,7 +373,7 @@ GemModel = {
             pic = "bs_1012",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051024,1",
             syntheticUse = "1112,0,51258000||2000,20001023,5",
             typeID = 2000
         },
@@ -388,7 +388,7 @@ GemModel = {
             pic = "bs_1012",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051025,1",
             syntheticUse = "1112,0,76887000||2000,20001024,5",
             typeID = 2000
         },
@@ -403,7 +403,7 @@ GemModel = {
             pic = "bs_1013",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051026,1",
             syntheticUse = "1112,0,115331000||2000,20001025,5",
             typeID = 2000
         },
@@ -418,7 +418,7 @@ GemModel = {
             pic = "bs_1013",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051027,1",
             syntheticUse = "1112,0,172996000||2000,20001026,5",
             typeID = 2000
         },
@@ -433,7 +433,7 @@ GemModel = {
             pic = "bs_1014",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051028,1",
             syntheticUse = "1112,0,259493000||2000,20001027,5",
             typeID = 2000
         },
@@ -448,7 +448,7 @@ GemModel = {
             pic = "bs_1014",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051029,1",
             syntheticUse = "1112,0,389240000||2000,20001028,5",
             typeID = 2000
         },
@@ -463,7 +463,7 @@ GemModel = {
             pic = "bs_1015",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051030,1",
             syntheticUse = "1112,0,583859000||2000,20001029,5",
             typeID = 2000
         },
@@ -478,7 +478,7 @@ GemModel = {
             pic = "bs_1015",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051031,1",
             syntheticUse = "1112,0,875788000||2000,20001030,5",
             typeID = 2000
         },
@@ -493,7 +493,7 @@ GemModel = {
             pic = "bs_1016",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051032,1",
             syntheticUse = "1112,0,1313682000||2000,20001031,5",
             typeID = 2000
         },
@@ -508,7 +508,7 @@ GemModel = {
             pic = "bs_1016",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051033,1",
             syntheticUse = "1112,0,1970523000||2000,20001032,5",
             typeID = 2000
         },
@@ -523,7 +523,7 @@ GemModel = {
             pic = "bs_1017",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051034,1",
             syntheticUse = "1112,0,2955784000||2000,20001033,5",
             typeID = 2000
         },
@@ -538,7 +538,7 @@ GemModel = {
             pic = "bs_1017",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051035,1",
             syntheticUse = "1112,0,4433676000||2000,20001034,5",
             typeID = 2000
         },
@@ -553,7 +553,7 @@ GemModel = {
             pic = "bs_1018",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051036,1",
             syntheticUse = "1112,0,6650514000||2000,20001035,5",
             typeID = 2000
         },
@@ -568,7 +568,7 @@ GemModel = {
             pic = "bs_1018",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051037,1",
             syntheticUse = "1112,0,9975771000||2000,20001036,5",
             typeID = 2000
         },
@@ -583,7 +583,7 @@ GemModel = {
             pic = "bs_1019",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051038,1",
             syntheticUse = "1112,0,14963656000||2000,20001037,5",
             typeID = 2000
         },
@@ -598,7 +598,7 @@ GemModel = {
             pic = "bs_1019",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051039,1",
             syntheticUse = "1112,0,22445483000||2000,20001038,5",
             typeID = 2000
         },
@@ -613,7 +613,7 @@ GemModel = {
             pic = "bs_1020",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051040,1",
             syntheticUse = "1112,0,33668225000||2000,20001039,5",
             typeID = 2000
         },
@@ -628,7 +628,7 @@ GemModel = {
             pic = "bs_1020",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051041,1",
             syntheticUse = "1112,0,50502337000||2000,20001040,5",
             typeID = 2000
         },
@@ -643,7 +643,7 @@ GemModel = {
             pic = "bs_1021",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051042,1",
             syntheticUse = "1112,0,75753505000||2000,20001041,5",
             typeID = 2000
         },
@@ -658,7 +658,7 @@ GemModel = {
             pic = "bs_1021",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051043,1",
             syntheticUse = "1112,0,113630258000||2000,20001042,5",
             typeID = 2000
         },
@@ -673,7 +673,7 @@ GemModel = {
             pic = "bs_1022",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051044,1",
             syntheticUse = "1112,0,170445386000||2000,20001043,5",
             typeID = 2000
         },
@@ -688,7 +688,7 @@ GemModel = {
             pic = "bs_1022",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051045,1",
             syntheticUse = "1112,0,255668079000||2000,20001044,5",
             typeID = 2000
         },
@@ -703,7 +703,7 @@ GemModel = {
             pic = "bs_1023",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051046,1",
             syntheticUse = "1112,0,383502119000||2000,20001045,5",
             typeID = 2000
         },
@@ -718,7 +718,7 @@ GemModel = {
             pic = "bs_1023",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051047,1",
             syntheticUse = "1112,0,575253178000||2000,20001046,5",
             typeID = 2000
         },
@@ -733,7 +733,7 @@ GemModel = {
             pic = "bs_1024",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051048,1",
             syntheticUse = "1112,0,862879767000||2000,20001047,5",
             typeID = 2000
         },
@@ -748,7 +748,7 @@ GemModel = {
             pic = "bs_1024",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051049,1",
             syntheticUse = "1112,0,1294319650000||2000,20001048,5",
             typeID = 2000
         },
@@ -763,7 +763,7 @@ GemModel = {
             pic = "bs_1025",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051050,1",
             syntheticUse = "1112,0,1941479475000||2000,20001049,5",
             typeID = 2000
         },
@@ -778,7 +778,7 @@ GemModel = {
             pic = "bs_1025",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051051,1",
             syntheticUse = "1112,0,2912219213000||2000,20001050,5",
             typeID = 2000
         },
@@ -793,7 +793,7 @@ GemModel = {
             pic = "bs_1026",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051052,1",
             syntheticUse = "1112,0,4368328819000||2000,20001051,5",
             typeID = 2000
         },
@@ -808,7 +808,7 @@ GemModel = {
             pic = "bs_1026",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051053,1",
             syntheticUse = "1112,0,6552493228000||2000,20001052,5",
             typeID = 2000
         },
@@ -823,7 +823,7 @@ GemModel = {
             pic = "bs_1027",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051054,1",
             syntheticUse = "1112,0,9000000000000||2000,20001053,5",
             typeID = 2000
         },
@@ -838,7 +838,7 @@ GemModel = {
             pic = "bs_1027",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051055,1",
             syntheticUse = "1112,0,9000000000000||2000,20001054,5",
             typeID = 2000
         },
@@ -853,7 +853,7 @@ GemModel = {
             pic = "bs_1028",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051056,1",
             syntheticUse = "1112,0,9000000000000||2000,20001055,5",
             typeID = 2000
         },
@@ -868,7 +868,7 @@ GemModel = {
             pic = "bs_1028",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051057,1",
             syntheticUse = "1112,0,9000000000000||2000,20001056,5",
             typeID = 2000
         },
@@ -883,7 +883,7 @@ GemModel = {
             pic = "bs_1029",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051058,1",
             syntheticUse = "1112,0,9000000000000||2000,20001057,5",
             typeID = 2000
         },
@@ -898,7 +898,7 @@ GemModel = {
             pic = "bs_1029",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051059,1",
             syntheticUse = "1112,0,9000000000000||2000,20001058,5",
             typeID = 2000
         },
@@ -913,7 +913,7 @@ GemModel = {
             pic = "bs_1030",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051060,1",
             syntheticUse = "1112,0,9000000000000||2000,20001059,5",
             typeID = 2000
         },
@@ -928,7 +928,7 @@ GemModel = {
             pic = "bs_1030",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051061,1",
             syntheticUse = "1112,0,9000000000000||2000,20001060,5",
             typeID = 2000
         },
@@ -943,7 +943,7 @@ GemModel = {
             pic = "bs_1031",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051062,1",
             syntheticUse = "1112,0,9000000000000||2000,20001061,5",
             typeID = 2000
         },
@@ -958,7 +958,7 @@ GemModel = {
             pic = "bs_1031",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051063,1",
             syntheticUse = "1112,0,9000000000000||2000,20001062,5",
             typeID = 2000
         },
@@ -973,7 +973,7 @@ GemModel = {
             pic = "bs_1032",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051064,1",
             syntheticUse = "1112,0,9000000000000||2000,20001063,5",
             typeID = 2000
         },
@@ -988,7 +988,7 @@ GemModel = {
             pic = "bs_1032",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051065,1",
             syntheticUse = "1112,0,9000000000000||2000,20001064,5",
             typeID = 2000
         },
@@ -1003,7 +1003,7 @@ GemModel = {
             pic = "bs_1033",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051066,1",
             syntheticUse = "1112,0,9000000000000||2000,20001065,5",
             typeID = 2000
         },
@@ -1018,7 +1018,7 @@ GemModel = {
             pic = "bs_1033",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051067,1",
             syntheticUse = "1112,0,9000000000000||2000,20001066,5",
             typeID = 2000
         },
@@ -1033,7 +1033,7 @@ GemModel = {
             pic = "bs_1034",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051068,1",
             syntheticUse = "1112,0,9000000000000||2000,20001067,5",
             typeID = 2000
         },
@@ -1048,7 +1048,7 @@ GemModel = {
             pic = "bs_1034",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051069,1",
             syntheticUse = "1112,0,9000000000000||2000,20001068,5",
             typeID = 2000
         },
@@ -1063,7 +1063,7 @@ GemModel = {
             pic = "bs_1035",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051070,1",
             syntheticUse = "1112,0,9000000000000||2000,20001069,5",
             typeID = 2000
         },
@@ -1078,7 +1078,7 @@ GemModel = {
             pic = "bs_1035",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051071,1",
             syntheticUse = "1112,0,9000000000000||2000,20001070,5",
             typeID = 2000
         },
@@ -1093,7 +1093,7 @@ GemModel = {
             pic = "bs_1036",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051072,1",
             syntheticUse = "1112,0,9000000000000||2000,20001071,5",
             typeID = 2000
         },
@@ -1108,7 +1108,7 @@ GemModel = {
             pic = "bs_1036",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051073,1",
             syntheticUse = "1112,0,9000000000000||2000,20001072,5",
             typeID = 2000
         },
@@ -1123,7 +1123,7 @@ GemModel = {
             pic = "bs_1037",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051074,1",
             syntheticUse = "1112,0,9000000000000||2000,20001073,5",
             typeID = 2000
         },
@@ -1138,7 +1138,7 @@ GemModel = {
             pic = "bs_1037",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051075,1",
             syntheticUse = "1112,0,9000000000000||2000,20001074,5",
             typeID = 2000
         },
@@ -1153,7 +1153,7 @@ GemModel = {
             pic = "bs_1038",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051076,1",
             syntheticUse = "1112,0,9000000000000||2000,20001075,5",
             typeID = 2000
         },
@@ -1168,7 +1168,7 @@ GemModel = {
             pic = "bs_1038",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051077,1",
             syntheticUse = "1112,0,9000000000000||2000,20001076,5",
             typeID = 2000
         },
@@ -1183,7 +1183,7 @@ GemModel = {
             pic = "bs_1039",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051078,1",
             syntheticUse = "1112,0,9000000000000||2000,20001077,5",
             typeID = 2000
         },
@@ -1198,7 +1198,7 @@ GemModel = {
             pic = "bs_1039",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051079,1",
             syntheticUse = "1112,0,9000000000000||2000,20001078,5",
             typeID = 2000
         },
@@ -1213,7 +1213,7 @@ GemModel = {
             pic = "bs_1040",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051080,1",
             syntheticUse = "1112,0,9000000000000||2000,20001079,5",
             typeID = 2000
         },
@@ -1228,7 +1228,7 @@ GemModel = {
             pic = "bs_1040",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051081,1",
             syntheticUse = "1112,0,9000000000000||2000,20001080,5",
             typeID = 2000
         },
@@ -1243,7 +1243,7 @@ GemModel = {
             pic = "bs_1041",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051082,1",
             syntheticUse = "1112,0,9000000000000||2000,20001081,5",
             typeID = 2000
         },
@@ -1258,7 +1258,7 @@ GemModel = {
             pic = "bs_1041",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051083,1",
             syntheticUse = "1112,0,9000000000000||2000,20001082,5",
             typeID = 2000
         },
@@ -1273,7 +1273,7 @@ GemModel = {
             pic = "bs_1042",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051084,1",
             syntheticUse = "1112,0,9000000000000||2000,20001083,5",
             typeID = 2000
         },
@@ -1288,7 +1288,7 @@ GemModel = {
             pic = "bs_1042",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051085,1",
             syntheticUse = "1112,0,9000000000000||2000,20001084,5",
             typeID = 2000
         },
@@ -1303,7 +1303,7 @@ GemModel = {
             pic = "bs_1043",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051086,1",
             syntheticUse = "1112,0,9000000000000||2000,20001085,5",
             typeID = 2000
         },
@@ -1318,7 +1318,7 @@ GemModel = {
             pic = "bs_1043",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051087,1",
             syntheticUse = "1112,0,9000000000000||2000,20001086,5",
             typeID = 2000
         },
@@ -1333,7 +1333,7 @@ GemModel = {
             pic = "bs_1044",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051088,1",
             syntheticUse = "1112,0,9000000000000||2000,20001087,5",
             typeID = 2000
         },
@@ -1348,7 +1348,7 @@ GemModel = {
             pic = "bs_1044",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051089,1",
             syntheticUse = "1112,0,9000000000000||2000,20001088,5",
             typeID = 2000
         },
@@ -1363,7 +1363,7 @@ GemModel = {
             pic = "bs_1045",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051090,1",
             syntheticUse = "1112,0,9000000000000||2000,20001089,5",
             typeID = 2000
         },
@@ -1378,7 +1378,7 @@ GemModel = {
             pic = "bs_1045",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051091,1",
             syntheticUse = "1112,0,9000000000000||2000,20001090,5",
             typeID = 2000
         },
@@ -1393,7 +1393,7 @@ GemModel = {
             pic = "bs_1046",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051092,1",
             syntheticUse = "1112,0,9000000000000||2000,20001091,5",
             typeID = 2000
         },
@@ -1408,7 +1408,7 @@ GemModel = {
             pic = "bs_1046",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051093,1",
             syntheticUse = "1112,0,9000000000000||2000,20001092,5",
             typeID = 2000
         },
@@ -1423,7 +1423,7 @@ GemModel = {
             pic = "bs_1047",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051094,1",
             syntheticUse = "1112,0,9000000000000||2000,20001093,5",
             typeID = 2000
         },
@@ -1438,7 +1438,7 @@ GemModel = {
             pic = "bs_1047",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051095,1",
             syntheticUse = "1112,0,9000000000000||2000,20001094,5",
             typeID = 2000
         },
@@ -1453,7 +1453,7 @@ GemModel = {
             pic = "bs_1048",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051096,1",
             syntheticUse = "1112,0,9000000000000||2000,20001095,5",
             typeID = 2000
         },
@@ -1468,7 +1468,7 @@ GemModel = {
             pic = "bs_1048",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051097,1",
             syntheticUse = "1112,0,9000000000000||2000,20001096,5",
             typeID = 2000
         },
@@ -1483,7 +1483,7 @@ GemModel = {
             pic = "bs_1049",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051098,1",
             syntheticUse = "1112,0,9000000000000||2000,20001097,5",
             typeID = 2000
         },
@@ -1498,7 +1498,7 @@ GemModel = {
             pic = "bs_1049",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051099,1",
             syntheticUse = "1112,0,9000000000000||2000,20001098,5",
             typeID = 2000
         },
@@ -1513,7 +1513,7 @@ GemModel = {
             pic = "bs_1050",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051100,1",
             syntheticUse = "1112,0,9000000000000||2000,20001099,5",
             typeID = 2000
         },
@@ -1753,7 +1753,7 @@ GemModel = {
             pic = "bs_2008",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051016,1",
             syntheticUse = "1112,0,2000000||2000,20002015,5",
             typeID = 2000
         },
@@ -1768,7 +1768,7 @@ GemModel = {
             pic = "bs_2008",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051017,1",
             syntheticUse = "1112,0,3000000||2000,20002016,5",
             typeID = 2000
         },
@@ -1783,7 +1783,7 @@ GemModel = {
             pic = "bs_2009",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051018,1",
             syntheticUse = "1112,0,4500000||2000,20002017,5",
             typeID = 2000
         },
@@ -1798,7 +1798,7 @@ GemModel = {
             pic = "bs_2009",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051019,1",
             syntheticUse = "1112,0,6750000||2000,20002018,5",
             typeID = 2000
         },
@@ -1813,7 +1813,7 @@ GemModel = {
             pic = "bs_2010",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051020,1",
             syntheticUse = "1112,0,10125000||2000,20002019,5",
             typeID = 2000
         },
@@ -1828,7 +1828,7 @@ GemModel = {
             pic = "bs_2010",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051021,1",
             syntheticUse = "1112,0,15188000||2000,20002020,5",
             typeID = 2000
         },
@@ -1843,7 +1843,7 @@ GemModel = {
             pic = "bs_2011",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051022,1",
             syntheticUse = "1112,0,22782000||2000,20002021,5",
             typeID = 2000
         },
@@ -1858,7 +1858,7 @@ GemModel = {
             pic = "bs_2011",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051023,1",
             syntheticUse = "1112,0,34172000||2000,20002022,5",
             typeID = 2000
         },
@@ -1873,7 +1873,7 @@ GemModel = {
             pic = "bs_2012",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051024,1",
             syntheticUse = "1112,0,51258000||2000,20002023,5",
             typeID = 2000
         },
@@ -1888,7 +1888,7 @@ GemModel = {
             pic = "bs_2012",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051025,1",
             syntheticUse = "1112,0,76887000||2000,20002024,5",
             typeID = 2000
         },
@@ -1903,7 +1903,7 @@ GemModel = {
             pic = "bs_2013",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051026,1",
             syntheticUse = "1112,0,115331000||2000,20002025,5",
             typeID = 2000
         },
@@ -1918,7 +1918,7 @@ GemModel = {
             pic = "bs_2013",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051027,1",
             syntheticUse = "1112,0,172996000||2000,20002026,5",
             typeID = 2000
         },
@@ -1933,7 +1933,7 @@ GemModel = {
             pic = "bs_2014",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051028,1",
             syntheticUse = "1112,0,259493000||2000,20002027,5",
             typeID = 2000
         },
@@ -1948,7 +1948,7 @@ GemModel = {
             pic = "bs_2014",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051029,1",
             syntheticUse = "1112,0,389240000||2000,20002028,5",
             typeID = 2000
         },
@@ -1963,7 +1963,7 @@ GemModel = {
             pic = "bs_2015",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051030,1",
             syntheticUse = "1112,0,583859000||2000,20002029,5",
             typeID = 2000
         },
@@ -1978,7 +1978,7 @@ GemModel = {
             pic = "bs_2015",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051031,1",
             syntheticUse = "1112,0,875788000||2000,20002030,5",
             typeID = 2000
         },
@@ -1993,7 +1993,7 @@ GemModel = {
             pic = "bs_2016",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051032,1",
             syntheticUse = "1112,0,1313682000||2000,20002031,5",
             typeID = 2000
         },
@@ -2008,7 +2008,7 @@ GemModel = {
             pic = "bs_2016",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051033,1",
             syntheticUse = "1112,0,1970523000||2000,20002032,5",
             typeID = 2000
         },
@@ -2023,7 +2023,7 @@ GemModel = {
             pic = "bs_2017",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051034,1",
             syntheticUse = "1112,0,2955784000||2000,20002033,5",
             typeID = 2000
         },
@@ -2038,7 +2038,7 @@ GemModel = {
             pic = "bs_2017",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051035,1",
             syntheticUse = "1112,0,4433676000||2000,20002034,5",
             typeID = 2000
         },
@@ -2053,7 +2053,7 @@ GemModel = {
             pic = "bs_2018",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051036,1",
             syntheticUse = "1112,0,6650514000||2000,20002035,5",
             typeID = 2000
         },
@@ -2068,7 +2068,7 @@ GemModel = {
             pic = "bs_2018",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051037,1",
             syntheticUse = "1112,0,9975771000||2000,20002036,5",
             typeID = 2000
         },
@@ -2083,7 +2083,7 @@ GemModel = {
             pic = "bs_2019",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051038,1",
             syntheticUse = "1112,0,14963656000||2000,20002037,5",
             typeID = 2000
         },
@@ -2098,7 +2098,7 @@ GemModel = {
             pic = "bs_2019",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051039,1",
             syntheticUse = "1112,0,22445483000||2000,20002038,5",
             typeID = 2000
         },
@@ -2113,7 +2113,7 @@ GemModel = {
             pic = "bs_2020",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051040,1",
             syntheticUse = "1112,0,33668225000||2000,20002039,5",
             typeID = 2000
         },
@@ -2128,7 +2128,7 @@ GemModel = {
             pic = "bs_2020",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051041,1",
             syntheticUse = "1112,0,50502337000||2000,20002040,5",
             typeID = 2000
         },
@@ -2143,7 +2143,7 @@ GemModel = {
             pic = "bs_2021",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051042,1",
             syntheticUse = "1112,0,75753505000||2000,20002041,5",
             typeID = 2000
         },
@@ -2158,7 +2158,7 @@ GemModel = {
             pic = "bs_2021",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051043,1",
             syntheticUse = "1112,0,113630258000||2000,20002042,5",
             typeID = 2000
         },
@@ -2173,7 +2173,7 @@ GemModel = {
             pic = "bs_2022",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051044,1",
             syntheticUse = "1112,0,170445386000||2000,20002043,5",
             typeID = 2000
         },
@@ -2188,7 +2188,7 @@ GemModel = {
             pic = "bs_2022",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051045,1",
             syntheticUse = "1112,0,255668079000||2000,20002044,5",
             typeID = 2000
         },
@@ -2203,7 +2203,7 @@ GemModel = {
             pic = "bs_2023",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051046,1",
             syntheticUse = "1112,0,383502119000||2000,20002045,5",
             typeID = 2000
         },
@@ -2218,7 +2218,7 @@ GemModel = {
             pic = "bs_2023",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051047,1",
             syntheticUse = "1112,0,575253178000||2000,20002046,5",
             typeID = 2000
         },
@@ -2233,7 +2233,7 @@ GemModel = {
             pic = "bs_2024",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051048,1",
             syntheticUse = "1112,0,862879767000||2000,20002047,5",
             typeID = 2000
         },
@@ -2248,7 +2248,7 @@ GemModel = {
             pic = "bs_2024",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051049,1",
             syntheticUse = "1112,0,1294319650000||2000,20002048,5",
             typeID = 2000
         },
@@ -2263,7 +2263,7 @@ GemModel = {
             pic = "bs_2025",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051050,1",
             syntheticUse = "1112,0,1941479475000||2000,20002049,5",
             typeID = 2000
         },
@@ -2278,7 +2278,7 @@ GemModel = {
             pic = "bs_2025",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051051,1",
             syntheticUse = "1112,0,2912219213000||2000,20002050,5",
             typeID = 2000
         },
@@ -2293,7 +2293,7 @@ GemModel = {
             pic = "bs_2026",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051052,1",
             syntheticUse = "1112,0,4368328819000||2000,20002051,5",
             typeID = 2000
         },
@@ -2308,7 +2308,7 @@ GemModel = {
             pic = "bs_2026",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051053,1",
             syntheticUse = "1112,0,6552493228000||2000,20002052,5",
             typeID = 2000
         },
@@ -2323,7 +2323,7 @@ GemModel = {
             pic = "bs_2027",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051054,1",
             syntheticUse = "1112,0,9000000000000||2000,20002053,5",
             typeID = 2000
         },
@@ -2338,7 +2338,7 @@ GemModel = {
             pic = "bs_2027",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051055,1",
             syntheticUse = "1112,0,9000000000000||2000,20002054,5",
             typeID = 2000
         },
@@ -2353,7 +2353,7 @@ GemModel = {
             pic = "bs_2028",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051056,1",
             syntheticUse = "1112,0,9000000000000||2000,20002055,5",
             typeID = 2000
         },
@@ -2368,7 +2368,7 @@ GemModel = {
             pic = "bs_2028",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051057,1",
             syntheticUse = "1112,0,9000000000000||2000,20002056,5",
             typeID = 2000
         },
@@ -2383,7 +2383,7 @@ GemModel = {
             pic = "bs_2029",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051058,1",
             syntheticUse = "1112,0,9000000000000||2000,20002057,5",
             typeID = 2000
         },
@@ -2398,7 +2398,7 @@ GemModel = {
             pic = "bs_2029",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051059,1",
             syntheticUse = "1112,0,9000000000000||2000,20002058,5",
             typeID = 2000
         },
@@ -2413,7 +2413,7 @@ GemModel = {
             pic = "bs_2030",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051060,1",
             syntheticUse = "1112,0,9000000000000||2000,20002059,5",
             typeID = 2000
         },
@@ -2428,7 +2428,7 @@ GemModel = {
             pic = "bs_2030",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051061,1",
             syntheticUse = "1112,0,9000000000000||2000,20002060,5",
             typeID = 2000
         },
@@ -2443,7 +2443,7 @@ GemModel = {
             pic = "bs_2031",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051062,1",
             syntheticUse = "1112,0,9000000000000||2000,20002061,5",
             typeID = 2000
         },
@@ -2458,7 +2458,7 @@ GemModel = {
             pic = "bs_2031",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051063,1",
             syntheticUse = "1112,0,9000000000000||2000,20002062,5",
             typeID = 2000
         },
@@ -2473,7 +2473,7 @@ GemModel = {
             pic = "bs_2032",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051064,1",
             syntheticUse = "1112,0,9000000000000||2000,20002063,5",
             typeID = 2000
         },
@@ -2488,7 +2488,7 @@ GemModel = {
             pic = "bs_2032",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051065,1",
             syntheticUse = "1112,0,9000000000000||2000,20002064,5",
             typeID = 2000
         },
@@ -2503,7 +2503,7 @@ GemModel = {
             pic = "bs_2033",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051066,1",
             syntheticUse = "1112,0,9000000000000||2000,20002065,5",
             typeID = 2000
         },
@@ -2518,7 +2518,7 @@ GemModel = {
             pic = "bs_2033",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051067,1",
             syntheticUse = "1112,0,9000000000000||2000,20002066,5",
             typeID = 2000
         },
@@ -2533,7 +2533,7 @@ GemModel = {
             pic = "bs_2034",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051068,1",
             syntheticUse = "1112,0,9000000000000||2000,20002067,5",
             typeID = 2000
         },
@@ -2548,7 +2548,7 @@ GemModel = {
             pic = "bs_2034",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051069,1",
             syntheticUse = "1112,0,9000000000000||2000,20002068,5",
             typeID = 2000
         },
@@ -2563,7 +2563,7 @@ GemModel = {
             pic = "bs_2035",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051070,1",
             syntheticUse = "1112,0,9000000000000||2000,20002069,5",
             typeID = 2000
         },
@@ -2578,7 +2578,7 @@ GemModel = {
             pic = "bs_2035",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051071,1",
             syntheticUse = "1112,0,9000000000000||2000,20002070,5",
             typeID = 2000
         },
@@ -2593,7 +2593,7 @@ GemModel = {
             pic = "bs_2036",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051072,1",
             syntheticUse = "1112,0,9000000000000||2000,20002071,5",
             typeID = 2000
         },
@@ -2608,7 +2608,7 @@ GemModel = {
             pic = "bs_2036",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051073,1",
             syntheticUse = "1112,0,9000000000000||2000,20002072,5",
             typeID = 2000
         },
@@ -2623,7 +2623,7 @@ GemModel = {
             pic = "bs_2037",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051074,1",
             syntheticUse = "1112,0,9000000000000||2000,20002073,5",
             typeID = 2000
         },
@@ -2638,7 +2638,7 @@ GemModel = {
             pic = "bs_2037",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051075,1",
             syntheticUse = "1112,0,9000000000000||2000,20002074,5",
             typeID = 2000
         },
@@ -2653,7 +2653,7 @@ GemModel = {
             pic = "bs_2038",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051076,1",
             syntheticUse = "1112,0,9000000000000||2000,20002075,5",
             typeID = 2000
         },
@@ -2668,7 +2668,7 @@ GemModel = {
             pic = "bs_2038",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051077,1",
             syntheticUse = "1112,0,9000000000000||2000,20002076,5",
             typeID = 2000
         },
@@ -2683,7 +2683,7 @@ GemModel = {
             pic = "bs_2039",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051078,1",
             syntheticUse = "1112,0,9000000000000||2000,20002077,5",
             typeID = 2000
         },
@@ -2698,7 +2698,7 @@ GemModel = {
             pic = "bs_2039",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051079,1",
             syntheticUse = "1112,0,9000000000000||2000,20002078,5",
             typeID = 2000
         },
@@ -2713,7 +2713,7 @@ GemModel = {
             pic = "bs_2040",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051080,1",
             syntheticUse = "1112,0,9000000000000||2000,20002079,5",
             typeID = 2000
         },
@@ -2728,7 +2728,7 @@ GemModel = {
             pic = "bs_2040",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051081,1",
             syntheticUse = "1112,0,9000000000000||2000,20002080,5",
             typeID = 2000
         },
@@ -2743,7 +2743,7 @@ GemModel = {
             pic = "bs_2041",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051082,1",
             syntheticUse = "1112,0,9000000000000||2000,20002081,5",
             typeID = 2000
         },
@@ -2758,7 +2758,7 @@ GemModel = {
             pic = "bs_2041",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051083,1",
             syntheticUse = "1112,0,9000000000000||2000,20002082,5",
             typeID = 2000
         },
@@ -2773,7 +2773,7 @@ GemModel = {
             pic = "bs_2042",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051084,1",
             syntheticUse = "1112,0,9000000000000||2000,20002083,5",
             typeID = 2000
         },
@@ -2788,7 +2788,7 @@ GemModel = {
             pic = "bs_2042",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051085,1",
             syntheticUse = "1112,0,9000000000000||2000,20002084,5",
             typeID = 2000
         },
@@ -2803,7 +2803,7 @@ GemModel = {
             pic = "bs_2043",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051086,1",
             syntheticUse = "1112,0,9000000000000||2000,20002085,5",
             typeID = 2000
         },
@@ -2818,7 +2818,7 @@ GemModel = {
             pic = "bs_2043",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051087,1",
             syntheticUse = "1112,0,9000000000000||2000,20002086,5",
             typeID = 2000
         },
@@ -2833,7 +2833,7 @@ GemModel = {
             pic = "bs_2044",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051088,1",
             syntheticUse = "1112,0,9000000000000||2000,20002087,5",
             typeID = 2000
         },
@@ -2848,7 +2848,7 @@ GemModel = {
             pic = "bs_2044",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051089,1",
             syntheticUse = "1112,0,9000000000000||2000,20002088,5",
             typeID = 2000
         },
@@ -2863,7 +2863,7 @@ GemModel = {
             pic = "bs_2045",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051090,1",
             syntheticUse = "1112,0,9000000000000||2000,20002089,5",
             typeID = 2000
         },
@@ -2878,7 +2878,7 @@ GemModel = {
             pic = "bs_2045",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051091,1",
             syntheticUse = "1112,0,9000000000000||2000,20002090,5",
             typeID = 2000
         },
@@ -2893,7 +2893,7 @@ GemModel = {
             pic = "bs_2046",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051092,1",
             syntheticUse = "1112,0,9000000000000||2000,20002091,5",
             typeID = 2000
         },
@@ -2908,7 +2908,7 @@ GemModel = {
             pic = "bs_2046",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051093,1",
             syntheticUse = "1112,0,9000000000000||2000,20002092,5",
             typeID = 2000
         },
@@ -2923,7 +2923,7 @@ GemModel = {
             pic = "bs_2047",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051094,1",
             syntheticUse = "1112,0,9000000000000||2000,20002093,5",
             typeID = 2000
         },
@@ -2938,7 +2938,7 @@ GemModel = {
             pic = "bs_2047",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051095,1",
             syntheticUse = "1112,0,9000000000000||2000,20002094,5",
             typeID = 2000
         },
@@ -2953,7 +2953,7 @@ GemModel = {
             pic = "bs_2048",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051096,1",
             syntheticUse = "1112,0,9000000000000||2000,20002095,5",
             typeID = 2000
         },
@@ -2968,7 +2968,7 @@ GemModel = {
             pic = "bs_2048",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051097,1",
             syntheticUse = "1112,0,9000000000000||2000,20002096,5",
             typeID = 2000
         },
@@ -2983,7 +2983,7 @@ GemModel = {
             pic = "bs_2049",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051098,1",
             syntheticUse = "1112,0,9000000000000||2000,20002097,5",
             typeID = 2000
         },
@@ -2998,7 +2998,7 @@ GemModel = {
             pic = "bs_2049",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051099,1",
             syntheticUse = "1112,0,9000000000000||2000,20002098,5",
             typeID = 2000
         },
@@ -3013,7 +3013,7 @@ GemModel = {
             pic = "bs_2050",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051100,1",
             syntheticUse = "1112,0,9000000000000||2000,20002099,5",
             typeID = 2000
         },
@@ -3253,7 +3253,7 @@ GemModel = {
             pic = "bs_3008",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051016,1",
             syntheticUse = "1112,0,2000000||2000,20003015,5",
             typeID = 2000
         },
@@ -3268,7 +3268,7 @@ GemModel = {
             pic = "bs_3008",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051017,1",
             syntheticUse = "1112,0,3000000||2000,20003016,5",
             typeID = 2000
         },
@@ -3283,7 +3283,7 @@ GemModel = {
             pic = "bs_3009",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051018,1",
             syntheticUse = "1112,0,4500000||2000,20003017,5",
             typeID = 2000
         },
@@ -3298,7 +3298,7 @@ GemModel = {
             pic = "bs_3009",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051019,1",
             syntheticUse = "1112,0,6750000||2000,20003018,5",
             typeID = 2000
         },
@@ -3313,7 +3313,7 @@ GemModel = {
             pic = "bs_3010",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051020,1",
             syntheticUse = "1112,0,10125000||2000,20003019,5",
             typeID = 2000
         },
@@ -3328,7 +3328,7 @@ GemModel = {
             pic = "bs_3010",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051021,1",
             syntheticUse = "1112,0,15188000||2000,20003020,5",
             typeID = 2000
         },
@@ -3343,7 +3343,7 @@ GemModel = {
             pic = "bs_3011",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051022,1",
             syntheticUse = "1112,0,22782000||2000,20003021,5",
             typeID = 2000
         },
@@ -3358,7 +3358,7 @@ GemModel = {
             pic = "bs_3011",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051023,1",
             syntheticUse = "1112,0,34172000||2000,20003022,5",
             typeID = 2000
         },
@@ -3373,7 +3373,7 @@ GemModel = {
             pic = "bs_3012",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051024,1",
             syntheticUse = "1112,0,51258000||2000,20003023,5",
             typeID = 2000
         },
@@ -3388,7 +3388,7 @@ GemModel = {
             pic = "bs_3012",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051025,1",
             syntheticUse = "1112,0,76887000||2000,20003024,5",
             typeID = 2000
         },
@@ -3403,7 +3403,7 @@ GemModel = {
             pic = "bs_3013",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051026,1",
             syntheticUse = "1112,0,115331000||2000,20003025,5",
             typeID = 2000
         },
@@ -3418,7 +3418,7 @@ GemModel = {
             pic = "bs_3013",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051027,1",
             syntheticUse = "1112,0,172996000||2000,20003026,5",
             typeID = 2000
         },
@@ -3433,7 +3433,7 @@ GemModel = {
             pic = "bs_3014",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051028,1",
             syntheticUse = "1112,0,259493000||2000,20003027,5",
             typeID = 2000
         },
@@ -3448,7 +3448,7 @@ GemModel = {
             pic = "bs_3014",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051029,1",
             syntheticUse = "1112,0,389240000||2000,20003028,5",
             typeID = 2000
         },
@@ -3463,7 +3463,7 @@ GemModel = {
             pic = "bs_3015",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051030,1",
             syntheticUse = "1112,0,583859000||2000,20003029,5",
             typeID = 2000
         },
@@ -3478,7 +3478,7 @@ GemModel = {
             pic = "bs_3015",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051031,1",
             syntheticUse = "1112,0,875788000||2000,20003030,5",
             typeID = 2000
         },
@@ -3493,7 +3493,7 @@ GemModel = {
             pic = "bs_3016",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051032,1",
             syntheticUse = "1112,0,1313682000||2000,20003031,5",
             typeID = 2000
         },
@@ -3508,7 +3508,7 @@ GemModel = {
             pic = "bs_3016",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051033,1",
             syntheticUse = "1112,0,1970523000||2000,20003032,5",
             typeID = 2000
         },
@@ -3523,7 +3523,7 @@ GemModel = {
             pic = "bs_3017",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051034,1",
             syntheticUse = "1112,0,2955784000||2000,20003033,5",
             typeID = 2000
         },
@@ -3538,7 +3538,7 @@ GemModel = {
             pic = "bs_3017",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051035,1",
             syntheticUse = "1112,0,4433676000||2000,20003034,5",
             typeID = 2000
         },
@@ -3553,7 +3553,7 @@ GemModel = {
             pic = "bs_3018",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051036,1",
             syntheticUse = "1112,0,6650514000||2000,20003035,5",
             typeID = 2000
         },
@@ -3568,7 +3568,7 @@ GemModel = {
             pic = "bs_3018",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051037,1",
             syntheticUse = "1112,0,9975771000||2000,20003036,5",
             typeID = 2000
         },
@@ -3583,7 +3583,7 @@ GemModel = {
             pic = "bs_3019",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051038,1",
             syntheticUse = "1112,0,14963656000||2000,20003037,5",
             typeID = 2000
         },
@@ -3598,7 +3598,7 @@ GemModel = {
             pic = "bs_3019",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051039,1",
             syntheticUse = "1112,0,22445483000||2000,20003038,5",
             typeID = 2000
         },
@@ -3613,7 +3613,7 @@ GemModel = {
             pic = "bs_3020",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051040,1",
             syntheticUse = "1112,0,33668225000||2000,20003039,5",
             typeID = 2000
         },
@@ -3628,7 +3628,7 @@ GemModel = {
             pic = "bs_3020",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051041,1",
             syntheticUse = "1112,0,50502337000||2000,20003040,5",
             typeID = 2000
         },
@@ -3643,7 +3643,7 @@ GemModel = {
             pic = "bs_3021",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051042,1",
             syntheticUse = "1112,0,75753505000||2000,20003041,5",
             typeID = 2000
         },
@@ -3658,7 +3658,7 @@ GemModel = {
             pic = "bs_3021",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051043,1",
             syntheticUse = "1112,0,113630258000||2000,20003042,5",
             typeID = 2000
         },
@@ -3673,7 +3673,7 @@ GemModel = {
             pic = "bs_3022",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051044,1",
             syntheticUse = "1112,0,170445386000||2000,20003043,5",
             typeID = 2000
         },
@@ -3688,7 +3688,7 @@ GemModel = {
             pic = "bs_3022",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051045,1",
             syntheticUse = "1112,0,255668079000||2000,20003044,5",
             typeID = 2000
         },
@@ -3703,7 +3703,7 @@ GemModel = {
             pic = "bs_3023",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051046,1",
             syntheticUse = "1112,0,383502119000||2000,20003045,5",
             typeID = 2000
         },
@@ -3718,7 +3718,7 @@ GemModel = {
             pic = "bs_3023",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051047,1",
             syntheticUse = "1112,0,575253178000||2000,20003046,5",
             typeID = 2000
         },
@@ -3733,7 +3733,7 @@ GemModel = {
             pic = "bs_3024",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051048,1",
             syntheticUse = "1112,0,862879767000||2000,20003047,5",
             typeID = 2000
         },
@@ -3748,7 +3748,7 @@ GemModel = {
             pic = "bs_3024",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051049,1",
             syntheticUse = "1112,0,1294319650000||2000,20003048,5",
             typeID = 2000
         },
@@ -3763,7 +3763,7 @@ GemModel = {
             pic = "bs_3025",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051050,1",
             syntheticUse = "1112,0,1941479475000||2000,20003049,5",
             typeID = 2000
         },
@@ -3778,7 +3778,7 @@ GemModel = {
             pic = "bs_3025",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051051,1",
             syntheticUse = "1112,0,2912219213000||2000,20003050,5",
             typeID = 2000
         },
@@ -3793,7 +3793,7 @@ GemModel = {
             pic = "bs_3026",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051052,1",
             syntheticUse = "1112,0,4368328819000||2000,20003051,5",
             typeID = 2000
         },
@@ -3808,7 +3808,7 @@ GemModel = {
             pic = "bs_3026",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051053,1",
             syntheticUse = "1112,0,6552493228000||2000,20003052,5",
             typeID = 2000
         },
@@ -3823,7 +3823,7 @@ GemModel = {
             pic = "bs_3027",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051054,1",
             syntheticUse = "1112,0,9000000000000||2000,20003053,5",
             typeID = 2000
         },
@@ -3838,7 +3838,7 @@ GemModel = {
             pic = "bs_3027",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051055,1",
             syntheticUse = "1112,0,9000000000000||2000,20003054,5",
             typeID = 2000
         },
@@ -3853,7 +3853,7 @@ GemModel = {
             pic = "bs_3028",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051056,1",
             syntheticUse = "1112,0,9000000000000||2000,20003055,5",
             typeID = 2000
         },
@@ -3868,7 +3868,7 @@ GemModel = {
             pic = "bs_3028",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051057,1",
             syntheticUse = "1112,0,9000000000000||2000,20003056,5",
             typeID = 2000
         },
@@ -3883,7 +3883,7 @@ GemModel = {
             pic = "bs_3029",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051058,1",
             syntheticUse = "1112,0,9000000000000||2000,20003057,5",
             typeID = 2000
         },
@@ -3898,7 +3898,7 @@ GemModel = {
             pic = "bs_3029",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051059,1",
             syntheticUse = "1112,0,9000000000000||2000,20003058,5",
             typeID = 2000
         },
@@ -3913,7 +3913,7 @@ GemModel = {
             pic = "bs_3030",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051060,1",
             syntheticUse = "1112,0,9000000000000||2000,20003059,5",
             typeID = 2000
         },
@@ -3928,7 +3928,7 @@ GemModel = {
             pic = "bs_3030",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051061,1",
             syntheticUse = "1112,0,9000000000000||2000,20003060,5",
             typeID = 2000
         },
@@ -3943,7 +3943,7 @@ GemModel = {
             pic = "bs_3031",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051062,1",
             syntheticUse = "1112,0,9000000000000||2000,20003061,5",
             typeID = 2000
         },
@@ -3958,7 +3958,7 @@ GemModel = {
             pic = "bs_3031",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051063,1",
             syntheticUse = "1112,0,9000000000000||2000,20003062,5",
             typeID = 2000
         },
@@ -3973,7 +3973,7 @@ GemModel = {
             pic = "bs_3032",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051064,1",
             syntheticUse = "1112,0,9000000000000||2000,20003063,5",
             typeID = 2000
         },
@@ -3988,7 +3988,7 @@ GemModel = {
             pic = "bs_3032",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051065,1",
             syntheticUse = "1112,0,9000000000000||2000,20003064,5",
             typeID = 2000
         },
@@ -4003,7 +4003,7 @@ GemModel = {
             pic = "bs_3033",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051066,1",
             syntheticUse = "1112,0,9000000000000||2000,20003065,5",
             typeID = 2000
         },
@@ -4018,7 +4018,7 @@ GemModel = {
             pic = "bs_3033",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051067,1",
             syntheticUse = "1112,0,9000000000000||2000,20003066,5",
             typeID = 2000
         },
@@ -4033,7 +4033,7 @@ GemModel = {
             pic = "bs_3034",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051068,1",
             syntheticUse = "1112,0,9000000000000||2000,20003067,5",
             typeID = 2000
         },
@@ -4048,7 +4048,7 @@ GemModel = {
             pic = "bs_3034",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051069,1",
             syntheticUse = "1112,0,9000000000000||2000,20003068,5",
             typeID = 2000
         },
@@ -4063,7 +4063,7 @@ GemModel = {
             pic = "bs_3035",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051070,1",
             syntheticUse = "1112,0,9000000000000||2000,20003069,5",
             typeID = 2000
         },
@@ -4078,7 +4078,7 @@ GemModel = {
             pic = "bs_3035",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051071,1",
             syntheticUse = "1112,0,9000000000000||2000,20003070,5",
             typeID = 2000
         },
@@ -4093,7 +4093,7 @@ GemModel = {
             pic = "bs_3036",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051072,1",
             syntheticUse = "1112,0,9000000000000||2000,20003071,5",
             typeID = 2000
         },
@@ -4108,7 +4108,7 @@ GemModel = {
             pic = "bs_3036",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051073,1",
             syntheticUse = "1112,0,9000000000000||2000,20003072,5",
             typeID = 2000
         },
@@ -4123,7 +4123,7 @@ GemModel = {
             pic = "bs_3037",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051074,1",
             syntheticUse = "1112,0,9000000000000||2000,20003073,5",
             typeID = 2000
         },
@@ -4138,7 +4138,7 @@ GemModel = {
             pic = "bs_3037",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051075,1",
             syntheticUse = "1112,0,9000000000000||2000,20003074,5",
             typeID = 2000
         },
@@ -4153,7 +4153,7 @@ GemModel = {
             pic = "bs_3038",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051076,1",
             syntheticUse = "1112,0,9000000000000||2000,20003075,5",
             typeID = 2000
         },
@@ -4168,7 +4168,7 @@ GemModel = {
             pic = "bs_3038",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051077,1",
             syntheticUse = "1112,0,9000000000000||2000,20003076,5",
             typeID = 2000
         },
@@ -4183,7 +4183,7 @@ GemModel = {
             pic = "bs_3039",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051078,1",
             syntheticUse = "1112,0,9000000000000||2000,20003077,5",
             typeID = 2000
         },
@@ -4198,7 +4198,7 @@ GemModel = {
             pic = "bs_3039",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051079,1",
             syntheticUse = "1112,0,9000000000000||2000,20003078,5",
             typeID = 2000
         },
@@ -4213,7 +4213,7 @@ GemModel = {
             pic = "bs_3040",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051080,1",
             syntheticUse = "1112,0,9000000000000||2000,20003079,5",
             typeID = 2000
         },
@@ -4228,7 +4228,7 @@ GemModel = {
             pic = "bs_3040",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051081,1",
             syntheticUse = "1112,0,9000000000000||2000,20003080,5",
             typeID = 2000
         },
@@ -4243,7 +4243,7 @@ GemModel = {
             pic = "bs_3041",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051082,1",
             syntheticUse = "1112,0,9000000000000||2000,20003081,5",
             typeID = 2000
         },
@@ -4258,7 +4258,7 @@ GemModel = {
             pic = "bs_3041",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051083,1",
             syntheticUse = "1112,0,9000000000000||2000,20003082,5",
             typeID = 2000
         },
@@ -4273,7 +4273,7 @@ GemModel = {
             pic = "bs_3042",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051084,1",
             syntheticUse = "1112,0,9000000000000||2000,20003083,5",
             typeID = 2000
         },
@@ -4288,7 +4288,7 @@ GemModel = {
             pic = "bs_3042",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051085,1",
             syntheticUse = "1112,0,9000000000000||2000,20003084,5",
             typeID = 2000
         },
@@ -4303,7 +4303,7 @@ GemModel = {
             pic = "bs_3043",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051086,1",
             syntheticUse = "1112,0,9000000000000||2000,20003085,5",
             typeID = 2000
         },
@@ -4318,7 +4318,7 @@ GemModel = {
             pic = "bs_3043",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051087,1",
             syntheticUse = "1112,0,9000000000000||2000,20003086,5",
             typeID = 2000
         },
@@ -4333,7 +4333,7 @@ GemModel = {
             pic = "bs_3044",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051088,1",
             syntheticUse = "1112,0,9000000000000||2000,20003087,5",
             typeID = 2000
         },
@@ -4348,7 +4348,7 @@ GemModel = {
             pic = "bs_3044",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051089,1",
             syntheticUse = "1112,0,9000000000000||2000,20003088,5",
             typeID = 2000
         },
@@ -4363,7 +4363,7 @@ GemModel = {
             pic = "bs_3045",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051090,1",
             syntheticUse = "1112,0,9000000000000||2000,20003089,5",
             typeID = 2000
         },
@@ -4378,7 +4378,7 @@ GemModel = {
             pic = "bs_3045",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051091,1",
             syntheticUse = "1112,0,9000000000000||2000,20003090,5",
             typeID = 2000
         },
@@ -4393,7 +4393,7 @@ GemModel = {
             pic = "bs_3046",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051092,1",
             syntheticUse = "1112,0,9000000000000||2000,20003091,5",
             typeID = 2000
         },
@@ -4408,7 +4408,7 @@ GemModel = {
             pic = "bs_3046",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051093,1",
             syntheticUse = "1112,0,9000000000000||2000,20003092,5",
             typeID = 2000
         },
@@ -4423,7 +4423,7 @@ GemModel = {
             pic = "bs_3047",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051094,1",
             syntheticUse = "1112,0,9000000000000||2000,20003093,5",
             typeID = 2000
         },
@@ -4438,7 +4438,7 @@ GemModel = {
             pic = "bs_3047",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051095,1",
             syntheticUse = "1112,0,9000000000000||2000,20003094,5",
             typeID = 2000
         },
@@ -4453,7 +4453,7 @@ GemModel = {
             pic = "bs_3048",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051096,1",
             syntheticUse = "1112,0,9000000000000||2000,20003095,5",
             typeID = 2000
         },
@@ -4468,7 +4468,7 @@ GemModel = {
             pic = "bs_3048",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051097,1",
             syntheticUse = "1112,0,9000000000000||2000,20003096,5",
             typeID = 2000
         },
@@ -4483,7 +4483,7 @@ GemModel = {
             pic = "bs_3049",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051098,1",
             syntheticUse = "1112,0,9000000000000||2000,20003097,5",
             typeID = 2000
         },
@@ -4498,7 +4498,7 @@ GemModel = {
             pic = "bs_3049",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051099,1",
             syntheticUse = "1112,0,9000000000000||2000,20003098,5",
             typeID = 2000
         },
@@ -4513,7 +4513,7 @@ GemModel = {
             pic = "bs_3050",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051100,1",
             syntheticUse = "1112,0,9000000000000||2000,20003099,5",
             typeID = 2000
         },
@@ -4753,7 +4753,7 @@ GemModel = {
             pic = "bs_4008",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051016,1",
             syntheticUse = "1112,0,2000000||2000,20004015,5",
             typeID = 2000
         },
@@ -4768,7 +4768,7 @@ GemModel = {
             pic = "bs_4008",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051017,1",
             syntheticUse = "1112,0,3000000||2000,20004016,5",
             typeID = 2000
         },
@@ -4783,7 +4783,7 @@ GemModel = {
             pic = "bs_4009",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051018,1",
             syntheticUse = "1112,0,4500000||2000,20004017,5",
             typeID = 2000
         },
@@ -4798,7 +4798,7 @@ GemModel = {
             pic = "bs_4009",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051019,1",
             syntheticUse = "1112,0,6750000||2000,20004018,5",
             typeID = 2000
         },
@@ -4813,7 +4813,7 @@ GemModel = {
             pic = "bs_4010",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051020,1",
             syntheticUse = "1112,0,10125000||2000,20004019,5",
             typeID = 2000
         },
@@ -4828,7 +4828,7 @@ GemModel = {
             pic = "bs_4010",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051021,1",
             syntheticUse = "1112,0,15188000||2000,20004020,5",
             typeID = 2000
         },
@@ -4843,7 +4843,7 @@ GemModel = {
             pic = "bs_4011",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051022,1",
             syntheticUse = "1112,0,22782000||2000,20004021,5",
             typeID = 2000
         },
@@ -4858,7 +4858,7 @@ GemModel = {
             pic = "bs_4011",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051023,1",
             syntheticUse = "1112,0,34172000||2000,20004022,5",
             typeID = 2000
         },
@@ -4873,7 +4873,7 @@ GemModel = {
             pic = "bs_4012",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051024,1",
             syntheticUse = "1112,0,51258000||2000,20004023,5",
             typeID = 2000
         },
@@ -4888,7 +4888,7 @@ GemModel = {
             pic = "bs_4012",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051025,1",
             syntheticUse = "1112,0,76887000||2000,20004024,5",
             typeID = 2000
         },
@@ -4903,7 +4903,7 @@ GemModel = {
             pic = "bs_4013",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051026,1",
             syntheticUse = "1112,0,115331000||2000,20004025,5",
             typeID = 2000
         },
@@ -4918,7 +4918,7 @@ GemModel = {
             pic = "bs_4013",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051027,1",
             syntheticUse = "1112,0,172996000||2000,20004026,5",
             typeID = 2000
         },
@@ -4933,7 +4933,7 @@ GemModel = {
             pic = "bs_4014",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051028,1",
             syntheticUse = "1112,0,259493000||2000,20004027,5",
             typeID = 2000
         },
@@ -4948,7 +4948,7 @@ GemModel = {
             pic = "bs_4014",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051029,1",
             syntheticUse = "1112,0,389240000||2000,20004028,5",
             typeID = 2000
         },
@@ -4963,7 +4963,7 @@ GemModel = {
             pic = "bs_4015",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051030,1",
             syntheticUse = "1112,0,583859000||2000,20004029,5",
             typeID = 2000
         },
@@ -4978,7 +4978,7 @@ GemModel = {
             pic = "bs_4015",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051031,1",
             syntheticUse = "1112,0,875788000||2000,20004030,5",
             typeID = 2000
         },
@@ -4993,7 +4993,7 @@ GemModel = {
             pic = "bs_4016",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051032,1",
             syntheticUse = "1112,0,1313682000||2000,20004031,5",
             typeID = 2000
         },
@@ -5008,7 +5008,7 @@ GemModel = {
             pic = "bs_4016",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051033,1",
             syntheticUse = "1112,0,1970523000||2000,20004032,5",
             typeID = 2000
         },
@@ -5023,7 +5023,7 @@ GemModel = {
             pic = "bs_4017",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051034,1",
             syntheticUse = "1112,0,2955784000||2000,20004033,5",
             typeID = 2000
         },
@@ -5038,7 +5038,7 @@ GemModel = {
             pic = "bs_4017",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051035,1",
             syntheticUse = "1112,0,4433676000||2000,20004034,5",
             typeID = 2000
         },
@@ -5053,7 +5053,7 @@ GemModel = {
             pic = "bs_4018",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051036,1",
             syntheticUse = "1112,0,6650514000||2000,20004035,5",
             typeID = 2000
         },
@@ -5068,7 +5068,7 @@ GemModel = {
             pic = "bs_4018",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051037,1",
             syntheticUse = "1112,0,9975771000||2000,20004036,5",
             typeID = 2000
         },
@@ -5083,7 +5083,7 @@ GemModel = {
             pic = "bs_4019",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051038,1",
             syntheticUse = "1112,0,14963656000||2000,20004037,5",
             typeID = 2000
         },
@@ -5098,7 +5098,7 @@ GemModel = {
             pic = "bs_4019",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051039,1",
             syntheticUse = "1112,0,22445483000||2000,20004038,5",
             typeID = 2000
         },
@@ -5113,7 +5113,7 @@ GemModel = {
             pic = "bs_4020",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051040,1",
             syntheticUse = "1112,0,33668225000||2000,20004039,5",
             typeID = 2000
         },
@@ -5128,7 +5128,7 @@ GemModel = {
             pic = "bs_4020",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051041,1",
             syntheticUse = "1112,0,50502337000||2000,20004040,5",
             typeID = 2000
         },
@@ -5143,7 +5143,7 @@ GemModel = {
             pic = "bs_4021",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051042,1",
             syntheticUse = "1112,0,75753505000||2000,20004041,5",
             typeID = 2000
         },
@@ -5158,7 +5158,7 @@ GemModel = {
             pic = "bs_4021",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051043,1",
             syntheticUse = "1112,0,113630258000||2000,20004042,5",
             typeID = 2000
         },
@@ -5173,7 +5173,7 @@ GemModel = {
             pic = "bs_4022",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051044,1",
             syntheticUse = "1112,0,170445386000||2000,20004043,5",
             typeID = 2000
         },
@@ -5188,7 +5188,7 @@ GemModel = {
             pic = "bs_4022",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051045,1",
             syntheticUse = "1112,0,255668079000||2000,20004044,5",
             typeID = 2000
         },
@@ -5203,7 +5203,7 @@ GemModel = {
             pic = "bs_4023",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051046,1",
             syntheticUse = "1112,0,383502119000||2000,20004045,5",
             typeID = 2000
         },
@@ -5218,7 +5218,7 @@ GemModel = {
             pic = "bs_4023",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051047,1",
             syntheticUse = "1112,0,575253178000||2000,20004046,5",
             typeID = 2000
         },
@@ -5233,7 +5233,7 @@ GemModel = {
             pic = "bs_4024",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051048,1",
             syntheticUse = "1112,0,862879767000||2000,20004047,5",
             typeID = 2000
         },
@@ -5248,7 +5248,7 @@ GemModel = {
             pic = "bs_4024",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051049,1",
             syntheticUse = "1112,0,1294319650000||2000,20004048,5",
             typeID = 2000
         },
@@ -5263,7 +5263,7 @@ GemModel = {
             pic = "bs_4025",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051050,1",
             syntheticUse = "1112,0,1941479475000||2000,20004049,5",
             typeID = 2000
         },
@@ -5278,7 +5278,7 @@ GemModel = {
             pic = "bs_4025",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051051,1",
             syntheticUse = "1112,0,2912219213000||2000,20004050,5",
             typeID = 2000
         },
@@ -5293,7 +5293,7 @@ GemModel = {
             pic = "bs_4026",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051052,1",
             syntheticUse = "1112,0,4368328819000||2000,20004051,5",
             typeID = 2000
         },
@@ -5308,7 +5308,7 @@ GemModel = {
             pic = "bs_4026",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051053,1",
             syntheticUse = "1112,0,6552493228000||2000,20004052,5",
             typeID = 2000
         },
@@ -5323,7 +5323,7 @@ GemModel = {
             pic = "bs_4027",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051054,1",
             syntheticUse = "1112,0,9000000000000||2000,20004053,5",
             typeID = 2000
         },
@@ -5338,7 +5338,7 @@ GemModel = {
             pic = "bs_4027",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051055,1",
             syntheticUse = "1112,0,9000000000000||2000,20004054,5",
             typeID = 2000
         },
@@ -5353,7 +5353,7 @@ GemModel = {
             pic = "bs_4028",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051056,1",
             syntheticUse = "1112,0,9000000000000||2000,20004055,5",
             typeID = 2000
         },
@@ -5368,7 +5368,7 @@ GemModel = {
             pic = "bs_4028",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051057,1",
             syntheticUse = "1112,0,9000000000000||2000,20004056,5",
             typeID = 2000
         },
@@ -5383,7 +5383,7 @@ GemModel = {
             pic = "bs_4029",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051058,1",
             syntheticUse = "1112,0,9000000000000||2000,20004057,5",
             typeID = 2000
         },
@@ -5398,7 +5398,7 @@ GemModel = {
             pic = "bs_4029",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051059,1",
             syntheticUse = "1112,0,9000000000000||2000,20004058,5",
             typeID = 2000
         },
@@ -5413,7 +5413,7 @@ GemModel = {
             pic = "bs_4030",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051060,1",
             syntheticUse = "1112,0,9000000000000||2000,20004059,5",
             typeID = 2000
         },
@@ -5428,7 +5428,7 @@ GemModel = {
             pic = "bs_4030",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051061,1",
             syntheticUse = "1112,0,9000000000000||2000,20004060,5",
             typeID = 2000
         },
@@ -5443,7 +5443,7 @@ GemModel = {
             pic = "bs_4031",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051062,1",
             syntheticUse = "1112,0,9000000000000||2000,20004061,5",
             typeID = 2000
         },
@@ -5458,7 +5458,7 @@ GemModel = {
             pic = "bs_4031",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051063,1",
             syntheticUse = "1112,0,9000000000000||2000,20004062,5",
             typeID = 2000
         },
@@ -5473,7 +5473,7 @@ GemModel = {
             pic = "bs_4032",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051064,1",
             syntheticUse = "1112,0,9000000000000||2000,20004063,5",
             typeID = 2000
         },
@@ -5488,7 +5488,7 @@ GemModel = {
             pic = "bs_4032",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051065,1",
             syntheticUse = "1112,0,9000000000000||2000,20004064,5",
             typeID = 2000
         },
@@ -5503,7 +5503,7 @@ GemModel = {
             pic = "bs_4033",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051066,1",
             syntheticUse = "1112,0,9000000000000||2000,20004065,5",
             typeID = 2000
         },
@@ -5518,7 +5518,7 @@ GemModel = {
             pic = "bs_4033",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051067,1",
             syntheticUse = "1112,0,9000000000000||2000,20004066,5",
             typeID = 2000
         },
@@ -5533,7 +5533,7 @@ GemModel = {
             pic = "bs_4034",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051068,1",
             syntheticUse = "1112,0,9000000000000||2000,20004067,5",
             typeID = 2000
         },
@@ -5548,7 +5548,7 @@ GemModel = {
             pic = "bs_4034",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051069,1",
             syntheticUse = "1112,0,9000000000000||2000,20004068,5",
             typeID = 2000
         },
@@ -5563,7 +5563,7 @@ GemModel = {
             pic = "bs_4035",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051070,1",
             syntheticUse = "1112,0,9000000000000||2000,20004069,5",
             typeID = 2000
         },
@@ -5578,7 +5578,7 @@ GemModel = {
             pic = "bs_4035",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051071,1",
             syntheticUse = "1112,0,9000000000000||2000,20004070,5",
             typeID = 2000
         },
@@ -5593,7 +5593,7 @@ GemModel = {
             pic = "bs_4036",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051072,1",
             syntheticUse = "1112,0,9000000000000||2000,20004071,5",
             typeID = 2000
         },
@@ -5608,7 +5608,7 @@ GemModel = {
             pic = "bs_4036",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051073,1",
             syntheticUse = "1112,0,9000000000000||2000,20004072,5",
             typeID = 2000
         },
@@ -5623,7 +5623,7 @@ GemModel = {
             pic = "bs_4037",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051074,1",
             syntheticUse = "1112,0,9000000000000||2000,20004073,5",
             typeID = 2000
         },
@@ -5638,7 +5638,7 @@ GemModel = {
             pic = "bs_4037",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051075,1",
             syntheticUse = "1112,0,9000000000000||2000,20004074,5",
             typeID = 2000
         },
@@ -5653,7 +5653,7 @@ GemModel = {
             pic = "bs_4038",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051076,1",
             syntheticUse = "1112,0,9000000000000||2000,20004075,5",
             typeID = 2000
         },
@@ -5668,7 +5668,7 @@ GemModel = {
             pic = "bs_4038",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051077,1",
             syntheticUse = "1112,0,9000000000000||2000,20004076,5",
             typeID = 2000
         },
@@ -5683,7 +5683,7 @@ GemModel = {
             pic = "bs_4039",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051078,1",
             syntheticUse = "1112,0,9000000000000||2000,20004077,5",
             typeID = 2000
         },
@@ -5698,7 +5698,7 @@ GemModel = {
             pic = "bs_4039",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051079,1",
             syntheticUse = "1112,0,9000000000000||2000,20004078,5",
             typeID = 2000
         },
@@ -5713,7 +5713,7 @@ GemModel = {
             pic = "bs_4040",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051080,1",
             syntheticUse = "1112,0,9000000000000||2000,20004079,5",
             typeID = 2000
         },
@@ -5728,7 +5728,7 @@ GemModel = {
             pic = "bs_4040",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051081,1",
             syntheticUse = "1112,0,9000000000000||2000,20004080,5",
             typeID = 2000
         },
@@ -5743,7 +5743,7 @@ GemModel = {
             pic = "bs_4041",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051082,1",
             syntheticUse = "1112,0,9000000000000||2000,20004081,5",
             typeID = 2000
         },
@@ -5758,7 +5758,7 @@ GemModel = {
             pic = "bs_4041",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051083,1",
             syntheticUse = "1112,0,9000000000000||2000,20004082,5",
             typeID = 2000
         },
@@ -5773,7 +5773,7 @@ GemModel = {
             pic = "bs_4042",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051084,1",
             syntheticUse = "1112,0,9000000000000||2000,20004083,5",
             typeID = 2000
         },
@@ -5788,7 +5788,7 @@ GemModel = {
             pic = "bs_4042",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051085,1",
             syntheticUse = "1112,0,9000000000000||2000,20004084,5",
             typeID = 2000
         },
@@ -5803,7 +5803,7 @@ GemModel = {
             pic = "bs_4043",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051086,1",
             syntheticUse = "1112,0,9000000000000||2000,20004085,5",
             typeID = 2000
         },
@@ -5818,7 +5818,7 @@ GemModel = {
             pic = "bs_4043",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051087,1",
             syntheticUse = "1112,0,9000000000000||2000,20004086,5",
             typeID = 2000
         },
@@ -5833,7 +5833,7 @@ GemModel = {
             pic = "bs_4044",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051088,1",
             syntheticUse = "1112,0,9000000000000||2000,20004087,5",
             typeID = 2000
         },
@@ -5848,7 +5848,7 @@ GemModel = {
             pic = "bs_4044",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051089,1",
             syntheticUse = "1112,0,9000000000000||2000,20004088,5",
             typeID = 2000
         },
@@ -5863,7 +5863,7 @@ GemModel = {
             pic = "bs_4045",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051090,1",
             syntheticUse = "1112,0,9000000000000||2000,20004089,5",
             typeID = 2000
         },
@@ -5878,7 +5878,7 @@ GemModel = {
             pic = "bs_4045",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051091,1",
             syntheticUse = "1112,0,9000000000000||2000,20004090,5",
             typeID = 2000
         },
@@ -5893,7 +5893,7 @@ GemModel = {
             pic = "bs_4046",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051092,1",
             syntheticUse = "1112,0,9000000000000||2000,20004091,5",
             typeID = 2000
         },
@@ -5908,7 +5908,7 @@ GemModel = {
             pic = "bs_4046",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051093,1",
             syntheticUse = "1112,0,9000000000000||2000,20004092,5",
             typeID = 2000
         },
@@ -5923,7 +5923,7 @@ GemModel = {
             pic = "bs_4047",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051094,1",
             syntheticUse = "1112,0,9000000000000||2000,20004093,5",
             typeID = 2000
         },
@@ -5938,7 +5938,7 @@ GemModel = {
             pic = "bs_4047",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051095,1",
             syntheticUse = "1112,0,9000000000000||2000,20004094,5",
             typeID = 2000
         },
@@ -5953,7 +5953,7 @@ GemModel = {
             pic = "bs_4048",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051096,1",
             syntheticUse = "1112,0,9000000000000||2000,20004095,5",
             typeID = 2000
         },
@@ -5968,7 +5968,7 @@ GemModel = {
             pic = "bs_4048",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051097,1",
             syntheticUse = "1112,0,9000000000000||2000,20004096,5",
             typeID = 2000
         },
@@ -5983,7 +5983,7 @@ GemModel = {
             pic = "bs_4049",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051098,1",
             syntheticUse = "1112,0,9000000000000||2000,20004097,5",
             typeID = 2000
         },
@@ -5998,7 +5998,7 @@ GemModel = {
             pic = "bs_4049",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051099,1",
             syntheticUse = "1112,0,9000000000000||2000,20004098,5",
             typeID = 2000
         },
@@ -6013,7 +6013,7 @@ GemModel = {
             pic = "bs_4050",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051100,1",
             syntheticUse = "1112,0,9000000000000||2000,20004099,5",
             typeID = 2000
         },
@@ -6253,7 +6253,7 @@ GemModel = {
             pic = "bs_6008",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051016,1",
             syntheticUse = "1112,0,2000000||2000,20005015,5",
             typeID = 2000
         },
@@ -6268,7 +6268,7 @@ GemModel = {
             pic = "bs_6008",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051017,1",
             syntheticUse = "1112,0,3000000||2000,20005016,5",
             typeID = 2000
         },
@@ -6283,7 +6283,7 @@ GemModel = {
             pic = "bs_6009",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051018,1",
             syntheticUse = "1112,0,4500000||2000,20005017,5",
             typeID = 2000
         },
@@ -6298,7 +6298,7 @@ GemModel = {
             pic = "bs_6009",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051019,1",
             syntheticUse = "1112,0,6750000||2000,20005018,5",
             typeID = 2000
         },
@@ -6313,7 +6313,7 @@ GemModel = {
             pic = "bs_6010",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051020,1",
             syntheticUse = "1112,0,10125000||2000,20005019,5",
             typeID = 2000
         },
@@ -6328,7 +6328,7 @@ GemModel = {
             pic = "bs_6010",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051021,1",
             syntheticUse = "1112,0,15188000||2000,20005020,5",
             typeID = 2000
         },
@@ -6343,7 +6343,7 @@ GemModel = {
             pic = "bs_6011",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051022,1",
             syntheticUse = "1112,0,22782000||2000,20005021,5",
             typeID = 2000
         },
@@ -6358,7 +6358,7 @@ GemModel = {
             pic = "bs_6011",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051023,1",
             syntheticUse = "1112,0,34172000||2000,20005022,5",
             typeID = 2000
         },
@@ -6373,7 +6373,7 @@ GemModel = {
             pic = "bs_6012",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051024,1",
             syntheticUse = "1112,0,51258000||2000,20005023,5",
             typeID = 2000
         },
@@ -6388,7 +6388,7 @@ GemModel = {
             pic = "bs_6012",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051025,1",
             syntheticUse = "1112,0,76887000||2000,20005024,5",
             typeID = 2000
         },
@@ -6403,7 +6403,7 @@ GemModel = {
             pic = "bs_6013",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051026,1",
             syntheticUse = "1112,0,115331000||2000,20005025,5",
             typeID = 2000
         },
@@ -6418,7 +6418,7 @@ GemModel = {
             pic = "bs_6013",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051027,1",
             syntheticUse = "1112,0,172996000||2000,20005026,5",
             typeID = 2000
         },
@@ -6433,7 +6433,7 @@ GemModel = {
             pic = "bs_6014",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051028,1",
             syntheticUse = "1112,0,259493000||2000,20005027,5",
             typeID = 2000
         },
@@ -6448,7 +6448,7 @@ GemModel = {
             pic = "bs_6014",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051029,1",
             syntheticUse = "1112,0,389240000||2000,20005028,5",
             typeID = 2000
         },
@@ -6463,7 +6463,7 @@ GemModel = {
             pic = "bs_6015",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051030,1",
             syntheticUse = "1112,0,583859000||2000,20005029,5",
             typeID = 2000
         },
@@ -6478,7 +6478,7 @@ GemModel = {
             pic = "bs_6015",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051031,1",
             syntheticUse = "1112,0,875788000||2000,20005030,5",
             typeID = 2000
         },
@@ -6493,7 +6493,7 @@ GemModel = {
             pic = "bs_6016",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051032,1",
             syntheticUse = "1112,0,1313682000||2000,20005031,5",
             typeID = 2000
         },
@@ -6508,7 +6508,7 @@ GemModel = {
             pic = "bs_6016",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051033,1",
             syntheticUse = "1112,0,1970523000||2000,20005032,5",
             typeID = 2000
         },
@@ -6523,7 +6523,7 @@ GemModel = {
             pic = "bs_6017",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051034,1",
             syntheticUse = "1112,0,2955784000||2000,20005033,5",
             typeID = 2000
         },
@@ -6538,7 +6538,7 @@ GemModel = {
             pic = "bs_6017",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051035,1",
             syntheticUse = "1112,0,4433676000||2000,20005034,5",
             typeID = 2000
         },
@@ -6553,7 +6553,7 @@ GemModel = {
             pic = "bs_6018",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051036,1",
             syntheticUse = "1112,0,6650514000||2000,20005035,5",
             typeID = 2000
         },
@@ -6568,7 +6568,7 @@ GemModel = {
             pic = "bs_6018",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051037,1",
             syntheticUse = "1112,0,9975771000||2000,20005036,5",
             typeID = 2000
         },
@@ -6583,7 +6583,7 @@ GemModel = {
             pic = "bs_6019",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051038,1",
             syntheticUse = "1112,0,14963656000||2000,20005037,5",
             typeID = 2000
         },
@@ -6598,7 +6598,7 @@ GemModel = {
             pic = "bs_6019",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051039,1",
             syntheticUse = "1112,0,22445483000||2000,20005038,5",
             typeID = 2000
         },
@@ -6613,7 +6613,7 @@ GemModel = {
             pic = "bs_6020",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051040,1",
             syntheticUse = "1112,0,33668225000||2000,20005039,5",
             typeID = 2000
         },
@@ -6628,7 +6628,7 @@ GemModel = {
             pic = "bs_6020",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051041,1",
             syntheticUse = "1112,0,50502337000||2000,20005040,5",
             typeID = 2000
         },
@@ -6643,7 +6643,7 @@ GemModel = {
             pic = "bs_6021",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051042,1",
             syntheticUse = "1112,0,75753505000||2000,20005041,5",
             typeID = 2000
         },
@@ -6658,7 +6658,7 @@ GemModel = {
             pic = "bs_6021",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051043,1",
             syntheticUse = "1112,0,113630258000||2000,20005042,5",
             typeID = 2000
         },
@@ -6673,7 +6673,7 @@ GemModel = {
             pic = "bs_6022",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051044,1",
             syntheticUse = "1112,0,170445386000||2000,20005043,5",
             typeID = 2000
         },
@@ -6688,7 +6688,7 @@ GemModel = {
             pic = "bs_6022",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051045,1",
             syntheticUse = "1112,0,255668079000||2000,20005044,5",
             typeID = 2000
         },
@@ -6703,7 +6703,7 @@ GemModel = {
             pic = "bs_6023",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051046,1",
             syntheticUse = "1112,0,383502119000||2000,20005045,5",
             typeID = 2000
         },
@@ -6718,7 +6718,7 @@ GemModel = {
             pic = "bs_6023",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051047,1",
             syntheticUse = "1112,0,575253178000||2000,20005046,5",
             typeID = 2000
         },
@@ -6733,7 +6733,7 @@ GemModel = {
             pic = "bs_6024",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051048,1",
             syntheticUse = "1112,0,862879767000||2000,20005047,5",
             typeID = 2000
         },
@@ -6748,7 +6748,7 @@ GemModel = {
             pic = "bs_6024",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051049,1",
             syntheticUse = "1112,0,1294319650000||2000,20005048,5",
             typeID = 2000
         },
@@ -6763,7 +6763,7 @@ GemModel = {
             pic = "bs_6025",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051050,1",
             syntheticUse = "1112,0,1941479475000||2000,20005049,5",
             typeID = 2000
         },
@@ -6778,7 +6778,7 @@ GemModel = {
             pic = "bs_6025",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051051,1",
             syntheticUse = "1112,0,2912219213000||2000,20005050,5",
             typeID = 2000
         },
@@ -6793,7 +6793,7 @@ GemModel = {
             pic = "bs_6026",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051052,1",
             syntheticUse = "1112,0,4368328819000||2000,20005051,5",
             typeID = 2000
         },
@@ -6808,7 +6808,7 @@ GemModel = {
             pic = "bs_6026",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051053,1",
             syntheticUse = "1112,0,6552493228000||2000,20005052,5",
             typeID = 2000
         },
@@ -6823,7 +6823,7 @@ GemModel = {
             pic = "bs_6027",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051054,1",
             syntheticUse = "1112,0,9000000000000||2000,20005053,5",
             typeID = 2000
         },
@@ -6838,7 +6838,7 @@ GemModel = {
             pic = "bs_6027",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051055,1",
             syntheticUse = "1112,0,9000000000000||2000,20005054,5",
             typeID = 2000
         },
@@ -6853,7 +6853,7 @@ GemModel = {
             pic = "bs_6028",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051056,1",
             syntheticUse = "1112,0,9000000000000||2000,20005055,5",
             typeID = 2000
         },
@@ -6868,7 +6868,7 @@ GemModel = {
             pic = "bs_6028",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051057,1",
             syntheticUse = "1112,0,9000000000000||2000,20005056,5",
             typeID = 2000
         },
@@ -6883,7 +6883,7 @@ GemModel = {
             pic = "bs_6029",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051058,1",
             syntheticUse = "1112,0,9000000000000||2000,20005057,5",
             typeID = 2000
         },
@@ -6898,7 +6898,7 @@ GemModel = {
             pic = "bs_6029",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051059,1",
             syntheticUse = "1112,0,9000000000000||2000,20005058,5",
             typeID = 2000
         },
@@ -6913,7 +6913,7 @@ GemModel = {
             pic = "bs_6030",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051060,1",
             syntheticUse = "1112,0,9000000000000||2000,20005059,5",
             typeID = 2000
         },
@@ -6928,7 +6928,7 @@ GemModel = {
             pic = "bs_6030",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051061,1",
             syntheticUse = "1112,0,9000000000000||2000,20005060,5",
             typeID = 2000
         },
@@ -6943,7 +6943,7 @@ GemModel = {
             pic = "bs_6031",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051062,1",
             syntheticUse = "1112,0,9000000000000||2000,20005061,5",
             typeID = 2000
         },
@@ -6958,7 +6958,7 @@ GemModel = {
             pic = "bs_6031",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051063,1",
             syntheticUse = "1112,0,9000000000000||2000,20005062,5",
             typeID = 2000
         },
@@ -6973,7 +6973,7 @@ GemModel = {
             pic = "bs_6032",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051064,1",
             syntheticUse = "1112,0,9000000000000||2000,20005063,5",
             typeID = 2000
         },
@@ -6988,7 +6988,7 @@ GemModel = {
             pic = "bs_6032",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051065,1",
             syntheticUse = "1112,0,9000000000000||2000,20005064,5",
             typeID = 2000
         },
@@ -7003,7 +7003,7 @@ GemModel = {
             pic = "bs_6033",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051066,1",
             syntheticUse = "1112,0,9000000000000||2000,20005065,5",
             typeID = 2000
         },
@@ -7018,7 +7018,7 @@ GemModel = {
             pic = "bs_6033",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051067,1",
             syntheticUse = "1112,0,9000000000000||2000,20005066,5",
             typeID = 2000
         },
@@ -7033,7 +7033,7 @@ GemModel = {
             pic = "bs_6034",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051068,1",
             syntheticUse = "1112,0,9000000000000||2000,20005067,5",
             typeID = 2000
         },
@@ -7048,7 +7048,7 @@ GemModel = {
             pic = "bs_6034",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051069,1",
             syntheticUse = "1112,0,9000000000000||2000,20005068,5",
             typeID = 2000
         },
@@ -7063,7 +7063,7 @@ GemModel = {
             pic = "bs_6035",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051070,1",
             syntheticUse = "1112,0,9000000000000||2000,20005069,5",
             typeID = 2000
         },
@@ -7078,7 +7078,7 @@ GemModel = {
             pic = "bs_6035",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051071,1",
             syntheticUse = "1112,0,9000000000000||2000,20005070,5",
             typeID = 2000
         },
@@ -7093,7 +7093,7 @@ GemModel = {
             pic = "bs_6036",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051072,1",
             syntheticUse = "1112,0,9000000000000||2000,20005071,5",
             typeID = 2000
         },
@@ -7108,7 +7108,7 @@ GemModel = {
             pic = "bs_6036",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051073,1",
             syntheticUse = "1112,0,9000000000000||2000,20005072,5",
             typeID = 2000
         },
@@ -7123,7 +7123,7 @@ GemModel = {
             pic = "bs_6037",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051074,1",
             syntheticUse = "1112,0,9000000000000||2000,20005073,5",
             typeID = 2000
         },
@@ -7138,7 +7138,7 @@ GemModel = {
             pic = "bs_6037",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051075,1",
             syntheticUse = "1112,0,9000000000000||2000,20005074,5",
             typeID = 2000
         },
@@ -7153,7 +7153,7 @@ GemModel = {
             pic = "bs_6038",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051076,1",
             syntheticUse = "1112,0,9000000000000||2000,20005075,5",
             typeID = 2000
         },
@@ -7168,7 +7168,7 @@ GemModel = {
             pic = "bs_6038",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051077,1",
             syntheticUse = "1112,0,9000000000000||2000,20005076,5",
             typeID = 2000
         },
@@ -7183,7 +7183,7 @@ GemModel = {
             pic = "bs_6039",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051078,1",
             syntheticUse = "1112,0,9000000000000||2000,20005077,5",
             typeID = 2000
         },
@@ -7198,7 +7198,7 @@ GemModel = {
             pic = "bs_6039",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051079,1",
             syntheticUse = "1112,0,9000000000000||2000,20005078,5",
             typeID = 2000
         },
@@ -7213,7 +7213,7 @@ GemModel = {
             pic = "bs_6040",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051080,1",
             syntheticUse = "1112,0,9000000000000||2000,20005079,5",
             typeID = 2000
         },
@@ -7228,7 +7228,7 @@ GemModel = {
             pic = "bs_6040",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051081,1",
             syntheticUse = "1112,0,9000000000000||2000,20005080,5",
             typeID = 2000
         },
@@ -7243,7 +7243,7 @@ GemModel = {
             pic = "bs_6041",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051082,1",
             syntheticUse = "1112,0,9000000000000||2000,20005081,5",
             typeID = 2000
         },
@@ -7258,7 +7258,7 @@ GemModel = {
             pic = "bs_6041",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051083,1",
             syntheticUse = "1112,0,9000000000000||2000,20005082,5",
             typeID = 2000
         },
@@ -7273,7 +7273,7 @@ GemModel = {
             pic = "bs_6042",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051084,1",
             syntheticUse = "1112,0,9000000000000||2000,20005083,5",
             typeID = 2000
         },
@@ -7288,7 +7288,7 @@ GemModel = {
             pic = "bs_6042",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051085,1",
             syntheticUse = "1112,0,9000000000000||2000,20005084,5",
             typeID = 2000
         },
@@ -7303,7 +7303,7 @@ GemModel = {
             pic = "bs_6043",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051086,1",
             syntheticUse = "1112,0,9000000000000||2000,20005085,5",
             typeID = 2000
         },
@@ -7318,7 +7318,7 @@ GemModel = {
             pic = "bs_6043",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051087,1",
             syntheticUse = "1112,0,9000000000000||2000,20005086,5",
             typeID = 2000
         },
@@ -7333,7 +7333,7 @@ GemModel = {
             pic = "bs_6044",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051088,1",
             syntheticUse = "1112,0,9000000000000||2000,20005087,5",
             typeID = 2000
         },
@@ -7348,7 +7348,7 @@ GemModel = {
             pic = "bs_6044",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051089,1",
             syntheticUse = "1112,0,9000000000000||2000,20005088,5",
             typeID = 2000
         },
@@ -7363,7 +7363,7 @@ GemModel = {
             pic = "bs_6045",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051090,1",
             syntheticUse = "1112,0,9000000000000||2000,20005089,5",
             typeID = 2000
         },
@@ -7378,7 +7378,7 @@ GemModel = {
             pic = "bs_6045",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051091,1",
             syntheticUse = "1112,0,9000000000000||2000,20005090,5",
             typeID = 2000
         },
@@ -7393,7 +7393,7 @@ GemModel = {
             pic = "bs_6046",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051092,1",
             syntheticUse = "1112,0,9000000000000||2000,20005091,5",
             typeID = 2000
         },
@@ -7408,7 +7408,7 @@ GemModel = {
             pic = "bs_6046",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051093,1",
             syntheticUse = "1112,0,9000000000000||2000,20005092,5",
             typeID = 2000
         },
@@ -7423,7 +7423,7 @@ GemModel = {
             pic = "bs_6047",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051094,1",
             syntheticUse = "1112,0,9000000000000||2000,20005093,5",
             typeID = 2000
         },
@@ -7438,7 +7438,7 @@ GemModel = {
             pic = "bs_6047",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051095,1",
             syntheticUse = "1112,0,9000000000000||2000,20005094,5",
             typeID = 2000
         },
@@ -7453,7 +7453,7 @@ GemModel = {
             pic = "bs_6048",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051096,1",
             syntheticUse = "1112,0,9000000000000||2000,20005095,5",
             typeID = 2000
         },
@@ -7468,7 +7468,7 @@ GemModel = {
             pic = "bs_6048",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051097,1",
             syntheticUse = "1112,0,9000000000000||2000,20005096,5",
             typeID = 2000
         },
@@ -7483,7 +7483,7 @@ GemModel = {
             pic = "bs_6049",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051098,1",
             syntheticUse = "1112,0,9000000000000||2000,20005097,5",
             typeID = 2000
         },
@@ -7498,7 +7498,7 @@ GemModel = {
             pic = "bs_6049",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051099,1",
             syntheticUse = "1112,0,9000000000000||2000,20005098,5",
             typeID = 2000
         },
@@ -7513,7 +7513,7 @@ GemModel = {
             pic = "bs_6050",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051100,1",
             syntheticUse = "1112,0,9000000000000||2000,20005099,5",
             typeID = 2000
         },
@@ -7753,7 +7753,7 @@ GemModel = {
             pic = "bs_5008",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051016,1",
             syntheticUse = "1112,0,2000000||2000,20006015,5",
             typeID = 2000
         },
@@ -7768,7 +7768,7 @@ GemModel = {
             pic = "bs_5008",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051017,1",
             syntheticUse = "1112,0,3000000||2000,20006016,5",
             typeID = 2000
         },
@@ -7783,7 +7783,7 @@ GemModel = {
             pic = "bs_5009",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051018,1",
             syntheticUse = "1112,0,4500000||2000,20006017,5",
             typeID = 2000
         },
@@ -7798,7 +7798,7 @@ GemModel = {
             pic = "bs_5009",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051019,1",
             syntheticUse = "1112,0,6750000||2000,20006018,5",
             typeID = 2000
         },
@@ -7813,7 +7813,7 @@ GemModel = {
             pic = "bs_5010",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051020,1",
             syntheticUse = "1112,0,10125000||2000,20006019,5",
             typeID = 2000
         },
@@ -7828,7 +7828,7 @@ GemModel = {
             pic = "bs_5010",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051021,1",
             syntheticUse = "1112,0,15188000||2000,20006020,5",
             typeID = 2000
         },
@@ -7843,7 +7843,7 @@ GemModel = {
             pic = "bs_5011",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051022,1",
             syntheticUse = "1112,0,22782000||2000,20006021,5",
             typeID = 2000
         },
@@ -7858,7 +7858,7 @@ GemModel = {
             pic = "bs_5011",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051023,1",
             syntheticUse = "1112,0,34172000||2000,20006022,5",
             typeID = 2000
         },
@@ -7873,7 +7873,7 @@ GemModel = {
             pic = "bs_5012",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051024,1",
             syntheticUse = "1112,0,51258000||2000,20006023,5",
             typeID = 2000
         },
@@ -7888,7 +7888,7 @@ GemModel = {
             pic = "bs_5012",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051025,1",
             syntheticUse = "1112,0,76887000||2000,20006024,5",
             typeID = 2000
         },
@@ -7903,7 +7903,7 @@ GemModel = {
             pic = "bs_5013",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051026,1",
             syntheticUse = "1112,0,115331000||2000,20006025,5",
             typeID = 2000
         },
@@ -7918,7 +7918,7 @@ GemModel = {
             pic = "bs_5013",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051027,1",
             syntheticUse = "1112,0,172996000||2000,20006026,5",
             typeID = 2000
         },
@@ -7933,7 +7933,7 @@ GemModel = {
             pic = "bs_5014",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051028,1",
             syntheticUse = "1112,0,259493000||2000,20006027,5",
             typeID = 2000
         },
@@ -7948,7 +7948,7 @@ GemModel = {
             pic = "bs_5014",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051029,1",
             syntheticUse = "1112,0,389240000||2000,20006028,5",
             typeID = 2000
         },
@@ -7963,7 +7963,7 @@ GemModel = {
             pic = "bs_5015",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051030,1",
             syntheticUse = "1112,0,583859000||2000,20006029,5",
             typeID = 2000
         },
@@ -7978,7 +7978,7 @@ GemModel = {
             pic = "bs_5015",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051031,1",
             syntheticUse = "1112,0,875788000||2000,20006030,5",
             typeID = 2000
         },
@@ -7993,7 +7993,7 @@ GemModel = {
             pic = "bs_5016",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051032,1",
             syntheticUse = "1112,0,1313682000||2000,20006031,5",
             typeID = 2000
         },
@@ -8008,7 +8008,7 @@ GemModel = {
             pic = "bs_5016",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051033,1",
             syntheticUse = "1112,0,1970523000||2000,20006032,5",
             typeID = 2000
         },
@@ -8023,7 +8023,7 @@ GemModel = {
             pic = "bs_5017",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051034,1",
             syntheticUse = "1112,0,2955784000||2000,20006033,5",
             typeID = 2000
         },
@@ -8038,7 +8038,7 @@ GemModel = {
             pic = "bs_5017",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051035,1",
             syntheticUse = "1112,0,4433676000||2000,20006034,5",
             typeID = 2000
         },
@@ -8053,7 +8053,7 @@ GemModel = {
             pic = "bs_5018",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051036,1",
             syntheticUse = "1112,0,6650514000||2000,20006035,5",
             typeID = 2000
         },
@@ -8068,7 +8068,7 @@ GemModel = {
             pic = "bs_5018",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051037,1",
             syntheticUse = "1112,0,9975771000||2000,20006036,5",
             typeID = 2000
         },
@@ -8083,7 +8083,7 @@ GemModel = {
             pic = "bs_5019",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051038,1",
             syntheticUse = "1112,0,14963656000||2000,20006037,5",
             typeID = 2000
         },
@@ -8098,7 +8098,7 @@ GemModel = {
             pic = "bs_5019",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051039,1",
             syntheticUse = "1112,0,22445483000||2000,20006038,5",
             typeID = 2000
         },
@@ -8113,7 +8113,7 @@ GemModel = {
             pic = "bs_5020",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051040,1",
             syntheticUse = "1112,0,33668225000||2000,20006039,5",
             typeID = 2000
         },
@@ -8128,7 +8128,7 @@ GemModel = {
             pic = "bs_5020",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051041,1",
             syntheticUse = "1112,0,50502337000||2000,20006040,5",
             typeID = 2000
         },
@@ -8143,7 +8143,7 @@ GemModel = {
             pic = "bs_5021",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051042,1",
             syntheticUse = "1112,0,75753505000||2000,20006041,5",
             typeID = 2000
         },
@@ -8158,7 +8158,7 @@ GemModel = {
             pic = "bs_5021",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051043,1",
             syntheticUse = "1112,0,113630258000||2000,20006042,5",
             typeID = 2000
         },
@@ -8173,7 +8173,7 @@ GemModel = {
             pic = "bs_5022",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051044,1",
             syntheticUse = "1112,0,170445386000||2000,20006043,5",
             typeID = 2000
         },
@@ -8188,7 +8188,7 @@ GemModel = {
             pic = "bs_5022",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051045,1",
             syntheticUse = "1112,0,255668079000||2000,20006044,5",
             typeID = 2000
         },
@@ -8203,7 +8203,7 @@ GemModel = {
             pic = "bs_5023",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051046,1",
             syntheticUse = "1112,0,383502119000||2000,20006045,5",
             typeID = 2000
         },
@@ -8218,7 +8218,7 @@ GemModel = {
             pic = "bs_5023",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051047,1",
             syntheticUse = "1112,0,575253178000||2000,20006046,5",
             typeID = 2000
         },
@@ -8233,7 +8233,7 @@ GemModel = {
             pic = "bs_5024",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051048,1",
             syntheticUse = "1112,0,862879767000||2000,20006047,5",
             typeID = 2000
         },
@@ -8248,7 +8248,7 @@ GemModel = {
             pic = "bs_5024",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051049,1",
             syntheticUse = "1112,0,1294319650000||2000,20006048,5",
             typeID = 2000
         },
@@ -8263,7 +8263,7 @@ GemModel = {
             pic = "bs_5025",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051050,1",
             syntheticUse = "1112,0,1941479475000||2000,20006049,5",
             typeID = 2000
         },
@@ -8278,7 +8278,7 @@ GemModel = {
             pic = "bs_5025",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051051,1",
             syntheticUse = "1112,0,2912219213000||2000,20006050,5",
             typeID = 2000
         },
@@ -8293,7 +8293,7 @@ GemModel = {
             pic = "bs_5026",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051052,1",
             syntheticUse = "1112,0,4368328819000||2000,20006051,5",
             typeID = 2000
         },
@@ -8308,7 +8308,7 @@ GemModel = {
             pic = "bs_5026",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051053,1",
             syntheticUse = "1112,0,6552493228000||2000,20006052,5",
             typeID = 2000
         },
@@ -8323,7 +8323,7 @@ GemModel = {
             pic = "bs_5027",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051054,1",
             syntheticUse = "1112,0,9000000000000||2000,20006053,5",
             typeID = 2000
         },
@@ -8338,7 +8338,7 @@ GemModel = {
             pic = "bs_5027",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051055,1",
             syntheticUse = "1112,0,9000000000000||2000,20006054,5",
             typeID = 2000
         },
@@ -8353,7 +8353,7 @@ GemModel = {
             pic = "bs_5028",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051056,1",
             syntheticUse = "1112,0,9000000000000||2000,20006055,5",
             typeID = 2000
         },
@@ -8368,7 +8368,7 @@ GemModel = {
             pic = "bs_5028",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051057,1",
             syntheticUse = "1112,0,9000000000000||2000,20006056,5",
             typeID = 2000
         },
@@ -8383,7 +8383,7 @@ GemModel = {
             pic = "bs_5029",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051058,1",
             syntheticUse = "1112,0,9000000000000||2000,20006057,5",
             typeID = 2000
         },
@@ -8398,7 +8398,7 @@ GemModel = {
             pic = "bs_5029",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051059,1",
             syntheticUse = "1112,0,9000000000000||2000,20006058,5",
             typeID = 2000
         },
@@ -8413,7 +8413,7 @@ GemModel = {
             pic = "bs_5030",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051060,1",
             syntheticUse = "1112,0,9000000000000||2000,20006059,5",
             typeID = 2000
         },
@@ -8428,7 +8428,7 @@ GemModel = {
             pic = "bs_5030",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051061,1",
             syntheticUse = "1112,0,9000000000000||2000,20006060,5",
             typeID = 2000
         },
@@ -8443,7 +8443,7 @@ GemModel = {
             pic = "bs_5031",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051062,1",
             syntheticUse = "1112,0,9000000000000||2000,20006061,5",
             typeID = 2000
         },
@@ -8458,7 +8458,7 @@ GemModel = {
             pic = "bs_5031",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051063,1",
             syntheticUse = "1112,0,9000000000000||2000,20006062,5",
             typeID = 2000
         },
@@ -8473,7 +8473,7 @@ GemModel = {
             pic = "bs_5032",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051064,1",
             syntheticUse = "1112,0,9000000000000||2000,20006063,5",
             typeID = 2000
         },
@@ -8488,7 +8488,7 @@ GemModel = {
             pic = "bs_5032",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051065,1",
             syntheticUse = "1112,0,9000000000000||2000,20006064,5",
             typeID = 2000
         },
@@ -8503,7 +8503,7 @@ GemModel = {
             pic = "bs_5033",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051066,1",
             syntheticUse = "1112,0,9000000000000||2000,20006065,5",
             typeID = 2000
         },
@@ -8518,7 +8518,7 @@ GemModel = {
             pic = "bs_5033",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051067,1",
             syntheticUse = "1112,0,9000000000000||2000,20006066,5",
             typeID = 2000
         },
@@ -8533,7 +8533,7 @@ GemModel = {
             pic = "bs_5034",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051068,1",
             syntheticUse = "1112,0,9000000000000||2000,20006067,5",
             typeID = 2000
         },
@@ -8548,7 +8548,7 @@ GemModel = {
             pic = "bs_5034",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051069,1",
             syntheticUse = "1112,0,9000000000000||2000,20006068,5",
             typeID = 2000
         },
@@ -8563,7 +8563,7 @@ GemModel = {
             pic = "bs_5035",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051070,1",
             syntheticUse = "1112,0,9000000000000||2000,20006069,5",
             typeID = 2000
         },
@@ -8578,7 +8578,7 @@ GemModel = {
             pic = "bs_5035",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051071,1",
             syntheticUse = "1112,0,9000000000000||2000,20006070,5",
             typeID = 2000
         },
@@ -8593,7 +8593,7 @@ GemModel = {
             pic = "bs_5036",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051072,1",
             syntheticUse = "1112,0,9000000000000||2000,20006071,5",
             typeID = 2000
         },
@@ -8608,7 +8608,7 @@ GemModel = {
             pic = "bs_5036",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051073,1",
             syntheticUse = "1112,0,9000000000000||2000,20006072,5",
             typeID = 2000
         },
@@ -8623,7 +8623,7 @@ GemModel = {
             pic = "bs_5037",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051074,1",
             syntheticUse = "1112,0,9000000000000||2000,20006073,5",
             typeID = 2000
         },
@@ -8638,7 +8638,7 @@ GemModel = {
             pic = "bs_5037",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051075,1",
             syntheticUse = "1112,0,9000000000000||2000,20006074,5",
             typeID = 2000
         },
@@ -8653,7 +8653,7 @@ GemModel = {
             pic = "bs_5038",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051076,1",
             syntheticUse = "1112,0,9000000000000||2000,20006075,5",
             typeID = 2000
         },
@@ -8668,7 +8668,7 @@ GemModel = {
             pic = "bs_5038",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051077,1",
             syntheticUse = "1112,0,9000000000000||2000,20006076,5",
             typeID = 2000
         },
@@ -8683,7 +8683,7 @@ GemModel = {
             pic = "bs_5039",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051078,1",
             syntheticUse = "1112,0,9000000000000||2000,20006077,5",
             typeID = 2000
         },
@@ -8698,7 +8698,7 @@ GemModel = {
             pic = "bs_5039",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051079,1",
             syntheticUse = "1112,0,9000000000000||2000,20006078,5",
             typeID = 2000
         },
@@ -8713,7 +8713,7 @@ GemModel = {
             pic = "bs_5040",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051080,1",
             syntheticUse = "1112,0,9000000000000||2000,20006079,5",
             typeID = 2000
         },
@@ -8728,7 +8728,7 @@ GemModel = {
             pic = "bs_5040",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051081,1",
             syntheticUse = "1112,0,9000000000000||2000,20006080,5",
             typeID = 2000
         },
@@ -8743,7 +8743,7 @@ GemModel = {
             pic = "bs_5041",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051082,1",
             syntheticUse = "1112,0,9000000000000||2000,20006081,5",
             typeID = 2000
         },
@@ -8758,7 +8758,7 @@ GemModel = {
             pic = "bs_5041",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051083,1",
             syntheticUse = "1112,0,9000000000000||2000,20006082,5",
             typeID = 2000
         },
@@ -8773,7 +8773,7 @@ GemModel = {
             pic = "bs_5042",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051084,1",
             syntheticUse = "1112,0,9000000000000||2000,20006083,5",
             typeID = 2000
         },
@@ -8788,7 +8788,7 @@ GemModel = {
             pic = "bs_5042",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051085,1",
             syntheticUse = "1112,0,9000000000000||2000,20006084,5",
             typeID = 2000
         },
@@ -8803,7 +8803,7 @@ GemModel = {
             pic = "bs_5043",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051086,1",
             syntheticUse = "1112,0,9000000000000||2000,20006085,5",
             typeID = 2000
         },
@@ -8818,7 +8818,7 @@ GemModel = {
             pic = "bs_5043",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051087,1",
             syntheticUse = "1112,0,9000000000000||2000,20006086,5",
             typeID = 2000
         },
@@ -8833,7 +8833,7 @@ GemModel = {
             pic = "bs_5044",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051088,1",
             syntheticUse = "1112,0,9000000000000||2000,20006087,5",
             typeID = 2000
         },
@@ -8848,7 +8848,7 @@ GemModel = {
             pic = "bs_5044",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051089,1",
             syntheticUse = "1112,0,9000000000000||2000,20006088,5",
             typeID = 2000
         },
@@ -8863,7 +8863,7 @@ GemModel = {
             pic = "bs_5045",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051090,1",
             syntheticUse = "1112,0,9000000000000||2000,20006089,5",
             typeID = 2000
         },
@@ -8878,7 +8878,7 @@ GemModel = {
             pic = "bs_5045",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051091,1",
             syntheticUse = "1112,0,9000000000000||2000,20006090,5",
             typeID = 2000
         },
@@ -8893,7 +8893,7 @@ GemModel = {
             pic = "bs_5046",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051092,1",
             syntheticUse = "1112,0,9000000000000||2000,20006091,5",
             typeID = 2000
         },
@@ -8908,7 +8908,7 @@ GemModel = {
             pic = "bs_5046",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051093,1",
             syntheticUse = "1112,0,9000000000000||2000,20006092,5",
             typeID = 2000
         },
@@ -8923,7 +8923,7 @@ GemModel = {
             pic = "bs_5047",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051094,1",
             syntheticUse = "1112,0,9000000000000||2000,20006093,5",
             typeID = 2000
         },
@@ -8938,7 +8938,7 @@ GemModel = {
             pic = "bs_5047",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051095,1",
             syntheticUse = "1112,0,9000000000000||2000,20006094,5",
             typeID = 2000
         },
@@ -8953,7 +8953,7 @@ GemModel = {
             pic = "bs_5048",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051096,1",
             syntheticUse = "1112,0,9000000000000||2000,20006095,5",
             typeID = 2000
         },
@@ -8968,7 +8968,7 @@ GemModel = {
             pic = "bs_5048",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051097,1",
             syntheticUse = "1112,0,9000000000000||2000,20006096,5",
             typeID = 2000
         },
@@ -8983,7 +8983,7 @@ GemModel = {
             pic = "bs_5049",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051098,1",
             syntheticUse = "1112,0,9000000000000||2000,20006097,5",
             typeID = 2000
         },
@@ -8998,7 +8998,7 @@ GemModel = {
             pic = "bs_5049",
             quality = 30,
             starsNum = 1,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051099,1",
             syntheticUse = "1112,0,9000000000000||2000,20006098,5",
             typeID = 2000
         },
@@ -9013,7 +9013,7 @@ GemModel = {
             pic = "bs_5050",
             quality = 30,
             starsNum = 0,
-            syntheticDoubleUse = "",
+            syntheticDoubleUse = "1605,16051100,1",
             syntheticUse = "1112,0,9000000000000||2000,20006099,5",
             typeID = 2000
         }

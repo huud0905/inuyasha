@@ -523,7 +523,7 @@ local HelpText = {
         "1. Đặt 5 món cùng phẩm chất để hợp thành 1 món phẩm chất cao hơn.",
         "2. Muốn ra đúng loại, ví dụ vũ khí, thì đặt 5 món cùng loại đó.",
         "3. Hợp Nhanh giúp hợp nhiều lần một lúc.",
-        "4. Đá quý: 4 viên cùng loại cùng cấp hợp thành 1 viên cấp cao hơn. Từ Lv16 cần 5 viên, hợp bằng Hợp Nhanh.",
+        "4. Đá quý: 4 viên cùng loại cùng cấp hợp thành 1 viên cấp cao hơn. Từ Lv16 cần 5 viên.",
         "5. Có Đá Song Sinh đúng cấp muốn ra thì nhận 2 viên, mỗi lần tốn 1 Đá Song Sinh. Đá này tự được dùng khi bấm Hợp Thành.",
         "6. Hợp Nhanh và nâng đá đang gắn trên tướng không dùng Đá Song Sinh.",
     },
