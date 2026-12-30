@@ -9,7 +9,7 @@ import {
 import { rewardTable } from "./event_rewards.js";
 import * as mp from "./multiplayer_store.js";
 import { nowTs } from "./runtime_env.js";
-import { feature2027On } from "./feature_2027.js";
+import { guildWeekOn } from "./feature_2027.js";
 import { isPetSkillOpen, petSkillGiftStr } from "./pet_skills.js";
 
 const DAY_CAP = 100;
@@ -77,7 +77,7 @@ function ensureWeek(guild, now) {
 
 export function onGuildWeekRpc(conn, playerId, key, val, now = nowTs()) {
   try {
-    if (!feature2027On(now)) return { added: 0 };
+    if (!guildWeekOn(now)) return { added: 0 };
     const today = vnDay(now);
     const way = RPC_WAY.get(key);
     if (!way && seenToday.get(playerId) === today) return { added: 0 };
@@ -178,7 +178,7 @@ function weekSteps(conn, now) {
 
 export function guildWeekRedDot(conn, playerId, now = nowTs()) {
   try {
-    if (!feature2027On(now)) return 0;
+    if (!guildWeekOn(now)) return 0;
     const { guild } = mp.getPlayerGuild(conn, playerId);
     if (!guild || !guild.Week) return 0;
     if (guild.Week.W !== weekNo(now)) return 0;
@@ -210,7 +210,7 @@ export function handle_guild_week_rpc(conn, player_id, key, args, ctx) {
   if (!player_id) return err("Chưa đăng nhập");
 
   const now = nowTs();
-  if (!feature2027On(now)) return err("Nhiệm vụ hội chưa mở");
+  if (!guildWeekOn(now)) return err("Nhiệm vụ hội chưa mở");
 
   // Cộng điểm "Vào game" trước khi xem, kể cả người mới vào hội trong ngày
   seenToday.delete(player_id);

@@ -62,7 +62,7 @@ import { comebackRedDot } from "./comeback.js";
 import { inviteRedDot, serverOf } from "./invite.js";
 import { guildWeekRedDot } from "./guild_week.js";
 import { worldBossRedDot } from "./world_boss.js";
-import { feature2027On } from "./feature_2027.js";
+import { feature2027On, guildWeekOn } from "./feature_2027.js";
 import { timedActivityRedDots } from "./timed_red_dot.js";
 import { firstChargeDone, maxSinglePaidVnd, paidTotalVnd, singlePaidAmountsVnd, tierVnd, vipFromVnd, vipProgressVnd } from "./first_charge.js";
 import { withZhenjueRefineDefaults } from "./zhenjue_refine_util.js";
@@ -1442,8 +1442,11 @@ export function computeRedDotInfo(conn, playerId, opts = null) {
       red["2708"] = inviteRedDot(conn, serverOf(playerId), playerId);
       if (feature2027On()) {
         red["7703"] = comebackRedDot(conn, playerId);
-        red["12003"] = guildWeekRedDot(conn, playerId);
         red["12002"] = worldBossRedDot(conn, playerId);
+      }
+      // Chấm đỏ nhiệm vụ hội mở theo mốc riêng guildWeekOn
+      if (guildWeekOn()) {
+        red["12003"] = guildWeekRedDot(conn, playerId);
       }
       const bpDot = battlePassRedDot(conn, playerId); // Chấm đỏ Chiến Lệnh
       if (bpDot !== null) red[BATTLE_PASS_RED_ID] = bpDot;

@@ -6805,6 +6805,11 @@ input[type="date"], input[type="datetime-local"] {
                     <input type="number" id="gc-minvip" value="0" min="0" max="30">
                   </div>
                   <div class="field">
+                    <label>Dùng được từ (giờ Việt Nam)</label>
+                    <input type="text" id="gc-start" value="" placeholder="2027-01-01 00:00:00">
+                    <div class="ux-note">Để trống là dùng được ngay.</div>
+                  </div>
+                  <div class="field">
                     <label>Dùng được đến (giờ Việt Nam)</label>
                     <input type="text" id="gc-end" value="2099-12-31 23:59:59">
                     <div class="ux-note">Để nguyên là không bao giờ hết hạn.</div>
@@ -19731,7 +19736,7 @@ input[type="date"], input[type="datetime-local"] {
               <td>${esc(g.name)}${g.minVip > 0 ? `<div style="font-size:11px;color:var(--gold);">VIP ${g.minVip}+</div>` : ""}</td>
               <td style="font-size:12px;">${rwHtml}</td>
               <td>${g.usedCount || 0} / ${g.maxUses > 0 ? g.maxUses : "∞"}</td>
-              <td style="font-size:12px;">${esc(g.endDate)}</td>
+              <td style="font-size:12px;">${g.startDate ? `<div style="font-size:11px;color:var(--muted);">Từ ${esc(g.startDate)}</div>` : ""}${esc(g.endDate)}</td>
               <td style="white-space:nowrap;">
                 <button class="btn btn-sm gc-edit" data-i="${i}" title="Sửa mô tả và hạn dùng">Sửa</button>
                 <button class="btn btn-sm gc-home" data-i="${i}">${g.showHome ? "Trang chủ: BẬT" : "Trang chủ: TẮT"}</button>
@@ -19757,6 +19762,14 @@ input[type="date"], input[type="datetime-local"] {
             const trimmedVip = newMinVipStr.trim();
             const newMinVip = Number(trimmedVip);
             if (!trimmedVip || !Number.isInteger(newMinVip) || newMinVip < 0 || newMinVip > 30) return toast("VIP tối thiểu phải là số nguyên từ 0 đến 30!", "err");
+            const newStart = prompt("Dùng được từ (YYYY-MM-DD HH:mm:ss, để trống là dùng ngay):", target.startDate || "");
+            if (newStart === null) return;
+            let startVal = String(newStart).trim();
+            if (startVal) {
+              if (!/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}(:\d{2})?)?$/.test(startVal)) return toast("Ngày sai định dạng, ví dụ 2026-12-31 23:59:59", "err");
+              if (/^\d{4}-\d{2}-\d{2}$/.test(startVal)) startVal += " 00:00:00";
+              else if (/ \d{2}:\d{2}$/.test(startVal)) startVal += ":00";
+            }
             const newEnd = prompt("Hạn dùng (định dạng YYYY-MM-DD hoặc YYYY-MM-DD HH:mm:ss):", target.endDate || "2099-12-31 23:59:59");
             if (newEnd === null) return;
             let endVal = String(newEnd).trim() || "2099-12-31 23:59:59";
@@ -19764,7 +19777,7 @@ input[type="date"], input[type="datetime-local"] {
             if (/^\d{4}-\d{2}-\d{2}$/.test(endVal)) endVal += " 23:59:59";
             else if (/ \d{2}:\d{2}$/.test(endVal)) endVal += ":00";
             withBusyButton(el, "Đang lưu...", async () => {
-              const nextList = DASH.giftcodes.map((g, i) => i === idx ? { ...g, name: newName.trim() || g.name, minVip: newMinVip, endDate: endVal } : g);
+              const nextList = DASH.giftcodes.map((g, i) => i === idx ? { ...g, name: newName.trim() || g.name, minVip: newMinVip, startDate: startVal, endDate: endVal } : g);
               await saveGiftcodesToServer(nextList);
             }, { errPrefix: "Lỗi sửa Giftcode: " });
           });
@@ -19838,6 +19851,7 @@ input[type="date"], input[type="datetime-local"] {
           minVip: Math.min(30, Math.max(0, Number($("gc-minvip")?.value) || 0)),
           usedCount: 0,
           usedBy: [],
+          startDate: $("gc-start") ? $("gc-start").value.trim() : "",
           endDate: $("gc-end").value.trim() || "2099-12-31 23:59:59",
           enabled: true,
           showHome: $("gc-showhome").checked,
@@ -19846,6 +19860,7 @@ input[type="date"], input[type="datetime-local"] {
           await saveGiftcodesToServer([newGc, ...curList]);
           $("gc-code").value = "";
           $("gc-name").value = "";
+          if ($("gc-start")) $("gc-start").value = "";
           if ($("gc-minvip")) $("gc-minvip").value = "0";
         }, { errPrefix: "Lỗi tạo Giftcode: " });
       });

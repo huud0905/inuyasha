@@ -117,7 +117,8 @@ function GuildActivityLayer:ctor(  )
 		},
 	}
 
-	if NetworkResData:getCurrentTime() >= 1799600400 then
+	-- 0h thứ Hai 4/1/2027 mở Nhiệm Vụ Hội
+	if NetworkResData:getCurrentTime() >= 1798995600 then
 		table.insert(activityInfo, 1, { bgFile = "ghfb_1.png", name = "Nhiệm Vụ Hội", intro = "Cả hội góp điểm mỗi tuần, đủ mốc cùng nhận quà", clickAction = function() self:addChild(require("Guild.GuildWeekLayer").new()) end, redDotFunc = function() return NetworkResData:getRedDotInfoById(12003) > 0 end })
 	end
 

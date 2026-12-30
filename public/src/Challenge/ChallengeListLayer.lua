@@ -289,8 +289,8 @@ function ChallengeListLayer:ctor(onCloseCallback)
         })
     end
 
-    -- 0h ngày 11/1/2027 mở Đại Yêu Giáng Thế
-    if NetworkResData:getCurrentTime() >= 1799600400 then
+    -- 0h ngày 1/1/2027 mở Đại Yêu Giáng Thế
+    if NetworkResData:getCurrentTime() >= 1798736400 then
         table.insert(self.mListItemInfo, { normalImage = "tz_9_kf.png", title = "Đại Yêu Giáng Thế", intro = "Cả ba máy chủ\ncùng hạ một boss\n{fbfe00}Thứ 4, 7, CN 20:30-21:00", redDotModelId = {12002}, clickAction = function() self:addChild(require("Challenge.WorldBossLayer").new(), 50) end })
     end
 

@@ -4336,6 +4336,7 @@ function normalizeGiftCodeItem(g, idx = 0) {
     minVip: Math.min(30, Math.max(0, mp.safeInt(g?.minVip, 0))),
     usedCount: Math.max(0, mp.safeInt(g?.usedCount, 0)),
     usedBy: Array.isArray(g?.usedBy) ? g.usedBy.map((x) => String(x)) : [],
+    startDate: String(g?.startDate || "").trim(),
     endDate: String(g?.endDate || "2099-12-31 23:59:59").trim(),
     enabled: g?.enabled !== false,
     showHome: g?.showHome === true,
@@ -4493,6 +4494,12 @@ export function redeemGiftCode(conn, playerId, rawCode, ctx) {
   if (idx < 0) return { ok: false, errCode: -8901, error: "Mã Giftcode không tồn tại!" };
   const gc = list[idx];
   if (!gc.enabled) return { ok: false, errCode: -8903, error: "Mã Giftcode đang tạm khóa!" };
+  if (gc.startDate) {
+    const startTs = parseDateTimeToSec(gc.startDate);
+    if (startTs > 0 && nowTs() < startTs) {
+      return { ok: false, errCode: -8903, error: "Mã Giftcode chưa tới giờ sử dụng!" };
+    }
+  }
   const endTs = parseDateTimeToSec(gc.endDate);
   if (endTs > 0 && nowTs() > endTs) return { ok: false, errCode: -8903, error: "Mã Giftcode đã hết hạn!" };
   if (gc.maxUses > 0 && gc.usedCount >= gc.maxUses) return { ok: false, errCode: -8903, error: "Mã Giftcode đã hết lượt sử dụng!" };
