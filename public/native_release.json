@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-30T13:25:28.828Z",
+  "updatedAt": "2026-12-30T13:29:10Z",
   "win32": {
-    "version": "1.3.6.1798555272",
+    "version": "1.3.6.1798636402",
     "displayVersion": "1.3.6",
-    "serverVersion": "r885",
+    "serverVersion": "r894",
     "releaseTag": "win-latest",
-    "setupUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-v1.3.6-r885-b1798555272.exe",
-    "setupSha256": "f9bdac80d6e9dbeed918616df49b732ba2a460aacfe8a9e39244db6a09403884",
-    "portableUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-Portable-v1.3.6-r885-b1798555272.zip",
-    "portableSha256": "00386d6a4dfd1b759e9f95824106b9b61048b03357dfb323c0feb5d019028e78",
-    "notes": "r885: exe installs a downloaded update on exit when the prompt was not accepted"
+    "setupUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-v1.3.6-r894-b1798636402.exe",
+    "setupSha256": "2b8bff4faad4cace5ba4201ab81a627b8f104cc16b8ff868aa861be36a3f1df9",
+    "portableUrl": "https://github.com/huud0905/inuyasha/releases/download/win-latest/InuYasha-Windows-Portable-v1.3.6-r894-b1798636402.zip",
+    "portableSha256": "24c3a20b4721edffa6ad63c5b7f0792abbaad663fac076feb69e6f8349f9ea54",
+    "notes": "r894: Sky City works on exe and apk, no shifted screen when the app opens upright, clipped pictures no longer vanish"
   },
   "android": {
     "version": "1.3.6.29977274",
