@@ -600,7 +600,7 @@ function ChallengeListLayer:requestWrestleApplyGroup()
         LoadingWait:begin(self)
         HttpRequest("Gddh", "ApplyGroup", {}, handler(self, self.responseWrestleApplyGroup))
     else
-        sharedDirector:pushScene(require("Challenge.WrestlePVP.WrestleRaceScene").new())
+        require("Challenge.WrestlePVP.WrestleRaceScene"):popup()
     end
 end
 
