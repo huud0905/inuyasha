@@ -40,11 +40,9 @@ function TimeSpikeLayer:ctor(params)
 	--界面数据
 	self.mEndTime = 0  	--结束时间
 	self.mGoodsData = {} 	--奖励物品
-	self.mItemIndex = 1    --活动索引 
-	self.mReceiveMoney = 0      --已充值数
-	self.mMoneyNum = 0		--所需充值数
-	self.mDiamondNum = 0		--购买所需钻石数
-    self.mGiveDiamondNum = 0   --充值赠送的钻石数 
+	self.mNeedLv = 10 --cấp cần có
+	self.mClaimed = false --đã nhận chưa
+
 	self.mReturnCallFunc = params and params.returnCallback  --回调函数
  	--创建界面
  	self:createUI()
@@ -96,7 +94,8 @@ function TimeSpikeLayer:createGoods(viewSize)
 			local posY = (layoutSize.height - cardSize.height + 20) / 2 
 			cardNode:setPosition(cc.p(posX, posY))
 			layout:addChild(cardNode)
-			layout:setPosition(cc.p(layoutSize.width * (i - 1), 0))
+			local offset = math.max(0, (viewSize.width - #self.mGoodsData * layoutSize.width) / 2) -- ít món thì căn giữa
+			layout:setPosition(cc.p(offset + layoutSize.width * (i - 1), 0))
 			self.mGoodsScrollView:addChild(layout)
 		end
 	end
@@ -125,30 +124,11 @@ function TimeSpikeLayer:creatGoodsItem(data, showAttr)
 	return cardNode
 end
 
---计算获得当前是第几个活动
-function TimeSpikeLayer:getItemIndex(triggerLv)
- 	local player = NetworkResData:getPlayerInfo()
- 	for i = 1 ,TimespikeModel.items_count do
-    	if TimespikeModel.items and TimespikeModel.items[i] and TimespikeModel.items[i].triggerLV and triggerLv >= TimespikeModel.items[i].triggerLV then 
-    		self.mItemIndex = i
-    	end
-   	end	
-end
-
---重新加载界面的数据
-function TimeSpikeLayer:loadData(triggerLv)
-	self:getItemIndex(triggerLv)
-	self.mGoodsData = {}
-	self.mMoneyNum = TimespikeModel.items and TimespikeModel.items[self.mItemIndex] and TimespikeModel.items[self.mItemIndex].receiveCondition or 0 	--充值花费
-	self.mDiamondNum = TimespikeModel.items and TimespikeModel.items[self.mItemIndex] and (tonumber(TimespikeModel.items[self.mItemIndex].buyPrice)) or 0 	--花费钻石数
-    self.mGiveDiamondNum = TimespikeModel.items and TimespikeModel.items[self.mItemIndex] and (tonumber(TimespikeModel.items[self.mItemIndex].des)) or 0  --充值赠送钻石数
-	if TimespikeModel.items and TimespikeModel.items[self.mItemIndex] and TimespikeModel.items[self.mItemIndex].reward then
-		local reward = {}
-		reward = AnalysisStrResList(TimespikeModel.items[self.mItemIndex].reward)
-		for j = 1, #reward do
-			table.insert(self.mGoodsData, reward[j])  
-		end 
-	end
+--Quà, cấp cần có và đã nhận chưa: lấy đúng từ máy chủ
+function TimeSpikeLayer:loadData(value)
+	self.mGoodsData = AnalysisStrResList(value.Rewards or "") or {}
+	self.mNeedLv = tonumber(value.TriggerLv) or 10
+	self.mClaimed = tonumber(value.Claimed) == 1
 end
 
 --刷新界面
@@ -156,30 +136,16 @@ function TimeSpikeLayer:refreshView()
 	--清空组件
 	self.mWidgetContainer:removeAllChildren()
 
-	--充值按钮
-	self.mRechargeBtn = ui.newButton({
-        normalImage = "c_77.png",
-        text = TR("立即充值"),
-        fontSize = 25,
-        textColor = ColorList.ccBtnText,
-        outlineColor = ColorList.ccOutline,
-        outlineSize = 2,
-        position = cc.p(430, 80),
-        clickAction = function()
-            self:onBtnRecharge()
-        end,
-    })
-	self.mWidgetContainer:addChild(self.mRechargeBtn)
-
-	--购买按钮
+	--Nút nhận quà
+	local enough = NetworkResData:getPlayerInfo().Lv >= self.mNeedLv
 	self.mBuyBtn = ui.newButton({
-        normalImage = "c_7.png",
-        text = TR("购买"),
+        normalImage = (enough or self.mClaimed) and "c_7.png" or "c_77.png",
+        text = self.mClaimed and "Đã Nhận" or (enough and "Nhận" or string.format("Cần Cấp %d", self.mNeedLv)),
         fontSize = 25,
         textColor = ColorList.ccBtnText,
         outlineColor = ColorList.ccOutline,
         outlineSize = 2,
-        position = cc.p(680, 80),
+        position = cc.p(560, 80),
         clickAction = function()
             self:onBtnBuy()
         end,
@@ -195,81 +161,22 @@ function TimeSpikeLayer:refreshView()
         color = ColorList.ccGold,
         font = _FONT_DEFAULT,
     }
-    self.mLeftTimeLable:setPosition(cc.p(540, 310))
+    self.mLeftTimeLable:setPosition(cc.p(560, 312))
     local strLeftTime = string.format("%s%s%s", TR("剩余时间:"), ColorList.green, formatTime(self.mEndTime - NetworkResData:getCurrentTime()))
     self.mLeftTimeLable:setString(strLeftTime)
     self.mWidgetContainer:addChild(self.mLeftTimeLable)
    
-    local posX = 310
-    local tempSprite = ui.newSprite("xshd_93.png")
-    tempSprite:setAnchorPoint(cc.p(0,0.5))
-    tempSprite:setPosition(cc.p(posX,350))
-    self.mWidgetContainer:addChild(tempSprite)
+    -- Tiêu đề Khuyến Mãi đã có sẵn trong hình nền
 
-    posX = posX + tempSprite:getContentSize().width + 5
-    --所需充值金额
-    self.mMoneyNumLable = ui.newLabel{
-        text = string.format("%d", self.mMoneyNum),
-        size = 38,
-        needOutLine = true,
-        align = ui.TEXT_ALIGN_CENTER,
-        color = ColorList.ccGold,
-        font = _FONT_PANGWA,
-    }
-    self.mMoneyNumLable:setAnchorPoint(cc.p(0,0.5))
-    self.mMoneyNumLable:setPosition(cc.p(posX, 350))
-    self.mWidgetContainer:addChild(self.mMoneyNumLable)
-
-    posX = posX + self.mMoneyNumLable:getContentSize().width + 5
-
-    tempSprite = ui.newSprite("xshd_94.png")
-    tempSprite:setAnchorPoint(cc.p(0,0.5))
-    tempSprite:setPosition(cc.p(posX,350))
-    self.mWidgetContainer:addChild(tempSprite)
-
-	--赠送钻石数
-    --self.mGiveDiamondNumLable = ui.newLabel{
-    --	text = string.format("%d", self.mGiveDiamondNum),
-    --    size = 38,
-    --    needOutLine = true,
-    --    align = ui.TEXT_ALIGN_CENTER,
-    --    color = ColorList.ccGold,
-    --    font = _FONT_PANGWA,
-    --}
-    --self.mGiveDiamondNumLable:setVisible(false)
-    --self.mGiveDiamondNumLable:setPosition(cc.p(680, 350))
-    --self.mWidgetContainer:addChild(self.mGiveDiamondNumLable)
-
-    --充值提示
-    local labelText 
-    if self.mReceiveMoney >= self.mMoneyNum then 
-    	labelText = string.format("%s", TR("已充值成功，可立即购买"))
-    else
-    	local moneyOffest = self.mMoneyNum - self.mReceiveMoney 
-    	labelText = string.format("%s%s%d%s%s%s%d%s%s", TR("当前已充值"), ColorList.green, self.mReceiveMoney, ColorList.gold, TR(", 再充值"), ColorList.green, moneyOffest, ColorList.gold, TR("即可购买"))
-    end
-    self.mRechargeLable = ui.newLabel{
-    	text = labelText,
+    local ruleLabel = ui.newLabel{
+        text = string.format("Quà tặng miễn phí từ cấp %d, mỗi nhân vật nhận một lần", self.mNeedLv),
         size = 20,
         needOutLine = true,
-        align = ui.TEXT_ALIGN_CENTER,
         color = ColorList.ccGold,
         font = _FONT_DEFAULT,
     }
-    self.mRechargeLable:setPosition(cc.p(550, 30))
-    self.mWidgetContainer:addChild(self.mRechargeLable)
-    
-    --所需钻石数
-    local imageStr = GetPlayerAttrImage(ResourcetypeSub.eDiamond)
-    self.mDiamondNumLable = ui.newLabel{
-    	text = string.format("{%s}{FFFFFF}%d" , imageStr, self.mDiamondNum),
-        size = 22,
-        needOutLine = true,
-        align = ui.TEXT_ALIGN_CENTER,
-        font = _FONT_DEFAULT,
-    }
-    self.mDiamondNumLable:setPosition(cc.p(810, 85))
-    self.mWidgetContainer:addChild(self.mDiamondNumLable)
+    ruleLabel:setPosition(cc.p(560, 284))
+    self.mWidgetContainer:addChild(ruleLabel)
 
 	--物品列表
 	self.mGoodsScrollView = self:createGoodsScrollView(cc.size(490, 140))
@@ -278,32 +185,14 @@ function TimeSpikeLayer:refreshView()
    
 end
 
---充值操作
-function TimeSpikeLayer:onBtnRecharge()
-    game.replaceScene(require("Store.RechargeScene").new(function()
-        local scene = require("Home.HomeScene").new()
-        local layer 
-        layer = require("TimedActivity.TimeSpikeLayer").new({
-            returnCallback = function(layer)
-                scene:refreshPage()
-                layer:removeFromParent()
-            end,
-            })
-        scene:addChild(layer)
-        game.replaceScene(scene, "CCtransitionCrossFade", 0.3)
-    end), "CCtransitionCrossFade", 0.3)
-end
-
---购买操作
+--Bấm nhận quà
 function TimeSpikeLayer:onBtnBuy()
-	if self.mReceiveMoney >= self.mMoneyNum then 
-		if NetworkResData:getPlayerAttr(ResourcetypeSub.eDiamond) >= self.mDiamondNum then 
-			self:requestBuy()
-		else
-			ShowBuyDiamondHint()
-		end
+	if self.mClaimed then
+		ui.showFlashView({text = "Bạn đã nhận quà này rồi"})
+	elseif NetworkResData:getPlayerInfo().Lv < self.mNeedLv then
+		ui.showFlashView({text = string.format("Cần đạt cấp %d để nhận quà", self.mNeedLv)})
 	else
-		 ui.showFlashView({text = string.format(TR("当前充值金额不足，还需充值%d"), self.mMoneyNum - self.mReceiveMoney)})
+		self:requestBuy()
 	end
 end
 
@@ -321,8 +210,7 @@ function TimeSpikeLayer:responseInfo(result)
 	if result and result.Status == 0 then 
 		self.mEndTime = tonumber(result.Value.EndDate)
 		if self.mEndTime - NetworkResData:getCurrentTime() > 0 then 
-			self.mReceiveMoney = result.Value.ReceiveMoney
-	   	 	self:loadData(result.Value.TriggerLv)
+	   	 	self:loadData(result.Value)
 			self:refreshView()
 			if self.mLeftTimeLable then 
 		        schedule(self.mLeftTimeLable, function()
@@ -366,15 +254,7 @@ function TimeSpikeLayer:responseBuy(result)
         if table.nums(result.Value.BaseGetGameResourceList[1] or {}) > 0 then
             ShowRewardGoods(result.Value.BaseGetGameResourceList)
      	end
-     	if NetworkResData:getTimedSpikeTriggerLv() > 0 then 
-     		self:requestInfo()
-     	else
-     		if self.mReturnCallFunc then 
-        		self.mReturnCallFunc(self)
-        	else
-     			self:removeFromParent()
-        	end
-     	end
+     	self:requestInfo() -- tải lại để nút chuyển thành Đã Nhận
     end
 end
 

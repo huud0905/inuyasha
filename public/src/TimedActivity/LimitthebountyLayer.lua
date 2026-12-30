@@ -52,7 +52,7 @@ function LimitthebountyLayer:createUI()
     self.mCloseButton:setPosition(cc.p(1050,590))
 
     local tempLabel = ui.newLabel({
-        text        = TR("限时时间内,升级到对应等级就可领取丰厚奖励~~"),
+        text        = "Quà tặng miễn phí. Đủ cấp là nhận được, mỗi nhân vật một lần.",
         color       = ColorList.ccBlue,
         font        = _FONT_PANGWA,
         size        = 20,
@@ -87,14 +87,12 @@ function LimitthebountyLayer:createUI()
 end
 
 function LimitthebountyLayer:loadListViewData( ... )
+    -- 2: đã nhận, 1: nhận được, 0: chưa đủ cấp
     local function getReceviceStatus( recevieLv )
-        if recevieLv < self.mReceiveLv then
+        if self.mGift and self.mGift.claimed then
             return 2
-        elseif NetworkResData:getPlayerInfo().Lv >= recevieLv and recevieLv >= self.mReceiveLv then
-            return 1
-        else
-            return 0
         end
+        return NetworkResData:getPlayerInfo().Lv >= recevieLv and 1 or 0
     end
 
     local function cellForListView( data )
@@ -206,47 +204,23 @@ function LimitthebountyLayer:loadListViewData( ... )
     self.mReceiveRewardBtn = nil
     self.mListView:removeAllItems()
 
-    local tempTab = {}
-    for i,v in ipairs(LimitthebountyModel.items) do
-         table.insert(tempTab,v)
-    end
-
-    local lv = NetworkResData:getPlayerInfo().Lv 
-    table.sort(tempTab,function ( l,r )
-        if lv >= l.receiveLV and l.receiveLV >= self.mReceiveLv and lv >= r.receiveLV and r.receiveLV >= self.mReceiveLv then
-            return l.receiveLV < r.receiveLV
-        elseif lv >= l.receiveLV and l.receiveLV >= self.mReceiveLv then
-            return true
-        elseif lv >= r.receiveLV and r.receiveLV >= self.mReceiveLv then
-            return false
-        elseif l.receiveLV >= self.mReceiveLv and r.receiveLV >= self.mReceiveLv then
-            return l.receiveLV < r.receiveLV
-        elseif l.receiveLV < self.mReceiveLv and r.receiveLV < self.mReceiveLv then
-            return l.receiveLV < r.receiveLV
-        else
-            return l.receiveLV > self.mReceiveLv
-        end
-    end)
-
-    for i,v in ipairs(tempTab) do
-        local item = cellForListView(v)
-        if not tolua.isnull(item) then
-            self.mListView:pushBackCustomItem(item)
-        end
+    -- Chỉ có đúng một phần quà, lấy từ máy chủ
+    if self.mGift then
+        self.mListView:pushBackCustomItem(cellForListView(self.mGift))
     end
 end
 
 --刷新界面
 function LimitthebountyLayer:refreshView( value )
-    for k,v in pairs(LimitthebountyModel.items) do
-        if v.triggerLV == value.TriggerLv then
-            self.mReceiveLv = v.receiveLV
-            break
-        end
-    end
+    self.mGift = {
+        receiveLV = tonumber(value.TriggerLv) or 20,
+        reward    = value.Rewards or "",
+        claimed   = tonumber(value.Claimed) == 1,
+    }
 
     if value.EndDate then
         self.mEndData = value.EndDate
+        self.mCountDownLab:stopAllActions()
 
         schedule(self.mCountDownLab,function ( ... )
         local countDown = self.mEndData - NetworkResData:getCurrentTime()
@@ -291,16 +265,9 @@ end
 
 --请求获得奖励回复
 function LimitthebountyLayer:responseReceiveReward(result)
+    -- Nhận xong thì tải lại để nút chuyển thành Đã Nhận
     local function check( )
-        if NetworkResData:getLimitedBountyTriggerLv() > 0 then
-            self:requestInfo()
-        else
-            if self.mReturnCallFunc then
-                self.mReturnCallFunc(self)
-            else
-                self:removeFromParent()
-            end
-        end
+        self:requestInfo()
     end
 
     if result and result.Status == 0 then
@@ -318,7 +285,7 @@ function LimitthebountyLayer:executeGuide()
         if not tolua.isnull(self.mGuideLayer) then
             self.mGuideLayer:removeFromParent()
         end
-        if eventId == 273 then
+        if eventId == 273 and not tolua.isnull(self.mReceiveRewardBtn) then
             self.mGuideLayer = require("Guide.GuideLayer").new({
                 eventID          = eventId,
                 getCrystalRectCb = function ()

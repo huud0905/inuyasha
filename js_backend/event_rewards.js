@@ -46,7 +46,6 @@ export const EVENT_TABLES_BY_SUB = Object.freeze({
   4431: Object.freeze(["boss.drop"]),
   4433: Object.freeze(["stage.drop"]),
   4700: Object.freeze(["critical.tasks", "noel.lamps"]),
-  6800: Object.freeze(["spike.shop"]),
   8500: Object.freeze(["palace.shop"]),
   10101: Object.freeze(["millionaire.lattice", "millionaire.circle"]),
   11201: Object.freeze(["score.rank", "score.box", "score.total"]),

@@ -1295,7 +1295,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     return _claim_res(feature, state, entries, { Weekday: weekday, CanReceive: false });
   }
 
-  // Bounty and time-spike login gifts.
+  // Săn Thưởng (6900) và Khuyến Mãi (6800): quà miễn phí, màn hình vẽ đúng danh sách gửi xuống ở Rewards
+  const giftText = (entries) => (entries || []).map((e) => `${e.ResourceTypeSub},${_int(e.ModelId, 0)},${_int(e.Num ?? e.Count, 0)}`).join("||");
   if (key === "limitthebounty.getinfo" || key === "limitthebounty.receivedreward") {
     const feature = "limit_bounty";
     let state = _state(conn, player_id, feature, { Claimed: false });
@@ -1307,6 +1308,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         BaseGetGameResourceList: bountyReward,
         BaseGetGameRes: bountyReward,
         EndDate: bountyEnd,
+        Rewards: giftText(bountyEntries),
+        Claimed: state.Claimed ? 1 : 0,
         TriggerLv: 20,
       });
     }
@@ -1332,6 +1335,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         BaseGetGameResourceList: spikeReward,
         BaseGetGam: spikeReward,
         EndDate: saleEnd,
+        Rewards: giftText(spikeEntries),
+        Claimed: state.Claimed ? 1 : 0,
         ReceiveMoney: 0,
         TriggerLv: 10,
       });
