@@ -4468,18 +4468,21 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
     SeasonEndTime: now + 7 * 86400,
     HeroModelIdInfo: defaultHeroPool,
     FairpvpFormationInfo: {
-      Formation1: 12011004,
-      Formation2: 12012005,
-      Formation3: 12013005,
-      Formation4: 12011003,
-      Formation5: 12012004,
-      Formation6: 12011002,
+      Formation1: 12011002,
+      Formation2: 12011003,
+      Formation3: 12011004,
+      Formation4: 12012005,
+      Formation5: 12013005,
+      Formation6: 12012004,
       FashionModelId: 19010009,
     },
     Reports: [],
   }));
   if (st.ChallengeNum === undefined || st.ChallengeNum === null) st.ChallengeNum = 0;
   if (st.BuyCount === undefined || st.BuyCount === null) st.BuyCount = 0;
+  if (fairArena.upgradeDefault(st)) {
+    save_feature_state(conn, playerId, "v600_fairpvp", st);
+  }
   const fs = fairSeason.syncFairSeason(conn, now);
   if (st.Season !== fs.Season) {
     st.Season = fs.Season;
@@ -4568,9 +4571,11 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
       const models = HERO_MODELS;
 
       const myIds = fairArena.fairIds(st.FairpvpFormationInfo, allowed, npc);
+      const oppSt = isFixture ? null : load_feature_state(conn, String(opp.PlayerId), "v600_fairpvp", () => null);
+      if (oppSt) fairArena.upgradeDefault(oppSt);
       const foeIds = isFixture
         ? fairArena.randomIds(allowed, npc, Math.random)
-        : fairArena.fairIds(load_feature_state(conn, String(opp.PlayerId), "v600_fairpvp", () => null)?.FairpvpFormationInfo, allowed, npc);
+        : fairArena.fairIds(oppSt?.FairpvpFormationInfo, allowed, npc);
 
       const fightObj = fairArena.buildFairFight(myIds, foeIds, { models, npc, camp, rnd: Math.random });
       globalThis.__INU_PVP_JUDGE__?.start(playerId, "fairpvp", fightObj, fightObj.IsWinFight);
@@ -4716,6 +4721,7 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
       if (targetId && targetId !== playerId) {
         const targetSt = load_feature_state(conn, targetId, "v600_fairpvp", () => null);
         if (targetSt?.FairpvpFormationInfo) {
+          fairArena.upgradeDefault(targetSt);
           return ok({ Formation: targetSt.FairpvpFormationInfo });
         }
       }
@@ -4735,6 +4741,7 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
       for (let i = 0; i < 6; i++) {
         st.FairpvpFormationInfo[`Formation${i + 1}`] = ids[i];
       }
+      st.Arranged = 1;
       save_feature_state(conn, playerId, "v600_fairpvp", st);
       return ok({ FairpvpFormationInfo: st.FairpvpFormationInfo });
     }
@@ -4754,6 +4761,7 @@ function handleFairPvp(conn, playerId, module, method, data, ctx) {
           }
         }
         st.FairpvpFormationInfo[`Formation${slotId}`] = modelId;
+        st.Arranged = 1;
       }
       save_feature_state(conn, playerId, "v600_fairpvp", st);
       return ok({ FairpvpFormationInfo: st.FairpvpFormationInfo });

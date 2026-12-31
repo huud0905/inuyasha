@@ -382,7 +382,7 @@ local HelpText = {
     FairPvpScene = {
         "1. Mỗi ngày có 10 lượt miễn phí. Hết lượt thì mua thêm, mỗi lượt 500 Kim Cương.",
         "2. Trận đấu dùng đội hình xếp trong màn này. Mọi tướng cùng cấp 100 và có chỉ số chuẩn, không tính trang bị hay Lực Chiến của bạn.",
-        "3. Có 3, 4 hoặc 5 tướng cùng phe thì cả đội tăng 10%, 15% hoặc 20% Máu, Công và Thủ.",
+        "3. Có 3, 4 hoặc 5 tướng cùng phe thì cả đội tăng 10%, 15% hoặc 20% Máu, Công và Thủ. Ô 1–3 là hàng đầu, ô 4–6 đứng sau: nên để tướng nhiều Máu ở hàng đầu.",
         "4. Đối thủ là người chơi có điểm gần bằng bạn. Trận nào quá 30 hiệp thì bên tấn công thua.",
         "5. Thắng được 10 điểm, thua bị trừ 10 điểm. Bảng xếp hạng tính theo điểm, bằng điểm thì ai đánh ít trận hơn đứng trên.",
         "6. Đủ số trận thắng trong ngày thì mở được rương. Số trận thắng và rương tính lại lúc 0 giờ.",

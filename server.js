@@ -189,7 +189,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r899";
+const APP_VERSION = "r900";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -9512,7 +9512,7 @@ async function main() {
             const sid = Number(parsedUrl.searchParams.get("serverId") || 0) || 0;
             const limit = Number(parsedUrl.searchParams.get("limit") || 10) || 10;
             const overview = portalApi.getPortalOverview(pConn, {
-              version: Date.now() >= Date.UTC(2026, 11, 31, 17, 0, 0) ? `2.0.${Math.max(0, Number(APP_VERSION.replace('r','')) - 899)}` : APP_VERSION,
+              version: Date.now() >= Date.UTC(2026, 11, 31, 17, 0, 0) ? `2.0.${Math.max(0, Number(APP_VERSION.replace('r','')) - 900)}` : APP_VERSION,
               serverId: sid,
               limit,
             });

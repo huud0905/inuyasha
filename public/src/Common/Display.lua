@@ -728,7 +728,7 @@ function AppVersionLabel(ver)
     if os.time() >= 1798736400 then
         local n = string.match(tostring(ver), "^r(%d+)$")
         if n then
-            local k = tonumber(n) - 899
+            local k = tonumber(n) - 900
             if k < 0 then k = 0 end
             return "v2.0." .. k
         end

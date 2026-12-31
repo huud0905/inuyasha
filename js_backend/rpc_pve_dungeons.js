@@ -110,6 +110,7 @@ function _get_ggzj_system_relation(lv, type_id, model_id) {
     return _ggzj_relation_cache.get(`${lv}_${type_id}_${model_id}`) || null;
 }
 const _GGZJ_SERVERS = ["Hòa Bình S1", "Chiến Quốc S2", "Bồng Lai S3", "Thiết Toái S4", "Thiên Sinh S5"];
+const _GGZJ_CURVE = 2;
 const _GGZJ_EMPTY_TARGET = {
     NodeId: 0,
     Lv: 0,
@@ -120,6 +121,7 @@ const _GGZJ_EMPTY_TARGET = {
     FashionModelId: 0,
     PVPInterLv: 0,
     SlotFormationInfo: [],
+    Curve: _GGZJ_CURVE,
 };
 
 function _default_ggzj_npcs() {
@@ -201,15 +203,20 @@ function _pick_ggzj_opponent(conn, player_id, node_id, offset, ctx, avoid) {
 
     const [, player_fap] = _get_player_lv_and_fap(conn, player_id);
     const clamped_node = Math.min(15, Math.max(1, node_id));
-    const goal = player_fap * (0.85 + 0.25 * (clamped_node - 1) / 14);
+    const goal = player_fap * (0.60 + 0.35 * (clamped_node - 1) / 14);
 
-    rows.sort((a, b) => (
+    const allowed = rows.filter((r) => r.fap <= player_fap * 1.05);
+    if (allowed.length === 0) {
+        return null;
+    }
+
+    allowed.sort((a, b) => (
         (Math.abs(a.fap - goal) - Math.abs(b.fap - goal))
         || String(a.player_id).localeCompare(String(b.player_id))
     ));
 
     const avoidSet = new Set((Array.isArray(avoid) ? avoid : []).map(String));
-    const near = rows.filter((r) => r.fap >= goal * 0.7 && r.fap <= goal * 1.3);
+    const near = allowed.filter((r) => r.fap >= goal * 0.7 && r.fap <= goal * 1.1);
     const fresh = near.filter((r) => !avoidSet.has(String(r.player_id)));
 
     let pool;
@@ -218,7 +225,7 @@ function _pick_ggzj_opponent(conn, player_id, node_id, offset, ctx, avoid) {
         pool = fresh.length > 0 ? fresh : near;
         start = Math.abs(offset) % Math.min(5, pool.length);
     } else {
-        pool = rows;
+        pool = allowed;
     }
 
     for (let i = 0; i < pool.length; i++) {
@@ -228,9 +235,9 @@ function _pick_ggzj_opponent(conn, player_id, node_id, offset, ctx, avoid) {
             return { row, team };
         }
     }
-    if (pool !== rows) {
-        for (let i = 0; i < rows.length; i++) {
-            const row = rows[i];
+    if (pool !== allowed) {
+        for (let i = 0; i < allowed.length; i++) {
+            const row = allowed[i];
             const team = buildTeamSideFighters(conn, row.player_id, ctx, true);
             if (team && team.hasRealTeam) {
                 return { row, team };
@@ -242,7 +249,7 @@ function _pick_ggzj_opponent(conn, player_id, node_id, offset, ctx, avoid) {
 
 function _build_ggzj_target(conn, player_id, node_id, offset = 0, ctx = null, avoid = []) {
     if (node_id <= 0) {
-        return { ..._GGZJ_EMPTY_TARGET, SlotFormationInfo: [] };
+        return { ..._GGZJ_EMPTY_TARGET, Curve: _GGZJ_CURVE, SlotFormationInfo: [] };
     }
     const opp = _pick_ggzj_opponent(conn, player_id, node_id, offset, ctx, avoid);
     if (opp) {
@@ -281,6 +288,7 @@ function _build_ggzj_target(conn, player_id, node_id, offset = 0, ctx = null, av
             FashionModelId: 0,
             PVPInterLv: 0,
             SlotFormationInfo: slot_formation,
+            Curve: _GGZJ_CURVE,
         };
     }
     const rawFixtures = rank_fixtures();
@@ -356,6 +364,7 @@ function _build_ggzj_target(conn, player_id, node_id, offset = 0, ctx = null, av
         FashionModelId: 0,
         PVPInterLv: 0,
         SlotFormationInfo: slot_formation,
+        Curve: _GGZJ_CURVE,
     };
 }
 
@@ -478,6 +487,7 @@ function _normalize_ggzj_state(conn, player_id, state, ctx = null) {
     const t0 = (Array.isArray(target) && target.length >= 1) ? target[0] : null;
     const valid_target = (
         _isPlainObject(t0)
+        && _as_int(t0.Curve) === _GGZJ_CURVE
         && "OpponentId" in t0
         && "Lv" in t0
         && "ServerName" in t0

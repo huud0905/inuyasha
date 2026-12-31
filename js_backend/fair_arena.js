@@ -2,7 +2,22 @@ import { _build_fighter_object } from "./rpc_economy_shops.js";
 import { simulateQuickPvpTeams } from "./multiplayer_store.js";
 
 // Danh sách tướng mặc định khi thiếu cấu hình
-export const DEFAULT_IDS = [12011004, 12012005, 12013005, 12011003, 12012004, 12011002];
+export const DEFAULT_IDS = [12011002, 12011003, 12011004, 12012005, 12013005, 12012004];
+export const OLD_DEFAULT_IDS = [12011004, 12012005, 12013005, 12011003, 12012004, 12011002];
+
+export function upgradeDefault(st) {
+  if (!st || st.Arranged || !st.FairpvpFormationInfo) return false;
+  const info = st.FairpvpFormationInfo;
+  for (let i = 0; i < 6; i++) {
+    if (Number(info[`Formation${i + 1}`]) !== OLD_DEFAULT_IDS[i]) {
+      return false;
+    }
+  }
+  for (let i = 0; i < 6; i++) {
+    info[`Formation${i + 1}`] = DEFAULT_IDS[i];
+  }
+  return true;
+}
 
 // Chuẩn hóa 6 tướng theo đội hình người chơi, lấp chỗ trống nếu thiếu
 export function fairIds(info, allowed = [], npc = {}) {

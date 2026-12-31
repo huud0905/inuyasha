@@ -132,6 +132,7 @@ function GGZJHomeScene:createUI(params)
 
     self.mBoxReward = self:createBoxRewardView()
     self.mBgSprite:addChild(self.mBoxReward)
+    self.mLeftFormation:setLocalZOrder(1)
 
     -- 设置拖动位置交换时回调
     self.mLeftFormation:setSwitchCallBack(handler(self, self.onSwitchCallBack))

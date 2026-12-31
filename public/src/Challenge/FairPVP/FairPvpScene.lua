@@ -370,6 +370,13 @@ function FairPvpScene:createHeroView( slotId, heroInfo )
         tempSprite:setPosition(cc.p(self.mSize.width / 2, self.mSize.height / 2 - 10))
         self:addChild(tempSprite, -2)
 
+        self.mHitArea = ccui.Widget:create()
+        self.mHitArea:setAnchorPoint(cc.p(0.5, 0))
+        self.mHitArea:setContentSize(cc.size(self.mSize.width, 192))
+        self.mHitArea:setPosition(cc.p(self.mSize.width / 2, 0))
+        self.mHitArea:setTouchEnabled(true)
+        self:addChild(self.mHitArea, 60)
+
         -- 添加编号的显示
         local indexBgSprite = ui.newSprite("syzb_49.png")
         indexBgSprite:setPosition(cc.p(30, 200))
@@ -391,6 +398,7 @@ function FairPvpScene:createHeroView( slotId, heroInfo )
         end
     end
 
+    function HeroSkeleton:getHitArea( ... ) return self.mHitArea end
     function HeroSkeleton:getHeroInfo( ... ) return self.mHeroInfo end
     function HeroSkeleton:setHeroInfo( heroInfo ) self.mHeroInfo = heroInfo end
     function HeroSkeleton:getHeroSlotId( ... ) return self.mSlotId end
@@ -401,6 +409,7 @@ function FairPvpScene:createHeroView( slotId, heroInfo )
 
     function HeroSkeleton:setHero( heroInfo )
         self.mHeroInfo = heroInfo
+        if not tolua.isnull(self.mHitArea) then self.mHitArea:setTouchEnabled(true) end
 
         if not tolua.isnull(self.mAddHerobtn) then self.mAddHerobtn:removeFromParent() end
         if not tolua.isnull(self.mSkeleton) then self.mSkeleton:removeFromParent() end
@@ -431,9 +440,6 @@ function FairPvpScene:createHeroView( slotId, heroInfo )
             position     = cc.p(self.mSize.width / 2, self.mSize.height / 2),
             scale        = 0.5,
             zorder       = -1,
-            buttonAction = function()
-                local _ = self.mClickFunc and self.mClickFunc(self)
-            end,
         })
 
         -- 名字标签 (horizontal ribbon above hero so Vietnamese names never truncate vertically)
@@ -513,14 +519,12 @@ function FairPvpScene:createHeroView( slotId, heroInfo )
             position     = cc.p(self.mSize.width / 2, self.mSize.height / 2),
             scale        = 0.5,
             zorder       = -1,
-            buttonAction = function()
-                local _ = self.mClickFunc and self.mClickFunc(self)
-            end,
         })
     end
 
     function HeroSkeleton:setEmpty( )
         self.mHeroInfo = nil
+        if not tolua.isnull(self.mHitArea) then self.mHitArea:setTouchEnabled(false) end
 
         if not tolua.isnull(self.mSkeleton) then self.mSkeleton:removeFromParent() end
         if not tolua.isnull(self.mNameSprite) then self.mNameSprite:removeFromParent() end
@@ -780,8 +784,9 @@ function FairPvpScene:registerMoveEvent( ... )
     -- 处理出战顺序的移动
     local pSenderPos = cc.p(0, 0)
     local startPos = cc.p(0, 0)
+    local maxMoveDist = 0
 
-    local function eventCallback( pSender, eventType )
+    local function eventCallback( node, sender, eventType )
         if eventType == ccui.TouchEventType.began then
             -- 关闭玩家的菜单
             if not tolua.isnull(self.mMenu) then
@@ -789,20 +794,44 @@ function FairPvpScene:registerMoveEvent( ... )
                 self.mMenu:removeFromParent()
             end
 
-            pSender:setLocalZOrder(10)
-            startPos = self.mNodeRoot:convertToNodeSpace(pSender:getTouchBeganPosition())
-            pSenderPos.x, pSenderPos.y = pSender:getPosition()
+            node:setLocalZOrder(10)
+            startPos = self.mNodeRoot:convertToNodeSpace(sender:getTouchBeganPosition())
+            pSenderPos.x, pSenderPos.y = node:getPosition()
+            maxMoveDist = 0
 
         elseif eventType == ccui.TouchEventType.moved then
-            local movePos = self.mNodeRoot:convertToNodeSpace(pSender:getTouchMovePosition())
-            local tempX = pSenderPos.x + movePos.x - startPos.x
-            local tempY = pSenderPos.y + movePos.y - startPos.y
-            pSender:setPosition(cc.p(tempX, tempY))
+            local movePos = self.mNodeRoot:convertToNodeSpace(sender:getTouchMovePosition())
+            local dist = math.sqrt((movePos.x - startPos.x)^2 + (movePos.y - startPos.y)^2)
+            if dist > maxMoveDist then
+                maxMoveDist = dist
+            end
+            if maxMoveDist > 15 then
+                local tempX = pSenderPos.x + movePos.x - startPos.x
+                local tempY = pSenderPos.y + movePos.y - startPos.y
+                node:setPosition(cc.p(tempX, tempY))
+            end
 
-        elseif eventType == ccui.TouchEventType.canceled or eventType == ccui.TouchEventType.ended then
+        elseif eventType == ccui.TouchEventType.canceled then
+            reSetPoint({node})
+
+        elseif eventType == ccui.TouchEventType.ended then
+            local endPos = self.mNodeRoot:convertToNodeSpace(sender:getTouchEndPosition())
+            local dist = math.sqrt((endPos.x - startPos.x)^2 + (endPos.y - startPos.y)^2)
+            if dist > maxMoveDist then
+                maxMoveDist = dist
+            end
+
+            if maxMoveDist <= 15 then
+                reSetPoint({node})
+                if node.mClickFunc then
+                    node.mClickFunc(node)
+                end
+                return
+            end
+
             local function halfRectIntersection( v )
-                local pSenderSize = pSender:getContentSize()
-                pSenderPos.x, pSenderPos.y = pSender:getPosition()
+                local pSenderSize = node:getContentSize()
+                pSenderPos.x, pSenderPos.y = node:getPosition()
                 local pSenderRect = cc.rect(pSenderPos.x, pSenderPos.y, pSenderSize.width, pSenderSize.height)
 
                 local vSize = v:getContentSize()
@@ -823,28 +852,30 @@ function FairPvpScene:registerMoveEvent( ... )
                 ui.showFlashView({text = TR("先取消匹配再来布阵吧！")})
                 
                 -- 回原位
-                reSetPoint({pSender})
+                reSetPoint({node})
                 return
             end
 
-            for _, node in ipairs(self.mHeroNodeList) do
-                if node ~= pSender and halfRectIntersection(node) then
-                    swapSort(pSender, node)
+            for _, vNode in ipairs(self.mHeroNodeList) do
+                if vNode ~= node and halfRectIntersection(vNode) then
+                    swapSort(node, vNode)
                     return
                 end
             end
 
             -- 回原位
-            reSetPoint({pSender})
+            reSetPoint({node})
         end
     end
 
     -- 添加事件处理
     for _, node in ipairs(self.mHeroNodeList) do
-        node:setTouchEnabled(true)
-        node:addTouchEventListener(function(pSender, eventType)
-            eventCallback(pSender, eventType)
-        end)
+        local hitArea = node:getHitArea()
+        if not tolua.isnull(hitArea) then
+            hitArea:addTouchEventListener(function(sender, eventType)
+                eventCallback(node, sender, eventType)
+            end)
+        end
     end
 end
 
