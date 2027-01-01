@@ -159,8 +159,14 @@ function GodDomainStrongholdLayer:setUI()
     local layer = CCLayerExtend.extend(require("Common.ModalColorLayer").new({
         bgImage         = "syzb_21.jpg",
         onCloseCallback = function ( ... )
-            GodDomainHelper:quitPoint(GodDomainHelper.enterResInfo.ResPointId, function()
+            local pointId = GodDomainHelper.enterResInfo and GodDomainHelper.enterResInfo.ResPointId
+            GodDomainHelper:quitPoint(pointId, function()
             end)
+            -- Mất mạng hoặc trận đã đóng thì không có tin rời gửi về, vẫn phải ra được.
+            local socketMgr = GodDomainHelper.socketMgr
+            performWithDelay(self, function()
+                GodDomainHelper:quitPointLocal(pointId)
+            end, (socketMgr and socketMgr:isConnected()) and 1.5 or 0.1)
         end
     }))
     self:addChild(layer)
@@ -177,7 +183,7 @@ function GodDomainStrongholdLayer:setUI()
 
     -- 重新设置关闭按钮位置
     layer.mCloseButton:retain()
-    layer.mCloseButton:removeFromParent()
+    layer.mCloseButton:removeFromParent(false) -- false: bản web giữ phần nhận chạm của nút
     self.bgSprite:addChild(layer.mCloseButton, 5)
     layer.mCloseButton:setPosition(cc.p(1096, 600))
     layer.mCloseButton:release()

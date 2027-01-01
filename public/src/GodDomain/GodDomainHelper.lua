@@ -145,6 +145,7 @@ function GodDomainHelper:connect(callFunc, faildFunc)
     self.socketMgr:addGlobalPushFunc("CancelTeam", handler(self, self.cancelTeamCallback))
     self.socketMgr:addGlobalPushFunc("ResourceOutputInfo", handler(self, self.resOutputCallback))
     self.socketMgr:addGlobalPushFunc("SkillEffect", handler(self, self.skillEffectCallback))
+    self.socketMgr:addGlobalPushFunc("BattleGone", handler(self, self.battleGoneCallback))
 
     -- 如服务器连接异常断开并重连失败，则提示重新进入
     self.socketMgr:addGlobalPushFunc(self.socketMgr.globalDisconnectName, function ()
@@ -418,6 +419,10 @@ function GodDomainHelper:loginAgainInfoCallback(data)
 
     -- 当前资源点信息，如存在
     self.enterResInfo = dataInfo.ResInfo or {}
+    if self.quitPending and self.quitPending == self.enterResInfo.ResPointId then
+        self:quitPoint(self.quitPending)
+    end
+    self.quitPending = nil
 
     -- 当前资源点数量
     local pointNum = data.Info.OutPutPointNum
@@ -772,7 +777,9 @@ function GodDomainHelper:playerEnterOrQuiteCallback(data)
             else
                 info.Status = 3 -- 停留资源点上
                 -- 出资源点之后，重设当前位置
-                info.CurPos = self:getCurrentResourcePos(resData.ResPointId)
+                if GoddomainPointModel.items[resData.ResPointId] then
+                    info.CurPos = self:getCurrentResourcePos(resData.ResPointId)
+                end
             end
 
             changeEnterResInfo()
@@ -1430,9 +1437,40 @@ end
 
 -- 进入某个资源点
 function GodDomainHelper:enterPoint(pointId, callFunc)
+    self.quitPending = nil
     if (self.socketMgr ~= nil) then
         self.socketMgr:sendMessage({ModuleName = "GodDomain", MethodName = "Enter", Parameters = {pointId}, callback = callFunc})
     end
+end
+
+-- Nối lại được nhưng trận đã đóng (rời mạng quá lâu): báo một câu rồi về màn chờ.
+function GodDomainHelper:battleGoneCallback()
+    if not self.myTeamName or self.battleResultData then return end
+    self:leave()
+
+    local messageBox = require("Common.MessageBoxLayer").new({
+        bgImage             = "c_43.png",
+        title               = TR("提示"),
+        closeBtnImage       = "",
+        content             = "Bạn rời mạng quá lâu nên trận này đã kết thúc.",
+        middleBtnTitle      = TR("确定"),
+        middleBtnCallback   = function ( ... )
+            self:resetCache()
+            game.replaceScene(require("GodDomain.GodDomainStartScene").new())
+        end
+    })
+    cc.Director:getInstance():getRunningScene():addChild(messageBox, 256)
+end
+
+-- Máy chủ không trả lời lệnh rời: tự đưa mình ra khỏi cứ điểm, như khi nhận được tin rời.
+function GodDomainHelper:quitPointLocal(pointId)
+    self.quitPending = pointId -- có mạng lại thì báo máy chủ là đã rời
+    self:playerEnterOrQuiteCallback({Info = {
+        ResPointId  = pointId,
+        TeamName    = self.myTeamName,
+        PlayerId    = NetworkResData:getPlayerInfo().PlayerId,
+        IsEnter     = false,
+    }})
 end
 
 -- 退出当前资源点

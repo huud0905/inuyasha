@@ -446,7 +446,13 @@ export class GodDomainWsEngine {
       save_feature_state(conn, pid, "v600_goddomain", summary.st);
       return made;
     });
-    if (!room) return;
+    if (!room) {
+      // Không còn trận nào: game đang mở trận cũ thì tự về màn chờ
+      setTimeout(() => {
+        if (this.playerSockets.get(pid) === socket) this._pushToSocket(socket, "BattleGone", {});
+      }, 300);
+      return;
+    }
     const battleInfoArr = this._publicPlayers(room);
     setTimeout(() => {
       if (this.playerSockets.get(pid) === socket) {
@@ -613,7 +619,13 @@ export class GodDomainWsEngine {
     if (!pid || !rpcData || Number(rpcData.Status ?? 0) !== 0) return;
     const room = this._roomOf(pid);
     const me = room?.players.get(pid);
-    if (!me) return;
+    if (!me) {
+      // Trận đã đóng mà màn cứ điểm còn mở: vẫn trả tin rời để nút X thoát được
+      if (methodLower === "quit") {
+        this._pushToSocket(socket, "PlayerEnterOrQuite", { ResPointId: safeInt(params[0], 1) || 1, TeamName: "A", PlayerId: pid, IsEnter: false });
+      }
+      return;
+    }
     const now = nowTs();
 
     if (methodLower === "move") {

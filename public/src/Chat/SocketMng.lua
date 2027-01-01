@@ -123,7 +123,7 @@ function SocketMng:onRecvMessage(event, id, value)
             -- 创建定时器
             if not self.socketSheduler then
                 self.socketSheduler = cc.Director:getInstance():getScheduler():scheduleScriptFunc(function (dt)
-                    self.mSocketMng:reconnect()
+                    if self.mSocketMng then self.mSocketMng:reconnect() end -- có thể vừa đóng hẳn
                     print("与服务器断开,重新连接中")
                     -- 关闭定时器
                     cc.Director:getInstance():getScheduler():unscheduleScriptEntry(self.socketSheduler)
