@@ -492,7 +492,7 @@ function BattlePassScene:createRewardTile(parent, level, lane, resStr, x, y)
     elseif state == "ready" then
         fancy(parent, "Nhận", "gold", 17, x, y - 54, 0.5, 6)
     elseif state == "locked" and lane == 2 and not self.mInfo.Premium then
-        pic(parent, "bp_seal.png", x + 34, y - 40, 8)
+        pic(parent, "bp_seal_vn.png", x + 34, y - 40, 8)
     end
 
 end
@@ -1410,7 +1410,7 @@ function BattlePassScene:createWeekPage(parent)
             local openTime = wData.OpenTime or 0
             local dateStr = os.date("!%d/%m", openTime + 25200)
             fancy(parent, "mở " .. dateStr, "white", 15, x, 427, 0.5, 5)
-            pic(parent, "bp_seal.png", x + 80, 440, 6, 0.8)
+            pic(parent, "bp_seal_vn.png", x + 80, 440, 6, 0.8)
         end
         
         -- Vùng chạm chọn tuần
