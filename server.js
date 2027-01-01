@@ -189,7 +189,7 @@ const WEB_ROOT = path.dirname(fileURLToPath(import.meta.url));
 import { createNodeLease, defaultNodeId, defaultPriority } from "./js_backend/node_lease.js";
 import { proxyHttp, proxyUpgrade, resolveProxyTarget } from "./js_backend/standby_proxy.js";
 
-const APP_VERSION = "r903";
+const APP_VERSION = "r904";
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -5465,6 +5465,27 @@ async function main() {
               admin_engine.appendAuditLog(conn, { action: "reward.delete", category: "rewards", summary: `Xóa chiến dịch phát quà ID: ${String(body.id || "")}`, detail: { id: body.id } });
               await flushWrites();
               return { status: 200, data: { ok: true, campaigns } };
+            }
+            if (sub === "reward/recall" && req.method === "POST") {
+              if (body?.target && snapshotStore) await snapshotStore.ensurePlayerLoaded(body.target);
+              const result = admin_engine.removePlayerRewardsAdmin(conn, body);
+              if (!result.dryRun && result.removed.length > 0) {
+                admin_engine.appendAuditLog(conn, {
+                  action: "reward.recall",
+                  category: "rewards",
+                  summary: `Thu hồi quà "${String(body.title || "").slice(0, 60)}" từ ${result.player_name} (${result.player_id})`,
+                  detail: result,
+                });
+                await flushWrites();
+              }
+              return {
+                status: 200,
+                data: {
+                  ok: true,
+                  result,
+                  pushedOnline: !result.dryRun && result.removed.length > 0 ? broadcastLiveUpdate(conn, "reward") : false,
+                },
+              };
             }
             if (sub === "email/send" && req.method === "POST") {
               const result = admin_engine.sendSystemEmail(conn, body);

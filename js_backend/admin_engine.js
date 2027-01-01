@@ -2361,6 +2361,55 @@ export function deleteGlobalRewardCampaign(conn, giftId) {
   return list;
 }
 
+export function removePlayerRewardsAdmin(conn, payload) {
+  const target = String(payload?.target || "").trim();
+  if (!target) throw new Error("Mã người chơi mục tiêu không hợp lệ!");
+  const pRow = mp.isHostedGuestPlayerId(target) ? null : mp.getPlayerRow(conn, target);
+  if (!pRow) throw new Error(`Không tìm thấy người chơi: ${target}`);
+
+  const title = String(payload?.title || "").trim();
+  if (!title) throw new Error("Tiêu đề quà cần thu hồi không được để trống!");
+
+  const modelId = payload?.modelId !== undefined && payload?.modelId !== null && payload?.modelId !== ""
+    ? String(payload.modelId).trim()
+    : null;
+  const dryRun = Boolean(payload?.dryRun);
+
+  const curRows = mp.loadSharedState(conn, target, "reward_center", () => []);
+  const arr = Array.isArray(curRows) ? curRows : [];
+
+  const removed = [];
+  const remainingArr = [];
+
+  for (const entry of arr) {
+    const isTitleMatch = entry && entry.Title === title;
+    const isModelMatch = modelId === null || (Array.isArray(entry?.ResourceList) && entry.ResourceList.some((r) => String(r.ModelId) === modelId));
+
+    if (isTitleMatch && isModelMatch) {
+      removed.push({
+        Id: entry.Id,
+        Title: entry.Title,
+        SendTime: entry.SendTime,
+        ResourceList: entry.ResourceList,
+      });
+    } else {
+      remainingArr.push(entry);
+    }
+  }
+
+  if (removed.length > 0 && !dryRun) {
+    mp.saveSharedState(conn, target, "reward_center", remainingArr);
+  }
+
+  return {
+    player_id: target,
+    player_name: pRow.player_name || target,
+    removed,
+    remaining: remainingArr.length,
+    dryRun,
+  };
+}
+
 export function sendSystemEmail(conn, payload) {
   const target = String(payload.target || "ALL").trim();
   const title = String(payload.title || "Thư Hệ Thống").trim().slice(0, 100);
