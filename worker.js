@@ -217,7 +217,7 @@ function resolveOrigin(request) {
   return `${proto}://${host}`;
 }
 
-const APP_VERSION = "r900";
+const APP_VERSION = "r901";
 
 const TURSO_CORE_TABLES = [
   "accounts",
