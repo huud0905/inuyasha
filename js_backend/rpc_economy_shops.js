@@ -1677,7 +1677,7 @@ function handleShop(conn, player_id, key, data, ctx) {
             }
             const entry = entries.get(id);
             if (entry === undefined) {
-                const defaultPrice = id === 16050104 ? 20 : (id === 16050103 ? 50 : 20);
+                const defaultPrice = 20;
                 return {
                     GoodsModelId: id,
                     SellTypeId: 1111,
@@ -1754,12 +1754,15 @@ function handleShop(conn, player_id, key, data, ctx) {
         return err("Số lượng không hợp lệ");
     }
 
+    // Xúc Xắc chỉ tặng khi nạp trong sự kiện; bán bằng Kim Cương thì gieo ra lãi Kim Cương
+    if (modelId === 16050103) return err("Xúc Xắc chỉ tặng khi nạp trong sự kiện Đại Phú Ông");
+
     const extra = extras.find((e) => e.GoodsModelId === modelId);
     if (extra) return buyExtraGoods(conn, player_id, extra, count, ctx);
 
     let row = state.find((entry) => integer(get(entry, "GoodsModelId", 0)) === modelId);
-    if (row === undefined && !isGift && (modelId === 16050104 || modelId === 16050103)) {
-        const defaultPrice = modelId === 16050104 ? 20 : 50;
+    if (row === undefined && !isGift && modelId === 16050104) {
+        const defaultPrice = 20;
         row = {
             GoodsModelId: modelId,
             SellTypeId: 1111,

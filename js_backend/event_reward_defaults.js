@@ -175,14 +175,12 @@ export const EVENT_REWARD_TABLES = {
       { Id: 3, Rate: 2, GetResource: "1605,16050014,1" },
     ]) },
   "egg.pool": { group: "Quay thưởng", label: "Đập Trứng", build: ({ _reward_entry, _resource, dailyNeedNum, now }) => ([
-      { Id: 1, OutResource: "1111,0,300", weight: 18 },
-      { Id: 2, OutResource: "1111,0,1000", weight: 7 },
-      { Id: 3, OutResource: "1605,16050001,120", weight: 18 },
-      { Id: 4, OutResource: "1605,16050065,200", weight: 16 },
-      { Id: 5, OutResource: "1112,0,2000000", weight: 18 },
-      { Id: 6, OutResource: "1112,0,5000000", weight: 10 },
-      { Id: 7, OutResource: "1606,16060035,20", weight: 9 },
-      { Id: 8, OutResource: "1606,16060010,1", weight: 4 },
+      { Id: 1, OutResource: "1111,0,500", weight: 700 },
+      { Id: 2, OutResource: "1112,0,5000000", weight: 700 },
+      { Id: 3, OutResource: "1606,16060035,30", weight: 223 },
+      { Id: 4, OutResource: "1602,16020022,2", weight: 223 },
+      // Quà Thần Tướng D: không theo trọng số, chậm nhất quả thứ 13 là ra (EGG_SURE trong rpc_events_activities.js)
+      { Id: 5, OutResource: "1606,16060034,1", weight: 154 },
     ]) },
   "xssb.credit": { group: "Chiêu mộ", label: "Thần Binh: mốc điểm", build: ({ _reward_entry, _resource, dailyNeedNum, now }) => ([
       { Id: 1, Credit: 100, NeedIntegral: 100, CreditReward: "1605,16050001,20||1112,0,200000" },
@@ -315,15 +313,15 @@ export const EVENT_REWARD_TABLES = {
   "millionaire.lattice": { group: "Triệu Phú", label: "Quà ô", build: ({ _reward_entry, _resource, dailyNeedNum, now }) => ([
       // DafuWengScene.lua:273 matches uppercase `item.ID == v.latticeRewardID` (1..5 = gray/green/blue/purple/orange)
       { ID: 1, Id: 1, LatticeNum: 1, Reward: "1112,0,300000||1605,16050001,25" },
-      { ID: 2, Id: 2, LatticeNum: 2, Reward: "1112,0,600000||1605,16050065,40||1605,16050001,50" },
-      { ID: 3, Id: 3, LatticeNum: 3, Reward: "1111,0,120||1112,0,1000000||1605,16050065,80" },
-      { ID: 4, Id: 4, LatticeNum: 4, Reward: "1111,0,250||1605,16050065,150||1606,16060035,8" },
+      { ID: 2, Id: 2, LatticeNum: 2, Reward: "1112,0,600000||1605,16050001,50||1606,16060035,3" },
+      { ID: 3, Id: 3, LatticeNum: 3, Reward: "1111,0,120||1112,0,1000000||1606,16060035,5" },
+      { ID: 4, Id: 4, LatticeNum: 4, Reward: "1111,0,250||1606,16060035,12" },
       { ID: 5, Id: 5, LatticeNum: 5, Reward: "1111,0,500||1606,16060035,20||1606,16060026,1" },
     ]) },
   "millionaire.circle": { group: "Triệu Phú", label: "Quà vòng", build: ({ _reward_entry, _resource, dailyNeedNum, now }) => ([
       { Id: 1, ID: 1, CircleNum: 1, Reward: "1111,0,300||1112,0,1500000||1605,16050001,150||1606,16060026,1" },
-      { Id: 2, ID: 2, CircleNum: 3, Reward: "1111,0,800||1112,0,3500000||1605,16050065,300||1606,16060010,1" },
-      { Id: 3, ID: 3, CircleNum: 5, Reward: "1111,0,1500||1112,0,6000000||1605,16050065,600||1606,16060035,30" },
+      { Id: 2, ID: 2, CircleNum: 3, Reward: "1111,0,800||1112,0,3500000||1606,16060035,30||1606,16060010,1" },
+      { Id: 3, ID: 3, CircleNum: 5, Reward: "1111,0,1500||1112,0,6000000||1606,16060035,60" },
       { Id: 4, ID: 4, CircleNum: 10, Reward: "1111,0,3000||1112,0,12000000||1606,16060031,1||1606,16060035,60" },
       { Id: 5, ID: 5, CircleNum: 20, Reward: "1111,0,5500||1112,0,20000000||1606,16060008,1||1606,16060035,100" },
       { Id: 6, ID: 6, CircleNum: 30, Reward: "1111,0,8000||1112,0,30000000||1606,16060009,1||1606,16060035,150" },

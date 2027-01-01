@@ -131,7 +131,7 @@ function DafuWengScene:setUI()
     -- 完成圈数
     self.mBottomLabel_1 = ui.newLabel({
         text        = "",
-        x           = self.mBgSize.width * 0.15,
+        x           = self.mBgSize.width * 0.12,
         y           = 20,
         size        = 24,
         font        = _FONT_PANGWA,
@@ -142,7 +142,7 @@ function DafuWengScene:setUI()
     -- 已投掷:
     self.mBottomLabel_2 = ui.newLabel({
         text        = "",
-        x           = self.mBgSize.width * 0.35,
+        x           = self.mBgSize.width * 0.31,
         y           = 20,
         size        = 24,
         font        = _FONT_PANGWA,
@@ -153,7 +153,7 @@ function DafuWengScene:setUI()
     -- 已充值:
     self.mBottomLabel_3 = ui.newLabel({
         text        = "",
-        x           = self.mBgSize.width * 0.55,
+        x           = self.mBgSize.width * 0.56,
         y           = 20,
         size        = 24,
         font        = _FONT_PANGWA,
@@ -164,7 +164,7 @@ function DafuWengScene:setUI()
     -- 拥有骰子X
     self.mBottomLabel_4 = ui.newLabel({
         text        = "",
-        x           = self.mBgSize.width * 0.75,
+        x           = self.mBgSize.width * 0.85,
         y           = 20,
         size        = 24,
         font        = _FONT_PANGWA,
@@ -179,9 +179,15 @@ function DafuWengScene:setUI()
     self.mRightBgSprite:setOpacity(100)
     self.mNodeRoot:addChild(self.mRightBgSprite)
 
+    -- Chữ và nút nằm trên nút trống riêng để không mờ theo khung nền
+    local rightNode = cc.Node:create()
+    rightNode:setContentSize(rightBgSize)
+    rightNode:setPosition(cc.p(self.mBgSize.width - rightBgSize.width - 18, 50))
+    self.mNodeRoot:addChild(rightNode)
+
     -- 右边框里的字
     local label = ui.newLabel({
-        text        = string.format(TR("每充值%d元即可获得一张投掷票"), 6),
+        text        = "Nạp 10.000đ trong sự kiện được 1 Xúc Xắc",
         size        = 24,
         font        = _FONT_PANGWA,
         color       = ColorList.ccGold,
@@ -189,13 +195,13 @@ function DafuWengScene:setUI()
         anchorPoint = cc.p(0, 0.5),
     })
     label:setPosition(cc.p(rightBgSize.width  * 0.32, rightBgSize.height * 0.9))
-    self.mRightBgSprite:addChild(label)
+    rightNode:addChild(label)
 
     -- 空的骰子框
     local kongSprite = ui.newSprite("dfw_9.png")
     kongSprite:setPosition(cc.p(rightBgSize.width * 0.9, rightBgSize.height * 0.92))
     kongSprite:setVisible(false)
-    self.mRightBgSprite:addChild(kongSprite, 10)
+    rightNode:addChild(kongSprite, 10)
 
     -- 右边框上的投掷按钮
     self.mTouZiBtn = ui.newButton({
@@ -207,7 +213,7 @@ function DafuWengScene:setUI()
             self:requestDice(1)
         end
     })
-    self.mRightBgSprite:addChild(self.mTouZiBtn, 5)
+    rightNode:addChild(self.mTouZiBtn, 5)
 
      -- 右边框上的投掷按钮
     self.mTouZiBtnTen = ui.newButton({
@@ -219,7 +225,7 @@ function DafuWengScene:setUI()
             self:requestDice(10)
         end
     })
-    self.mRightBgSprite:addChild(self.mTouZiBtnTen, 5)
+    rightNode:addChild(self.mTouZiBtnTen, 5)
 end
 
 function DafuWengScene:createCellMap( ... )
@@ -338,20 +344,35 @@ function DafuWengScene:moveAction(params)
         self.mBiankuang:setPosition(posList[#posList])
     else
         local tempIdx = 1
+        -- Gieo 10 lần đi khoảng 43 ô: bước nhanh hơn để cả lượt chỉ mất chừng 3 giây
+        local stepTime = math.max(0.05, math.min(0.2, 3 / math.max(1, #posList)))
         schedule(self.mBiankuang, function()
             if posList[tempIdx] then
                 self.mBiankuang:setPosition(posList[tempIdx])
             else
                 self.mBiankuang:stopAllActions()
 
-                ShowRewardGoods(resourceList)
+                self:showRewardBox(resourceList)
                 -- 骰子按钮
                 self.mTouZiBtnTen:setEnabled(true)
                 self.mTouZiBtn:setEnabled(true)
             end
             tempIdx = tempIdx + 1
-        end, 0.2)
+        end, stepTime)
     end
+end
+
+-- Bảng quà ở lại tới khi bấm OK
+function DafuWengScene:showRewardBox(resourceList)
+    if type(resourceList) ~= "table" or next(resourceList) == nil then return end
+    local box = require("Common.MessageBoxLayer").new({
+        bgImage         = "c_43.png",
+        closeBtnImage   = "c_15.png",
+        title           = TR("奖励"),
+        middleBtnTitle  = TR("确定"),
+    })
+    self:addChild(box, 100)
+    box:showRewardGrid(resourceList)
 end
 
 -- 创建骰子的动画
@@ -418,7 +439,7 @@ function DafuWengScene:setTimeLabels()
     local remainTime = rawEnd - curNow                                               -- 剩余时间
     local startDate  = os.date("*t", rawStart)                                       -- 开始日期
     local endDate    = os.date("*t", rawEnd)                                         -- 结束日期
-    local timeString = string.format(TR("%d/%d-%d/%d"), startDate.month, startDate.day, endDate.month, endDate.day)
+    local timeString = string.format("%d/%d - %d/%d", startDate.day, startDate.month, endDate.day, endDate.month)
 
     self.mRemainTimeLabel:setString(string.format(TR("{7rdj_20.png}{FBFE00}剩余时间:{00FF00}%s"), formatTime(remainTime)))
     self.mTimeLabel:setString(string.format(TR("{7rdj_20.png}{FBFE00}活动时间:{00FF00}%s"), timeString))
@@ -443,7 +464,7 @@ function DafuWengScene:refreshScene()
 
     self.mBottomLabel_1:setString(string.format(TR("已完成:%d圈"), info.CircleNum))
     self.mBottomLabel_2:setString(string.format(TR("已投掷次数:%d次"), info.DiceNum))
-    self.mBottomLabel_3:setString(string.format(TR("已充值:%.f元"), self.mChargeMoney))
+    self.mBottomLabel_3:setString(string.format("Đợt này đã nạp: %sđ", string.formatNumberThousands(tonumber(self.mChargeMoney) or 0)))
     self.mBottomLabel_4:setString(string.format(TR("拥有%s:%d"), goodsName, tokenCount))
 
     -- 圈数改变 刷新圈数列表
@@ -833,9 +854,7 @@ function DafuWengScene:requestCirReward(id)
         self.mCirRewardBusy = false
         if retVal then
             if retVal.Status == 0 and retVal.Value then
-                if retVal.Value.BaseGetGameResourceList then
-                    ShowRewardGoods(retVal.Value.BaseGetGameResourceList)
-                end
+                self:showRewardBox(retVal.Value.BaseGetGameResourceList)
 
                 self.mInfo = retVal.Value.Info or self.mInfo
                 self:reloadCirReListView()

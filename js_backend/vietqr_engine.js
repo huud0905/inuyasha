@@ -6,6 +6,7 @@ import { recordHistory } from "./player_history.js";
 import { markAvatarDirty } from "./avatar_sync_queue.js";
 import { doublePhaseStart, firstDoubleBonus } from "./event_rewards.js";
 import { battlePassPremiumStatus, activateBattlePassPremium } from "./battle_pass.js";
+import { grantEventTickets } from "./event_tickets.js";
 
 // ============================================================================
 // 1. Vietnam Bank Directory (NAPAS 6-digit BINs) & Pricing Presets (Khung A / B)
@@ -1835,48 +1836,9 @@ function fulfillChargeOrderInSavepoint(
   }
   mp.saveSharedState(conn, pid, "timed_charge_gift", giftState);
 
-  // 4b. Millionaire (Đại Phú Ông): 1 Dice per 6 CP; Golden Hammer (16050061) & LuckDraw Ticket (16050027) strictly 1 each per 20,000 credited VND
-  const milState = mp.loadSharedState(conn, pid, "v600_millionaire", () => ({
-    Info: { ActivityId: 1, LatticeNum: 1, CircleNum: 0, DiceNum: 0, Reward: "", RewardIdStr: "", EndDate: now + 7 * 86400 },
-    ChargeMoney: 0,
-    DiceCarryCp: 0,
-    ItemCarryVnd: 0,
-  }));
-  milState.ChargeMoney = safeInt(milState.ChargeMoney, 0) + chargePoint;
-  const totalMilCp = safeInt(milState.DiceCarryCp, 0) + chargePoint;
-  const diceToGrant = Math.floor(totalMilCp / 6);
-  milState.DiceCarryCp = totalMilCp % 6;
-
-  const itemUnitVnd = 20000;
+  // 4b. Búa Vàng, Vé Vòng Quay, Xúc Xắc: theo số tiền nạp trong đợt đang mở
   const creditedVnd = Math.max(0, receivedVnd > 0 ? receivedVnd : safeInt(order.PriceVnd, 0) || requiredVnd || safeInt(spec?.PriceVnd, 0));
-  const prevCarryVnd = Math.max(0, safeInt(milState.ItemCarryVnd, 0)) % itemUnitVnd;
-  const totalItemVnd = prevCarryVnd + creditedVnd;
-  const itemsToGrant = Math.floor(totalItemVnd / itemUnitVnd);
-  milState.ItemCarryVnd = totalItemVnd % itemUnitVnd;
-  mp.saveSharedState(conn, pid, "v600_millionaire", milState);
-
-  for (const [mid, tag, grantQty] of [
-    [16050103, "dice", diceToGrant],
-    [16050061, "hammer", itemsToGrant],
-    [16050027, "ticket", itemsToGrant],
-  ]) {
-    if (grantQty <= 0) continue;
-    const existingProp = conn.execute(
-      "SELECT id, num FROM player_goods WHERE player_id = ? AND category = 'props' AND goods_model_id = ? LIMIT 1",
-      [pid, mid]
-    ).fetchone();
-    if (existingProp) {
-      conn.execute(
-        "UPDATE player_goods SET num = ? WHERE player_id = ? AND id = ?",
-        [Math.min(Number.MAX_SAFE_INTEGER, safeInt(existingProp.num, 0) + grantQty), pid, existingProp.id]
-      );
-    } else {
-      conn.execute(
-        "INSERT INTO player_goods (player_id, id, category, goods_model_id, num) VALUES (?, ?, 'props', ?, ?)",
-        [pid, `${tag}_${now}_${Math.floor(Math.random() * 1e6)}`, mid, grantQty]
-      );
-    }
-  }
+  grantEventTickets(conn, pid, resolvedOrderId, creditedVnd, now);
 
   // 5. TimedChargeScore & Leaderboard (track cumulative EarnedScore so spending in shop never drops rank!)
   const scoreState = mp.loadSharedState(conn, pid, "timed_charge_score", () => ({ Score: 0, EarnedScore: 0, RankScore: 0, Bought: {}, RankRewardClaimed: false }));

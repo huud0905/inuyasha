@@ -36,6 +36,7 @@ import {
 import { noteHistory } from "./player_history.js";
 import { _build_remote_formation } from "./rpc_pvp_social_part1.js";
 import { getActiveEventEndTime } from "./admin_engine.js";
+import { DICE_ID, phasePaidVnd, syncEventTickets, ticketRows } from "./event_tickets.js";
 import { timesNum, welfareTimes } from "./event_effects.js";
 
 // Giờ kết thúc theo lịch đặt trong adnim; không có lịch thì giữ mốc cũ còn hạn, hoặc 7 ngày
@@ -3697,7 +3698,15 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
   if (key.startsWith("timedmillionaire.")) {
     const method = key.split(".")[1];
     const actId = toInt(arg(data, 0, 1), 1);
-    const defaultLatticeRelation = () => rewardTable(conn, "millionaire.lattice", {});
+    syncEventTickets(conn, playerId, now); // đợt mới: xúc xắc, số vòng và rương tính lại từ đầu
+    const defaultLatticeRelation = () => {
+      const table = rewardTable(conn, "millionaire.lattice", {});
+      const rows = Array.isArray(table) ? [...table] : Object.values(table || {});
+      // Ô hồng trên bàn mang số 6: bảng chưa có dòng riêng thì dùng quà ô cam (số 5)
+      const orange = rows.find((r) => toInt(r?.ID ?? r?.Id, 0) === 5);
+      if (orange && !rows.some((r) => toInt(r?.ID ?? r?.Id, 0) === 6)) rows.push({ ...orange, ID: 6, Id: 6, LatticeNum: 6 });
+      return rows;
+    };
     const defaultCircleRelation = () => rewardTable(conn, "millionaire.circle", {});
     const st = load_feature_state(conn, playerId, "v600_millionaire", () => ({
       Info: {
@@ -3710,7 +3719,6 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
         EndDate: now + 7 * 86400,
       },
       ChargeMoney: 0,
-      DiceCarryCp: 0,
       LatticeRelation: defaultLatticeRelation(),
       CircleRelation: defaultCircleRelation(),
     }));
@@ -3730,20 +3738,18 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
     st.Info.Reward = syncedRewardStr;
     st.Info.RewardIdStr = syncedRewardStr;
     st.Info.EndDate = scheduledEnd(conn, 10101, st.Info.EndDate, now);
-    // Sync ChargeMoney with timed_charge.ChargeNum if player recharged before Millionaire hook existed
-    const tcForMil = load_feature_state(conn, playerId, "timed_charge", () => ({ ChargeNum: 0 }));
-    st.ChargeMoney = Math.max(toInt(st.ChargeMoney, 0), toInt(tcForMil?.ChargeNum, 0));
+    st.ChargeMoney = phasePaidVnd(conn, playerId, DICE_ID); // tiền nạp trong đợt này, đơn vị đồng
 
     if (method === "getinfo") {
       save_feature_state(conn, playerId, "v600_millionaire", st);
-      return ok(st);
+      return ok(st, { GoodsInfo: { [String(DICE_ID)]: ticketRows(conn, playerId, DICE_ID) } });
     }
     if (method === "dice") {
       const count = Math.max(1, Math.min(10, toInt(arg(data, 1, 1), 1)));
       const milCfg = getLuaSingleCfg("MillionaireConfig.lua");
       const diceUseStr = String(milCfg.goodID || "1605,16050103,1");
       const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, diceUseStr, ctx, count);
-      if (!okSpend) return err(spendErr || "Không đủ Vé Gieo Xúc Xắc (nạp mỗi 20k nhận 1 vé)");
+      if (!okSpend) return err(spendErr || "Không đủ Xúc Xắc (nạp 10.000đ trong sự kiện được 1 viên)");
 
       const milModel = getLuaItems("MillionaireModel.lua");
       const modelList = Array.isArray(milModel) ? milModel : Object.values(milModel || {});
@@ -3772,15 +3778,15 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
             }
           }
         }
-        steps.push(roll);
         cur += roll;
         if (cur > boardLen) {
           const laps = Math.floor((cur - 1) / boardLen);
           st.Info.CircleNum = toInt(st.Info.CircleNum, 0) + laps;
           cur = ((cur - 1) % boardLen) + 1;
         }
+        steps.push(cur); // màn hình cần mã ô dừng lại của từng lượt, không phải số chấm
         const tileCfg = milModel?.[cur] || milModel?.[String(cur)] || modelList[cur - 1];
-        const rewardTierId = Math.max(1, Math.min(5, toInt(tileCfg?.latticeRewardID, ((cur - 1) % 5) + 1)));
+        const rewardTierId = Math.max(1, Math.min(6, toInt(tileCfg?.latticeRewardID, ((cur - 1) % 5) + 1)));
         const lat = latticeMap.get(rewardTierId) || latticeMap.get(1);
         rewards.push(
           rewardOrFallback(lat?.Reward, buildBasicReward(300000, 16050001, 25, 1605)),

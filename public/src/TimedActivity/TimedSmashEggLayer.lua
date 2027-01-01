@@ -135,7 +135,7 @@ function TimedSmashEggLayer:createUI(params)
             self:requestSmashingEggs(1)
         end
     })
-    smashOneBtn:setPosition(80, 320)
+    smashOneBtn:setPosition(80, 325)
     leftBgSprite:addChild(smashOneBtn)
 
     -- 砸一次隐藏按钮,用于点击金蛋也能砸蛋
@@ -159,7 +159,7 @@ function TimedSmashEggLayer:createUI(params)
 
     -- 砸n次按钮
     local smashMultiBtn = ui.newButton({
-        text = TR("砸100次"),
+        text = string.format(TR("砸%d次"), 10),
         fontSize = 20,
         normalImage = "xshd_72.png",
         fixedSize = true,
@@ -174,11 +174,34 @@ function TimedSmashEggLayer:createUI(params)
                 return
             end
 
-            self:requestSmashingEggs(tempCount > 100 and 100 or tempCount)
+            self:requestSmashingEggs(math.min(tempCount, 10))
         end
     })
-    smashMultiBtn:setPosition(80, 250)
+    smashMultiBtn:setPosition(80, 263)
     leftBgSprite:addChild(smashMultiBtn)
+
+    -- Thêm nút Đập Tối Đa
+    local smashMaxBtn = ui.newButton({
+        text = TR("Đập Tối Đa"),
+        fontSize = 20,
+        normalImage = "xshd_73.png",
+        fixedSize = true,
+        titlePosRateX = 0.68,
+        titlePosRateY = 0.42,
+        clickAction = function()
+            local tempCount = NetworkResData:getGoodsCountByModelId(self.mSmashPropsModel)
+            if tempCount == 0 then
+                local tempModel = GoodsModel.items[self.mSmashPropsModel]
+                local tempStr = string.format(TR("没有%s了"), tempModel and tempModel.name or TR("金锤"))
+                ui.showFlashView({text = tempStr})
+                return
+            end
+
+            self:requestSmashingEggs(math.min(tempCount, 10000))
+        end
+    })
+    smashMaxBtn:setPosition(80, 201)
+    leftBgSprite:addChild(smashMaxBtn)
 
     -- 金蛋状态
     self.mEggSprite = ui.newSprite("xshd_76.png")
@@ -191,7 +214,7 @@ function TimedSmashEggLayer:createUI(params)
         -- 改变砸金蛋道具
         smashCard:setGoods({GoodsModelId = self.mSmashPropsModel, Num = tempCount}, {CardShowAttr.eBorder, CardShowAttr.eNum})
         -- 砸n次按钮
-        smashMultiBtn:setTitleText(string.format(TR("砸%d次"), tempCount < 10 and 10 or tempCount > 100 and 100 or tempCount))
+        smashMultiBtn:setTitleText(string.format(TR("砸%d次"), tempCount >= 1 and tempCount <= 9 and tempCount or 10))
     end
 
     Notification:registerAutoObserver(self.mEggSprite, function()
@@ -202,7 +225,7 @@ function TimedSmashEggLayer:createUI(params)
 
     -- 列表标题
     local listTitleLabel = ui.newLabel({
-        text = TR("概率掉落"),    
+        text = "Phần Thưởng",
         size = 20,
         font = _FONT_PANGWA,
         needOutLine = true,
@@ -239,11 +262,14 @@ function TimedSmashEggLayer:refreshListView()
         return
     end
 
-    for _, item in ipairs(self.mData.RewardList.TimedSmashingReward or {}) do
+    -- Tới 5 món thì thu hẹp ô để thấy hết, không phải vuốt
+    local rewardRows = self.mData.RewardList.TimedSmashingReward or {}
+    local cellW = #rewardRows <= 5 and 96 or 120
+    for _, item in ipairs(rewardRows) do
         local tempList = AnalysisStrResList(item.OutResource or "")
         if #tempList > 0 then
             local lvItem = ccui.Layout:create()
-            lvItem:setContentSize(cc.size(120, 100))
+            lvItem:setContentSize(cc.size(cellW, 100))
             self.mListView:pushBackCustomItem(lvItem)
             local tempCard = createCardNode({
                 resourceTypeSub = tempList[1].resourcetypeSub,
@@ -252,7 +278,8 @@ function TimedSmashEggLayer:refreshListView()
                 cardShowAttrs = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum},
                 isTouch = true
             })
-            tempCard:setPosition(60, 70)
+            tempCard:setPosition(cellW / 2, 70)
+            if cellW < 120 then tempCard:setScale(0.88) end
             lvItem:setScale(0.9)
             lvItem:addChild(tempCard)
         end
@@ -417,8 +444,8 @@ end
 ]]
 function TimedSmashEggLayer:requestSmashingEggs(count)
     local function  showRewardList( val )
-        ShowRewardGoods(val)
-        --[[if table.nums(val) > 0 then
+        -- Bảng quà ở lại tới khi bấm OK
+        if table.nums(val) > 0 then
             local messageBoxLayer = require("Common.MessageBoxLayer").new({
                 bgImage         = "c_43.png",
                 closeBtnImage   = "c_15.png",
@@ -426,8 +453,8 @@ function TimedSmashEggLayer:requestSmashingEggs(count)
                 middleBtnTitle  = TR("确定"),
             })
             self.params.parent:addChild(messageBoxLayer)
-            messageBoxLayer:showGetGameResoureList(val)
-        end]]
+            messageBoxLayer:showRewardGrid(val)
+        end
     end
 
     if self.mShowEffect then
@@ -458,6 +485,10 @@ function TimedSmashEggLayer:requestSmashingEggs(count)
                         self.mShowEffect = false
                         if self.mEggSprite and not tolua.isnull(self.mEggSprite) then
                             self.mEggSprite:setVisible(true)
+                        end
+                        if retVal.Value and retVal.Value.TimedSmashingRecord then
+                            self.mData.TimedSmashingRecord = retVal.Value.TimedSmashingRecord
+                            self:refreshRecordPlayer()
                         end
                         showRewardList(retVal.Value and retVal.Value.BaseGetGameResourceList or {})
                     end,

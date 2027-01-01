@@ -13,6 +13,7 @@ import { dropPlayerInvite, inviteOn } from "./invite.js";
 import * as vietqr from "./vietqr_engine.js";
 import { revokeBattlePassPremium } from "./battle_pass.js";
 import { defaultRewardCenter, markDoubleUsed, paidTotalVnd, restoreFirstDoubleUsed, syncFirstChargeGifts, trimFirstChargeOrderHistory, usedDoubleProducts, VIP_VND, vipFromVnd, vipProgressVnd } from "./first_charge.js";
+import { grantEventTickets, revokeEventTickets } from "./event_tickets.js";
 import { doublePhaseStart, rewardTable } from "./event_rewards.js";
 import { feature2027On } from "./feature_2027.js";
 import { petSkillByBook } from "./pet_skills.js";
@@ -652,7 +653,7 @@ export function normalizeEventPhases(list) {
 }
 
 // Sự kiện có quà xếp hạng, hết đợt máy chủ tự trả
-export const RANK_PAYOUT_SUBS = new Set([4410, 4421, 4422, 4430, 6313, 6413]);
+export const RANK_PAYOUT_SUBS = new Set([4410, 4412, 4421, 4422, 4430, 6304, 6313, 6404, 6413]);
 
 export function pruneExpiredAdminEvents(conn, nowSec = nowTs(), onExpire = null) {
   if (!conn) return { removed: 0, list: [] };
@@ -6675,24 +6676,7 @@ export function revokeChargeOrderAdmin(conn, { orderId } = {}) {
         }
       }
 
-      const milSt = mp.loadSharedState(conn, pid, "v600_millionaire", () => ({}));
-      milSt.ChargeMoney = subtract(milSt.ChargeMoney, chargePoint);
-      mp.saveSharedState(conn, pid, "v600_millionaire", milSt);
-      const diceToRemove = Math.floor(chargePoint / 6);
-      const itemsToRemove = orderId.startsWith("ADM-") ? diceToRemove : Math.floor(subtract(order.PaidVnd, 0) / 20000);
-      for (const [mid, qty] of [[16050103, diceToRemove], [16050061, itemsToRemove], [16050027, itemsToRemove]]) {
-        if (!qty) continue;
-        const exProp = conn.execute(
-          "SELECT id, num FROM player_goods WHERE player_id = ? AND category = 'props' AND goods_model_id = ? LIMIT 1",
-          [pid, mid]
-        ).fetchone();
-        if (exProp) {
-          conn.execute(
-            "UPDATE player_goods SET num = ? WHERE player_id = ? AND id = ?",
-            [subtract(exProp.num, qty), pid, exProp.id]
-          );
-        }
-      }
+      revokeEventTickets(conn, pid, orderId);
 
       const sc = mp.loadSharedState(conn, pid, "timed_charge_score", () => ({}));
       sc.Score = subtract(sc.Score, vipExpGain);
@@ -6880,38 +6864,6 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
     }
     mp.saveSharedState(conn, pid, "timed_charge_gift", giftSt);
 
-    // Sync Millionaire (Đại Phú Ông) ChargeMoney + 1 Dice (16050103) per 6 CP
-    const milSt = mp.loadSharedState(conn, pid, "v600_millionaire", () => ({
-      Info: { ActivityId: 1, LatticeNum: 1, CircleNum: 0, DiceNum: 0, Reward: "", RewardIdStr: "", EndDate: now + 7 * 86400 },
-      ChargeMoney: 0,
-      DiceCarryCp: 0,
-    }));
-    milSt.ChargeMoney = addChargeCounter(milSt.ChargeMoney, chargePoint);
-    const totalMilCp = addChargeCounter(milSt.DiceCarryCp, chargePoint);
-    const diceToGrant = Math.floor(totalMilCp / 6);
-    milSt.DiceCarryCp = totalMilCp % 6;
-    mp.saveSharedState(conn, pid, "v600_millionaire", milSt);
-    if (diceToGrant > 0) {
-      // Grant 1 Dice (16050103) + 1 Golden Hammer (16050061) + 1 LuckDraw Ticket (16050027) per 6 CP (= 20k VND)
-      for (const [mid, tag] of [[16050103, "dice"], [16050061, "hammer"], [16050027, "ticket"]]) {
-        const exProp = conn.execute(
-          "SELECT id, num FROM player_goods WHERE player_id = ? AND category = 'props' AND goods_model_id = ? LIMIT 1",
-          [pid, mid]
-        ).fetchone();
-        if (exProp) {
-          conn.execute(
-            "UPDATE player_goods SET num = ? WHERE player_id = ? AND id = ?",
-            [Math.min(Number.MAX_SAFE_INTEGER, mp.safeInt(exProp.num, 0) + diceToGrant), pid, exProp.id]
-          );
-        } else {
-          conn.execute(
-            "INSERT INTO player_goods (player_id, id, category, goods_model_id, num) VALUES (?, ?, 'props', ?, ?)",
-            [pid, `${tag}_${now}_${Math.floor(Math.random() * 1e6)}`, mid, Math.min(Number.MAX_SAFE_INTEGER, diceToGrant)]
-          );
-        }
-      }
-    }
-
     const sc = mp.loadSharedState(conn, pid, "timed_charge_score", () => ({ Score: 0, EarnedScore: 0, RankScore: 0, Bought: {}, RankRewardClaimed: false }));
     sc.Score = addChargeCounter(sc.Score, vipExpGain);
     sc.EarnedScore = addChargeCounter(Math.max(mp.safeInt(sc.EarnedScore, 0), mp.safeInt(sc.RankScore, 0)), vipExpGain);
@@ -6931,6 +6883,7 @@ export function reconcileChargeOrderAdmin(conn, payload = {}) {
 
     const sid = mp.getPlayerServerId(conn, pid);
     const orderId = `ADM-${now}-${uuid4().slice(0, 6).toUpperCase()}`;
+    grantEventTickets(conn, pid, orderId, paidVnd !== undefined ? paidVnd : mp.safeInt(vietqr.getPaymentConfig(conn).pricesVnd?.[`com.inuyasha.tier${chargePoint}`], 0), now);
     const rec = {
       OrderId: orderId,
       ...(requestId ? { RequestId: requestId } : {}),

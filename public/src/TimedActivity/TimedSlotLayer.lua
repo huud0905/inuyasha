@@ -173,7 +173,7 @@ end
 -- 奖励预览
 function TimedSlotLayer:createRewardPreview( ... )
     local function DIYCallback( bgSprite,bgSize )
-        local viewSize = cc.size(bgSize.width * 0.9, bgSize.height * 0.9)
+        local viewSize = cc.size(bgSize.width * 0.9, bgSize.height * 0.84) -- chừa cạnh dưới cho dòng nhắc
         local cellSize = cc.size(viewSize.width,viewSize.height * 0.33)
         
         local function createRewardNode(v)
@@ -193,6 +193,7 @@ function TimedSlotLayer:createRewardPreview( ... )
                 resourceTypeSub = v.resourcetypeSub or v.resourceTypeSub,
                 modelId         = v.modelId,
             })
+            card:setScale(0.82)
             card:setPosition(cc.p(65,cellSize.height / 2 + 10))
             item:addChild(card)
 
@@ -257,17 +258,31 @@ function TimedSlotLayer:createRewardPreview( ... )
             viewSize    = viewSize,
             itemSize    = cellSize,
             cellHandler = cellHandler,
-            margin      = 10,
+            margin      = 0,
         })
         local cache = CacheData:get("TimedSlotLayer.GetInfo")
         listview:reloadData(cache and cache["LuckdrawRankreturnConfig"])
-        listview:align(display.LEFT_BOTTOM, 50, 10)
+        listview:align(display.LEFT_BOTTOM, 50, 42)
     
         -- 置于顶端
         listview:forceDoLayout()
         listview:jumpToTop()
     
         bgSprite:addChild(listview)
+
+        local rankMinPoint = cache and cache["LuckdrawConfig"] and cache["LuckdrawConfig"].RankMinPoint or 0
+        if rankMinPoint > 0 then
+            local minPointLabel = ui.newLabel{
+                text = string.format("Cần từ %s điểm. Hết sự kiện quà gửi vào Khu Quà.", string.formatNumberThousands(rankMinPoint)),
+                color = ColorList.ccGold,
+                font = _FONT_PANGWA,
+                size = 20,
+                align = display.CENTER,
+                needOutLine = true
+            }
+            minPointLabel:setPosition(cc.p(bgSize.width / 2, 24))
+            bgSprite:addChild(minPointLabel, 2)
+        end
     end
 
     local layer = require("Common.CommonPopLRLayer").new({
@@ -1221,12 +1236,12 @@ function TimedSlotLayer:refreshAllInfo(content)
                 size = "icon",
             })
 
-            local price = content["LuckdrawConfig"]["ExchangeQuota"]
-            local priceLabel = (tonumber(price) == 6) and "20k (6đ)" or tostring(price)
-            self.mTipsTimeLabel:setString(string.format("Nạp %s%s%s nhận {%s}%sx%s  %sĐã nạp %s%s/%s",
-                ColorList.green, priceLabel, ColorList.gold,   -- 抽奖卷单价
-                icon or "xshd_36.png", ColorList.green, outResource.count,     -- 获得抽奖卷多少个
-                ColorList.gold, ColorList.green, content["TimedLuckdrawInfo"]["RechargeNum"], price)) -- 充值进度
+            local price = string.formatNumberThousands(tonumber(content["LuckdrawConfig"]["ExchangeQuota"]) or 0)
+            local rechargeNum = string.formatNumberThousands(tonumber(content["TimedLuckdrawInfo"]["RechargeNum"]) or 0)
+            self.mTipsTimeLabel:setString(string.format("Nạp %s%sđ%s nhận {%s}%sx%s  %sĐợt này đã nạp %s%sđ",
+                ColorList.green, price, ColorList.gold,
+                icon or "xshd_36.png", ColorList.green, outResource.count,
+                ColorList.gold, ColorList.green, rechargeNum))
             self.mTipsTimeLabel:setAnchorPoint(cc.p(0, 0.5))
 
             -- 根据配置创建奖券数量显示

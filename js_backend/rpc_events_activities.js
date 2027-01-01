@@ -11,6 +11,7 @@ import * as admin_engine from "./admin_engine.js";
 import * as noel_lamps from "./noel_lamps.js";
 import * as mp from "./multiplayer_store.js";
 import { kc2027On } from "./kc_2027.js";
+import { EGG_HAMMER_ID, WHEEL_TICKET_ID, VND_PER_TICKET, grantEventTickets, phasePaidVnd, syncEventTickets, ticketRows } from "./event_tickets.js";
 import * as recruit_runs from "./recruit_runs.js";
 import * as vietqr from "./vietqr_engine.js";
 import { boughtWithoutDouble, confirmedPaidVnd, markDoubleUsed, maxSinglePaidVnd, maxSinglePaidVndInWindow, paidTotalVnd, paidTotalVndInWindow, restoreFirstDoubleUsed, singlePaidAmountsVnd, singlePaidAmountsVndInWindow, tierVnd, trimFirstChargeOrderHistory, usedDoubleProducts, vipFromVnd, vipProgressVnd } from "./first_charge.js";
@@ -354,20 +355,63 @@ function scoreRankTiers(table) {
     .sort((a, b) => a.Num - b.Num);
 }
 
+const WHEEL_RANK_SUBS = [4412, 6304, 6404];
+const WHEEL_RANK_MIN = 500;
+
+function wheelRunScores(conn, sid, start, forPay = false) {
+  const sharedLuck = mp.loadSharedState(conn, mp.serverScope(sid), "shared_timed_luckdraw_rank", () => ({ scores: {} }));
+  if (!sharedLuck.scores || typeof sharedLuck.scores !== "object") sharedLuck.scores = {};
+  return Object.values(sharedLuck.scores)
+    .filter((r) => {
+      if (!r) return false;
+      const pid = String(r.PlayerId || "");
+      const integral = _int(r.Integral, 0);
+      const at = _int(r.At, 0);
+      if (!pid || integral <= 0 || at <= 0 || at < start) return false;
+      if (mp.isQaPlayerId(pid) || mp.isBotPlayerId(pid) || mp.isHostedGuestPlayerId(pid)) return false;
+      if (forPay) {
+        if (!mp.getPlayerRow(conn, pid)) return false;
+        if (integral < WHEEL_RANK_MIN) return false;
+      }
+      return true;
+    })
+    .map((r) => ({
+      PlayerId: String(r.PlayerId),
+      Name: String(r.Name || "Chiến Binh"),
+      Integral: _int(r.Integral, 0),
+      At: _int(r.At, 0),
+    }))
+    .sort((a, b) => {
+      if (b.Integral !== a.Integral) return b.Integral - a.Integral;
+      if (a.At !== b.At) return a.At - b.At;
+      return String(a.PlayerId).localeCompare(String(b.PlayerId));
+    });
+}
+
 // bảng quà đúng như người chơi thấy trong đợt (kể cả quà riêng của đợt), vì lúc trả thì đợt đã hết
 function rankTiersAt(conn, key, endTs) {
   const own = activePhaseRewardValue(conn, key, 0, endTs);
   const table = own !== undefined ? own : rewardTable(conn, key, {}, admin_engine.getEventServerContext());
   if (key === "chargescore.rank") return scoreRankTiers(table);
+  if (key === "wheel.rankreturn") {
+    if (!table || typeof table !== "object") return [];
+    const entries = Array.isArray(table)
+      ? table.map((v, i) => [i + 1, v])
+      : Object.entries(table).map(([k, v]) => [_int(k, 0), v]);
+    return entries
+      .filter(([n, res]) => n > 0 && typeof res === "string")
+      .map(([RankMin, RankReward]) => ({ RankMin, RankMax: RankMin, RankReward }))
+      .sort((a, b) => a.RankMin - b.RankMin);
+  }
   return Array.isArray(table) ? table : [];
 }
 
-// hết đợt Thần Binh Hạn Giờ thì gửi quà Top vào Khu Quà
-function settle_xssb_rank(conn, ev, now) {
+// Hàm dùng chung trả thưởng bảng xếp hạng sự kiện
+function settle_board_rank(conn, ev, now, cfg) {
   const endTs = admin_engine.parseDateTimeToSec(ev.endDate);
   const startTs = admin_engine.parseDateTimeToSec(ev.startDate);
   if (endTs <= 0 || startTs <= 0) return { delivered: 0 };
-  const tiers = rankTiersAt(conn, "xssb.rank", endTs);
+  const tiers = rankTiersAt(conn, cfg.tierKey, endTs);
   const targetSid = mp.safeInt(ev.serverId, 0);
   let serverIds = [];
   if (targetSid > 0) {
@@ -378,11 +422,11 @@ function settle_xssb_rank(conn, ev, now) {
   }
   const paid = mp.loadSharedState(conn, mp.GLOBAL_SCOPE, "timed_rank_paid", () => ({ keys: {} }));
   if (!paid.keys || typeof paid.keys !== "object") paid.keys = {};
-  const evKey = String(ev.id || 4410);
+  const evKey = String(ev.id || cfg.moduleSub);
   let delivered = 0;
   let failures = 0;
   for (const sid of serverIds) {
-    const list = xssbRunScores(conn, sid, startTs, true);
+    const list = cfg.listFn(conn, sid, startTs, true);
     for (let i = 0; i < list.length; i++) {
       const rank = i + 1;
       const row = list[i];
@@ -402,8 +446,8 @@ function settle_xssb_rank(conn, ev, now) {
       try {
         admin_engine.sendRewardMail(conn, {
           target: pid,
-          title: `Quà Thần Binh Hạn Giờ - Hạng ${rank}`,
-          content: `Chúc mừng bạn đạt Hạng ${rank} sự kiện Thần Binh Hạn Giờ với ${row.Integral} điểm!`,
+          title: `Quà ${cfg.label} - Hạng ${rank}`,
+          content: `Chúc mừng bạn đạt Hạng ${rank} sự kiện ${cfg.label} với ${row.Integral} điểm!`,
           resources,
         });
         paid.keys[payKey] = now;
@@ -411,7 +455,7 @@ function settle_xssb_rank(conn, ev, now) {
         delivered += 1;
       } catch (err) {
         failures += 1;
-        console.warn(`[TimedRank] Failed to pay xssb rank ${rank} (sid=${sid}, pid=${pid}):`, err?.message || err);
+        console.warn(`[TimedRank] Failed to pay ${cfg.label} rank ${rank} (sid=${sid}, pid=${pid}):`, err?.message || err);
       }
     }
   }
@@ -419,14 +463,14 @@ function settle_xssb_rank(conn, ev, now) {
     admin_engine.appendAuditLog(conn, {
       action: "timed.rank.settle",
       category: "rewards",
-      summary: `Trả thưởng Thần Binh Hạn Giờ (${delivered} người nhận${failures > 0 ? `, ${failures} lỗi` : ""})`,
-      detail: { moduleSub: 4410, startTs, endTs, delivered },
+      summary: `Trả thưởng ${cfg.label} (${delivered} người nhận${failures > 0 ? `, ${failures} lỗi` : ""})`,
+      detail: { moduleSub: cfg.moduleSub, startTs, endTs, delivered },
     });
   } catch (err) {
     console.warn("[TimedRank] appendAuditLog error:", err?.message || err);
   }
   if (failures > 0) {
-    throw new Error(`settle_timed_rank_event failed for ${failures} player(s) (moduleSub=4410)`);
+    throw new Error(`settle_timed_rank_event failed for ${failures} player(s) (moduleSub=${cfg.moduleSub})`);
   }
   return { delivered };
 }
@@ -434,7 +478,9 @@ function settle_xssb_rank(conn, ev, now) {
 export function settle_timed_rank_event(conn, ev, now = Math.floor(Date.now() / 1000)) {
   if (!conn || !ev) return { delivered: 0 };
   const moduleSub = mp.safeInt(ev.moduleSub, 0);
-  if (moduleSub === 4410) return settle_xssb_rank(conn, ev, Math.floor(Number(now)) || nowTs());
+  const settledNow = Math.floor(Number(now)) || nowTs();
+  if (moduleSub === 4410) return settle_board_rank(conn, ev, settledNow, { tierKey: "xssb.rank", moduleSub: 4410, label: "Thần Binh Hạn Giờ", listFn: xssbRunScores });
+  if (WHEEL_RANK_SUBS.includes(moduleSub)) return settle_board_rank(conn, ev, settledNow, { tierKey: "wheel.rankreturn", moduleSub, label: "Vòng Quay Bảo Khố", listFn: wheelRunScores });
   const isScore = SCORE_RANK_SUBS.includes(moduleSub);
   if (moduleSub !== 4421 && moduleSub !== 4422 && !isScore) return { delivered: 0 };
   const settleNow = Number.isFinite(Number(now)) ? Math.floor(Number(now)) : Math.floor(Date.now() / 1000);
@@ -772,6 +818,10 @@ function _success_tasks(conn) {
   return apk_full_parity_engine.get_success_target_tasks() ??
     rewardTable(conn, "success.tasks", { _reward_entry });
 }
+
+// Đập Trứng Vàng: chậm nhất quả thứ 13 là ra, có cơ hội tỷ lệ nhỏ ra sớm trước đó; lặp lại liên tục.
+// Bỏ món này khỏi bảng thì mọi quả đều ra ngẫu nhiên theo trọng số.
+const EGG_SURE = { prefix: "1606,16060034,", every: 13, early: 0.02 };
 
 function _weightedChoice(items, weights) {
   let total = 0;
@@ -1966,30 +2016,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     }
     _save(conn, player_id, "timed_charge_gift", giftState);
 
-    // 4b. Update Millionaire (Đại Phú Ông): ChargeMoney + 1 Dice (16050103) per 6 CP (= 20k VND)
-    const milState = _state(conn, player_id, "v600_millionaire", {
-      Info: { ActivityId: 1, LatticeNum: 1, CircleNum: 0, DiceNum: 0, Reward: "", RewardIdStr: "", EndDate: now + 7 * 86400 },
-      ChargeMoney: 0,
-      DiceCarryCp: 0,
-    });
-    milState.ChargeMoney = _int(milState.ChargeMoney, 0) + chargePoint;
-    const totalMilCp = _int(milState.DiceCarryCp, 0) + chargePoint;
-    const diceToGrant = Math.floor(totalMilCp / 6);
-    milState.DiceCarryCp = totalMilCp % 6;
-    _save(conn, player_id, "v600_millionaire", milState);
-    if (diceToGrant > 0) {
-      // Grant 1 Dice (Đại Phú Ông 16050103) + 1 Golden Hammer (Đập Trứng 16050061) + 1 LuckDraw Ticket (Vòng Quay 16050027) per 6 CP (20k VND)
-      grant_reward_list(
-        conn,
-        player_id,
-        _groups([
-          _reward_entry(1605, diceToGrant, 16050103),
-          _reward_entry(1605, diceToGrant, 16050061),
-          _reward_entry(1605, diceToGrant, 16050027),
-        ]),
-        ctx
-      );
-    }
+    // 4b. Búa Vàng, Vé Vòng Quay, Xúc Xắc: theo số tiền nạp trong đợt đang mở
+    grantEventTickets(conn, player_id, orderId, orderPaidVnd || _int(vietqr.getPaymentConfig(conn).pricesVnd?.[productId], 0), now);
 
     // 5. Update TimedChargeScore & TimedScoreRank (track cumulative EarnedScore so shop buys don't drop rank)
     const scoreState = _state(conn, player_id, "timed_charge_score", { Score: 0, EarnedScore: 0, RankScore: 0, Bought: {}, RankRewardClaimed: false });
@@ -3134,6 +3162,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   if (key.startsWith("timedluckdrawinfo.")) {
     const feature = "timed_luck_draw";
     _eventEpoch(conn, player_id, "timed_luck_draw", [4412, 6304, 6404], () => _epochResetFeature(conn, player_id, feature));
+    syncEventTickets(conn, player_id, now);
     let state = _state(conn, player_id, feature, { Draws: 0, Integral: 0 });
     const pRow = conn.execute("SELECT player_name FROM players WHERE player_id = ?", [player_id]).fetchone();
     const playerName = pRow?.[0] || "Người Chơi";
@@ -3148,7 +3177,8 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       OutResource: outRes,
     }));
     const luckdrawConfig = {
-      ExchangeQuota: 6,
+      ExchangeQuota: VND_PER_TICKET,
+      RankMinPoint: WHEEL_RANK_MIN,
       ExchangeResource: "1605,16050027,1",
       OrdinaryUseResource: "1605,16050027,1",
       SeniorUseResource: "1605,16050027,5",
@@ -3159,32 +3189,28 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       { Rank: 2, Ratio: 30, ReturnResource: rankReturnRewards[2] },
       { Rank: 3, Ratio: 20, ReturnResource: rankReturnRewards[3] },
     ];
-    const chargeSt = _state(conn, player_id, "player_charge", { ChargeNum: 0 });
     const luckSid = mp.getPlayerServerId(conn, player_id);
+    const wheelStart = admin_engine.getActiveEventWindow(conn, { moduleSubs: WHEEL_RANK_SUBS }, end_time).start;
     const buildSharedLuckRank = (persistScore = false) => {
       const sharedLuck = mp.loadSharedState(conn, mp.serverScope(luckSid), "shared_timed_luckdraw_rank", () => ({ scores: {} }));
       if (!sharedLuck.scores || typeof sharedLuck.scores !== "object") sharedLuck.scores = {};
       const myScore = _int(state.Integral, 0);
-      if (myScore > 0 || persistScore) {
+      if (persistScore) {
         sharedLuck.scores[String(player_id)] = {
           PlayerId: String(player_id),
           Name: playerName,
           Integral: myScore,
+          At: now,
         };
-        if (persistScore) {
-          mp.saveSharedState(conn, mp.serverScope(luckSid), "shared_timed_luckdraw_rank", sharedLuck);
-        }
+        mp.saveSharedState(conn, mp.serverScope(luckSid), "shared_timed_luckdraw_rank", sharedLuck);
       }
-      const list = Object.values(sharedLuck.scores)
-        .filter((r) => r && !mp.isHostedGuestPlayerId(r.PlayerId) && !mp.isQaPlayerId(r.PlayerId))
-        .map((r) => ({
-          PlayerId: String(r.PlayerId || ""),
-          Name: String(r.Name || "Chiến Binh"),
-          Integral: _int(r.Integral, 0),
-          Rank: 1,
-        }))
-        .sort((a, b) => b.Integral - a.Integral)
-        .slice(0, 20);
+      const rawList = wheelRunScores(conn, luckSid, wheelStart, false);
+      const list = rawList.slice(0, 20).map((r) => ({
+        PlayerId: r.PlayerId,
+        Name: r.Name,
+        Integral: r.Integral,
+        Rank: 1,
+      }));
       if (!list.some((r) => r.PlayerId === String(player_id))) {
         list.push({ PlayerId: String(player_id), Name: playerName, Integral: myScore, Rank: list.length + 1 });
       }
@@ -3194,7 +3220,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
     };
     const buildInfo = (myRank = 1) => ({
       Integral: _int(state.Integral, 0),
-      RechargeNum: _int(chargeSt?.ChargeNum, 0),
+      RechargeNum: phasePaidVnd(conn, player_id, WHEEL_TICKET_ID),
       OrdinaryPlusRatio: 1,
       SeniorPlusRatio: 1,
       Rank: myRank,
@@ -3211,7 +3237,7 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
         LuckdrawRewardConfig: [...toRewardCfg(1, normalPool), ...toRewardCfg(2, seniorPool)],
         TimedLuckdrawInfo: buildInfo(myRank),
         RankList: list,
-      });
+      }, { GoodsInfo: { [String(WHEEL_TICKET_ID)]: ticketRows(conn, player_id, WHEEL_TICKET_ID) } });
     }
 
     const luckEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4412, 6304, 6404] }, end_time);
@@ -3795,35 +3821,42 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
   if (key.startsWith("timedsmashingeggsinfo.")) {
     const feature = "smashing_eggs";
     _eventEpoch(conn, player_id, "smashing_eggs", [4426, 6306, 6406], () => _epochResetFeature(conn, player_id, feature));
+    syncEventTickets(conn, player_id, now);
     const eggEnd = admin_engine.getActiveEventEndTime(conn, { moduleSubs: [4426, 6306, 6406] }, end_time);
     const eggPool = rewardTable(conn, "egg.pool", {});
+    const hammerAv = () => ({ GoodsInfo: { [String(EGG_HAMMER_ID)]: ticketRows(conn, player_id, EGG_HAMMER_ID), [String(WHEEL_TICKET_ID)]: ticketRows(conn, player_id, WHEEL_TICKET_ID) } });
     let state = _state(conn, player_id, feature, { Draws: 0, Records: [] });
     if (!Array.isArray(state.Records)) state.Records = [];
+    const sureRow = eggPool.find((p) => String(p.OutResource).startsWith(EGG_SURE.prefix)) || null;
+    const restPool = eggPool.filter((p) => p !== sureRow);
     if (key.endsWith(".getrewardlist")) {
       return ok({
         EndDate: eggEnd,
         TimedSmashingReward: eggPool.map(({ Id, OutResource }) => ({ Id, OutResource })),
-      });
+      }, hammerAv());
     }
     if (key.endsWith(".getsmashingrecord")) {
       return ok({
         TimedSmashingRecord: state.Records.filter((r) => r && r.Name && r.Reward),
-      });
+      }, hammerAv());
     }
     if (_eventClosed(eggEnd, now)) return err("Sự kiện đã kết thúc");
-    const count = Math.max(1, Math.min(100, _int(item.Num ?? _arg(args, 0, 1), 1)));
+    const count = Math.max(1, Math.min(10000, _int(item.Num ?? _arg(args, 0, 1), 1)));
     const [okSpend, spendAv, spendMsg] = spend_resource_str(conn, player_id, "1605,16050061,1", ctx, count);
     if (!okSpend) {
       return err(spendMsg || "Không đủ Búa Vàng");
     }
     const pRow = conn.execute("SELECT player_name FROM players WHERE player_id = ?", [player_id]).fetchone();
     const pName = String(pRow?.[0] || ctx?.player_name || "Đại Hiệp");
-    const weights = eggPool.map((p) => p.weight);
+    const weights = restPool.map((p) => p.weight);
     const mergedMap = new Map();
-    let bestDropStr = eggPool[0].OutResource;
+    let bestDrop = null;
+    let miss = Math.max(0, _int(state.Miss, 0)); // số quả đã đập từ lần trúng gần nhất
     for (let i = 0; i < count; i++) {
-      const pick = _weightedChoice(eggPool, weights);
-      bestDropStr = pick.OutResource;
+      const isSure = sureRow && (restPool.length === 0 || miss >= EGG_SURE.every - 1 || Math.random() < EGG_SURE.early);
+      miss = isSure ? 0 : miss + 1;
+      const pick = isSure ? sureRow : _weightedChoice(restPool, weights);
+      if (isSure || !bestDrop || (bestDrop !== sureRow && Number(pick.weight) < Number(bestDrop.weight))) bestDrop = pick;
       const [rts, mid, num] = pick.OutResource.split(",").map(Number);
       const k = `${rts}:${mid}`;
       const prev = mergedMap.get(k);
@@ -3831,12 +3864,13 @@ export function handle_events_activities_rpc(conn, player_id, key, data, ctx = n
       else mergedMap.set(k, { rts, mid, num });
     }
     const rewards = [...mergedMap.values()].map((x) => _reward_entry(x.rts, x.num, x.mid));
+    state.Miss = miss;
     state.Draws += count;
     state.Records.unshift({
       Type: 1,
       PlayerId: String(player_id),
       Name: pName,
-      Reward: bestDropStr,
+      Reward: bestDrop.OutResource,
       Num: count,
       Time: now,
     });

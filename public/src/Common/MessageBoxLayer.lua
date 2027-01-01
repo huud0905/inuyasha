@@ -321,4 +321,35 @@ function MessageBoxLayer:showGetGameResoureList(baseGetResource, contentText, ex
         end)))
 end
 
+-- Quà xếp thành lưới, mỗi hàng tối đa 5 món, thấy hết không phải vuốt. Trên 10 món thì dùng danh sách vuốt ngang như cũ.
+function MessageBoxLayer:showRewardGrid(baseGetResource, contentText)
+    local count = #analysisGameResoureList(baseGetResource)
+    if count < 5 or count > 10 then
+        return self:showGetGameResoureList(baseGetResource, contentText)
+    end
+
+    local list = analysisGameResoureList(baseGetResource)
+    local w, h = self.mBgSize.width, self.mBgSize.height
+    local cols = math.ceil(count / 2)
+    local scale = 0.72
+    local cellW = math.min(120, (w * 0.9) / cols)
+    for index, item in ipairs(list) do
+        local row = math.floor((index - 1) / cols)
+        local inRow = row == 0 and cols or count - cols
+        local col = (index - 1) % cols
+        local card = createCardNode(item)
+        card:setScale(scale)
+        card:setPosition(cc.p(w / 2 + (col - (inRow - 1) / 2) * cellW, h * (row == 0 and 0.6 or 0.415)))
+        self.mBgSprite:addChild(card)
+    end
+
+    local label = ui.newLabel{
+        text = contentText or TR("恭喜你获得以下奖励:"),
+        size = 24,
+        color = ColorList.ccBlack
+    }
+    label:setPosition(cc.p(w / 2, h * 0.735))
+    self.mBgSprite:addChild(label)
+end
+
 return MessageBoxLayer

@@ -44,6 +44,7 @@ import { handle_guild_week_rpc, onGuildWeekRpc, guildWeekRedDot } from "./guild_
 import { handle_world_boss_rpc, worldBossNotice } from "./world_boss.js";
 import { handle_favorite_rpc } from "./favorites.js";
 import { handle_skin_spin_rpc } from "./skin_spin.js";
+import { syncEventTickets } from "./event_tickets.js";
 import { handle_invite_rpc, markBorn } from "./invite.js";
 import { handle_gifts_rpc, record_daily_task_progress } from "./rpc_gifts_tasks.js";
 import { record_profile_fight } from "./player_profile.js";
@@ -1614,6 +1615,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         noteReturn(conn, p_row, now); // phải xem lần vào game trước khi ghi giờ mới
         runExec(conn, "UPDATE players SET last_login_time = ? WHERE player_id = ?", [now, p_row.player_id]);
         record_daily_login_progress(conn, p_row.player_id, now);
+        syncEventTickets(conn, p_row.player_id, now);
       }
 
       qaOnLogin(conn, acc_id, p_row.player_id);
