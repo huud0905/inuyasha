@@ -15,6 +15,18 @@ local randomPoint = {
 	--cc.p(430,440),
 }
 
+local widePoint = {
+	cc.p(180,420),
+	cc.p(290,420),
+	cc.p(400,420),
+	cc.p(100,330),
+	cc.p(210,330),
+	cc.p(320,330),
+	cc.p(430,330),
+	cc.p(230,240),
+	cc.p(370,240),
+}
+
 local Ctrl = require("Common.Ctrl")
 
 local TimedMoneyTreeLayer = class("TimedMoneyTreeLayer",function ( ... )
@@ -283,38 +295,57 @@ function TimedMoneyTreeLayer:createOpreateBtn( ... )
 end
 
 function TimedMoneyTreeLayer:createTreeRewards( )
-	local rewardsCount = table.maxn(self.mBaseInfo.ShowRewards)
-	rewardsCount = math.min(5, rewardsCount)
+	local totalCount = table.maxn(self.mBaseInfo.ShowRewards)
+	if totalCount <= 5 then
+		local rewardsCount = math.min(5, totalCount)
 
-	local pointList = {}
-	while(#pointList < rewardsCount) do
-		local randomIdx = math.random(1, #randomPoint)
+		local pointList = {}
+		while(#pointList < rewardsCount) do
+			local randomIdx = math.random(1, #randomPoint)
 
-		local isExist = false
-		for i,v in ipairs(pointList) do
-			if v == randomIdx then
-				isExist = true
+			local isExist = false
+			for i,v in ipairs(pointList) do
+				if v == randomIdx then
+					isExist = true
+				end
+			end
+
+			if not isExist then
+				table.insert(pointList,randomIdx)
 			end
 		end
 
-		if not isExist then
-			table.insert(pointList,randomIdx)
+		for i,v in ipairs(self.mBaseInfo.ShowRewards) do
+			local reward = v.Reward[1]
+			local cardSprite = createCardNode({
+				resourceTypeSub = reward.ResourceTypeSub,
+				modelId			= reward.ModelId,
+				num				= reward.Count,
+				cardShowAttrs	= {CardShowAttr.eBorder,CardShowAttr.eNum},--CardShowAttr.eName,
+				isTouch			= true,
+			})
+			cardSprite:setScale(0)
+			cardSprite:setPosition(randomPoint[pointList[i]])
+			self.mTreeSprite:addChild(cardSprite)
+			cardSprite:runAction(cc.ScaleTo:create(0.25,0.8))
 		end
-	end
-
-	for i,v in ipairs(self.mBaseInfo.ShowRewards) do
-		local reward = v.Reward[1]
-		local cardSprite = createCardNode({
-			resourceTypeSub = reward.ResourceTypeSub,
-			modelId			= reward.ModelId,
-			num				= reward.Count,
-			cardShowAttrs	= {CardShowAttr.eBorder,CardShowAttr.eNum},--CardShowAttr.eName,
-			isTouch			= true,
-		})
-		cardSprite:setScale(0)
-		cardSprite:setPosition(randomPoint[pointList[i]])
-		self.mTreeSprite:addChild(cardSprite)
-		cardSprite:runAction(cc.ScaleTo:create(0.25,0.8))
+	else
+		local rewardsCount = math.min(9, totalCount)
+		for i = 1, rewardsCount do
+			local v = self.mBaseInfo.ShowRewards[i]
+			local reward = v.Reward[1]
+			local cardSprite = createCardNode({
+				resourceTypeSub = reward.ResourceTypeSub,
+				modelId			= reward.ModelId,
+				num				= reward.Count,
+				cardShowAttrs	= {CardShowAttr.eBorder,CardShowAttr.eNum},--CardShowAttr.eName,
+				isTouch			= true,
+			})
+			cardSprite:setScale(0)
+			cardSprite:setPosition(widePoint[i])
+			self.mTreeSprite:addChild(cardSprite)
+			cardSprite:runAction(cc.ScaleTo:create(0.25,0.75))
+		end
 	end
 end
 
