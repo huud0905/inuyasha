@@ -599,6 +599,7 @@ function NetworkResData:updateAvatar(avatar)
             "VIT",       -- "体力值"
             "STA",       -- "耐力值"
             "VipEXP",    -- "Vip经验"
+            "KcCare",    -- số ngày chăm, dùng cho KC Kho Báu và rương chương
             "IfCharge",  -- 是否已首冲
             "Diamond",   -- "钻石"
             "Gold",      -- "金币"

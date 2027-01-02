@@ -10,11 +10,11 @@ local ShowResourceLayer = class("ShowResourceLayer", function()
 end)
 
 -- resourceList: 奖励的列表，BaseGetGameResourceList数据
-function ShowResourceLayer:ctor(resourceList)
+function ShowResourceLayer:ctor(resourceList, note)
 	-- 处理数据
 	local list = self:analysisData(resourceList)
 	-- 显示
-	self:showEffect(list)
+	self:showEffect(list, note)
     -- 关闭事件
     self:registerScriptHandler(function(eventType)
         if eventType == "exit" then
@@ -27,7 +27,8 @@ function ShowResourceLayer:qualityColor(modelId)
     return GetColorByQuality(item.quality, 2)
 end
 
-function ShowResourceLayer:showEffect(list)
+-- note: dòng chữ nhỏ phía trên quà, có thể bỏ trống
+function ShowResourceLayer:showEffect(list, note)
     if list == nil or type(list) ~= "table" then
         return
     end
@@ -53,7 +54,8 @@ function ShowResourceLayer:showEffect(list)
     flashNode:setPosition(display.cx - 100 * Adapter.MinScale, display.cy)
     local fadeOutList = {}
 
-    local height = 120*lines + 30
+    local hasNote = type(note) == "string" and note ~= ""
+    local height = 120*lines + 30 + (hasNote and 26 or 0)
     -- 背景
     local bgSprite = ccui.Scale9Sprite:create("c_233.png")
     bgSprite:setContentSize(cc.size(640, height))
@@ -63,6 +65,13 @@ function ShowResourceLayer:showEffect(list)
     bgSprite:setOpacity(0)
     table.insert(fadeOutList, bgSprite)
     self:addChild(flashNode)
+    if hasNote then
+        local noteLabel = ui.newLabel({text = note, size = 20, color = ColorList.ccWhite, needOutLine = true})
+        noteLabel:setPosition(cc.p(320, height - 18))
+        noteLabel:setOpacity(0)
+        bgSprite:addChild(noteLabel)
+        table.insert(fadeOutList, noteLabel)
+    end
 
     -- 头像
     local fadeInList = {}

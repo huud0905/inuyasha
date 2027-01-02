@@ -5,6 +5,7 @@
 
 import crypto from "node:crypto";
 import { kc2027On } from "./kc_2027.js";
+import { careState } from "./kc_bonus.js";
 import {
   HERO_MODELS,
   EQUIP_MODELS,
@@ -1875,6 +1876,7 @@ export function getPlayerFullInit(conn, playerId, opts = {}) {
     VITNextRecoverTime: regen?.vitNextRecoverTime ?? (now + VIT_CD),
     STANextRecoverTime: now + 900,
     VipEXP: vipProgressVnd(chargeState, vip),
+    KcCare: careState(conn, playerId),
     PVPInterLv: 0,
     IfDisableSendMsg: false,
     RedBagFund: Math.max(unlimitedVal, Math.trunc(Number(v600Wallet.RedBagFund ?? 0))),

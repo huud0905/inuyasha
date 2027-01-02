@@ -321,6 +321,14 @@ function MessageBoxLayer:showGetGameResoureList(baseGetResource, contentText, ex
         end)))
 end
 
+-- Dòng nhỏ dưới tiêu đề bảng quà, ví dụ "gồm +80 nhờ VIP 6". Rỗng thì không hiện.
+function MessageBoxLayer:showKcNote(note)
+    if type(note) ~= "string" or note == "" then return end
+    local label = ui.newLabel{text = note, size = 18, color = cc.c3b(150, 70, 20)}
+    label:setPosition(cc.p(self.mBgSize.width / 2, self.mBgSize.height * 0.68 - 27))
+    self.mBgSprite:addChild(label)
+end
+
 -- Quà xếp thành lưới, mỗi hàng tối đa 5 món, thấy hết không phải vuốt. Trên 10 món thì dùng danh sách vuốt ngang như cũ.
 function MessageBoxLayer:showRewardGrid(baseGetResource, contentText)
     local count = #analysisGameResoureList(baseGetResource)

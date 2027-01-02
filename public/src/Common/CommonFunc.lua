@@ -3941,12 +3941,12 @@ function ShopNewIsOn()
 end
 
 --
-function ShowRewardGoods(baseDropList)
+function ShowRewardGoods(baseDropList, note)
     if not baseDropList then
         dump("BaseDropList is null.return")
         return
     end
-    local layer = require("Common.ShowResourceLayer").new(baseDropList)
+    local layer = require("Common.ShowResourceLayer").new(baseDropList, note)
     display.getRunningScene():addChild(layer, 256)
 end
 
@@ -5274,6 +5274,51 @@ function ConfirmSweepCost(parent, fightCount, perFight, cb)
     parent:addChild(box)
 end
 
+-- KC cộng thêm ở Kho Báu và rương chương, khớp js_backend/kc_bonus.js. Máy chủ mới là nơi tính số nhận thật.
+local KC_VIP_PCT = {3, 5, 8, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 70, 75, 80, 85, 90, 100}
+
+-- Trả về: phần trăm nhờ VIP, phần trăm nhờ chăm, số ngày chăm, VIP
+function KcBonusPct()
+    local info = NetworkResData:getPlayerInfo() or {}
+    local vip = math.max(0, tonumber(info.Vip) or 0)
+    local days = 0
+    local care = info.KcCare
+    if type(care) == "table" and tonumber(care.Day) then
+        local now = tonumber(NetworkResData:getCurrentTime()) or os.time()
+        local passed = math.floor((now + 25200) / 86400) - tonumber(care.Day)
+        local done = tonumber(care.Done) == 1
+        days = tonumber(care.N) or 0
+        if passed > 0 then
+            days = done and math.min(14, days + 1) or math.max(0, days - 7)
+            days = math.max(0, days - 7 * (passed - 1))
+            done = false
+        end
+        days = math.min(14, days + (done and 1 or 0))
+    end
+    return KC_VIP_PCT[math.min(vip, #KC_VIP_PCT)] or 0, days >= 14 and 20 or days >= 7 and 10 or 0, days, vip
+end
+
+-- Cộng phần thưởng thêm vào KC trong danh sách quà xem trước của rương chương
+function KcAddBonus(list)
+    local vipPct, carePct = KcBonusPct()
+    for _, item in ipairs(list or {}) do
+        if item.resourcetypeSub == ResourcetypeSub.eDiamond then
+            item.count = math.floor((tonumber(item.count) or 0) * (100 + vipPct + carePct) / 100)
+        end
+    end
+    return list
+end
+
+-- Dòng nhỏ dưới bảng xem trước, rỗng nếu chưa được cộng
+function KcBonusNote()
+    local vipPct, carePct, days, vip = KcBonusPct()
+    local parts = {}
+    if vipPct > 0 then table.insert(parts, string.format("+%d%% nhờ VIP %d", vipPct, vip)) end
+    if carePct > 0 then table.insert(parts, string.format("+%d%% nhờ chăm %d ngày", carePct, days)) end
+    if #parts == 0 then return "" end
+    return "Kim Cương đã tính " .. table.concat(parts, ", ")
+end
+
 -- Từ 0h ngày 1/1/2027 (giờ máy chủ) các màn quà hiện mức KC mới. Gọi mỗi lần mở màn nên không cần khởi động lại.
 function ApplyKc2027()
   local ok, on = pcall(function()
@@ -5298,12 +5343,20 @@ function ApplyKc2027()
       return s
     end
 
+    -- Số KC trong bảng cũ, và mức mới khoảng 80% mức cũ làm tròn tới 10. Khớp js_backend/kc_2027.js
+    local function oldKc(s)
+      return type(s) == "string" and tonumber(s:match("1111,0,(%d+)")) or 0
+    end
+    local function near80(old)
+      return math.floor(old * 8 / 100 + 0.5) * 10
+    end
+
     -- Xử lý DailytaskRewardModel.items (daily chest theo needCredit)
     do
       local m = _G.DailytaskRewardModel
       if m and type(m.items) == "table" and not m.__kc2027 then
         m.__kc2027 = true
-        local amounts = { [30]=50, [80]=100, [130]=200, [170]=400, [220]=750 }
+        local amounts = { [30]=60, [80]=120, [130]=240, [170]=480, [220]=1000 }
         for _, row in pairs(m.items) do
           local credit = rawget(row, "needCredit") or rawget(row, "NeedCredit")
           if credit and amounts[credit] and rawget(row, "resourceList") then
@@ -5317,29 +5370,28 @@ function ApplyKc2027()
     local function processBoxTable(tbl, boxType)
       if type(tbl) ~= "table" or type(tbl.items) ~= "table" or tbl.__kc2027 then return end
 
-      local starCfg = { [1]={300}, [2]={100,200}, [3]={50,100,200} }
-      local roadCfg = { [1]={200}, [2]={100,100}, [3]={50,50,50} }
-      local cfg = (boxType == "star") and starCfg or roadCfg
+      -- Sàn từng rương là mức của r906, xếp theo số rương của chương
+      local floors = (boxType == "star") and { {300}, {100,200}, {50,100,200} } or { {200}, {100,100}, {50,50,50} }
+      -- Chép số cũ trước khi sửa, vì chương ảo tính lại từ rương mẫu mỗi lần đọc
+      local old = {}
+      for k, row in pairs(tbl.items) do
+        if type(k) == "number" then old[k] = oldKc(rawget(row, "outputResource")) end
+      end
 
       local function correctRow(row, key)
-        if not row then return end
-        local ch
-        if key >= 911 then
-          ch = 81 + ((math.floor(key / 10) - 91) % 10)
-        else
-          ch = math.floor(key / 10)
+        if not row or not rawget(row, "outputResource") then return end
+        local ch, slot, mult = math.floor(key / 10), key % 10, 1
+        if ch >= 91 then
+          mult = 1 + math.min(3, (ch - 90) * 0.02)
+          ch = 81 + ((ch - 91) % 10)
         end
-        local slot = key % 10
-        local itemsTbl = tbl.items
         local n = 0
         for i = 1, 3 do
-          if rawget(itemsTbl, ch * 10 + i) ~= nil then
-            n = n + 1
-          end
+          if old[ch * 10 + i] then n = n + 1 end
         end
-        local amounts = cfg[n]
-        if amounts and amounts[slot] and rawget(row, "outputResource") then
-          row.outputResource = setKc(row.outputResource, amounts[slot])
+        local floor = floors[n] and floors[n][slot]
+        if floor then
+          row.outputResource = setKc(row.outputResource, math.max(floor, near80(math.floor(old[ch * 10 + slot] * mult))))
         end
       end
 
@@ -5373,37 +5425,24 @@ function ApplyKc2027()
       local m = _G.ElitebattleNodeModel
       if m and m.items and not m.__kc2027 then
         m.__kc2027 = true
-        for _, row in pairs(m.items) do
-          if rawget(row, "firstReward") then
-            local fr = row.firstReward
-            if type(fr) == "string" then
-              if fr == "" then
-                row.firstReward = "1111,0,500||"
-              elseif not fr:find("1111,0,") then
-                row.firstReward = "1111,0,500||" .. fr
-              else
-                row.firstReward = setKc(fr, 500)
-              end
-            end
+        local function setFirst(row, amount)
+          local fr = rawget(row, "firstReward")
+          if type(fr) ~= "string" then return end
+          if fr:find("1111,0,") then
+            row.firstReward = setKc(fr, amount)
+          else
+            row.firstReward = "1111,0," .. amount .. "||" .. fr
           end
+        end
+        for _, row in pairs(m.items) do
+          setFirst(row, math.max(1000, near80(oldKc(rawget(row, "firstReward")))))
         end
         local mt = getmetatable(m.items)
         if mt and type(mt.__index) == "function" then
           local old_index = mt.__index
           mt.__index = function(t, k)
             local row = old_index(t, k)
-            if row and rawget(row, "firstReward") then
-              local fr = row.firstReward
-              if type(fr) == "string" then
-                if fr == "" then
-                  row.firstReward = "1111,0,500||"
-                elseif not fr:find("1111,0,") then
-                  row.firstReward = "1111,0,500||" .. fr
-                else
-                  row.firstReward = setKc(fr, 500)
-                end
-              end
-            end
+            if row then setFirst(row, 1600) end
             return row
           end
         end

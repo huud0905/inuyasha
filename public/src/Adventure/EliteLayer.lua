@@ -754,6 +754,7 @@ function EliteLayer:responseDrawFirstReward(response)
         })
         self.mParentLayer:addChild(self.mEliteFirstPassRewardLayer)
         self.mEliteFirstPassRewardLayer:showGetGameResoureList(response.Value.BaseGetGameResourceList)
+        self.mEliteFirstPassRewardLayer:showKcNote(response.Value.KcNote)
         self:updateEliteList(response.Value.NodeInfo)
     end
 end

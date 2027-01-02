@@ -45,6 +45,7 @@ import { handle_world_boss_rpc, worldBossNotice } from "./world_boss.js";
 import { handle_favorite_rpc } from "./favorites.js";
 import { handle_skin_spin_rpc } from "./skin_spin.js";
 import { syncEventTickets } from "./event_tickets.js";
+import { addKcBonus, kcNote } from "./kc_bonus.js";
 import { handle_invite_rpc, markBorn } from "./invite.js";
 import { handle_gifts_rpc, record_daily_task_progress } from "./rpc_gifts_tasks.js";
 import { record_profile_fight } from "./player_profile.js";
@@ -1953,7 +1954,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
       if (!claimRes || !(claimRes.rowcount > 0 || claimRes.changes > 0)) {
         rpcResponseObj = formatRpcResponse({}, null, -1, "Rương đường chưa mở khóa hoặc đã nhận rồi!");
       } else {
-        const reward_dict = apk_story_fap_engine.resolve_road_box_reward(box_id);
+        const { reward: reward_dict, bonus } = addKcBonus(conn, player_id, apk_story_fap_engine.resolve_road_box_reward(box_id));
         const grant_av = grant_reward_list(
           conn, player_id, [reward_dict], {
             upsert_player_goods: upsertPlayerGoods,
@@ -1985,7 +1986,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         if (grant_av.GoodsInfo) av.GoodsInfo = grant_av.GoodsInfo;
 
         rpcResponseObj = formatRpcResponse(
-          { Chapter: ch_obj, BaseGetGameResourceList: [resource] },
+          { Chapter: ch_obj, BaseGetGameResourceList: [resource], KcNote: kcNote(bonus) },
           av
         );
       }
@@ -2022,7 +2023,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
       if (!claimRes || !(claimRes.rowcount > 0 || claimRes.changes > 0)) {
         rpcResponseObj = formatRpcResponse({}, null, -1, "Chưa đủ sao hoặc đã nhận rương này rồi!");
       } else {
-        const reward_dict = apk_story_fap_engine.resolve_chapter_box_reward(box_id);
+        const { reward: reward_dict, bonus } = addKcBonus(conn, player_id, apk_story_fap_engine.resolve_chapter_box_reward(box_id));
         const grant_av = grant_reward_list(
           conn, player_id, [reward_dict], {
             upsert_player_goods: upsertPlayerGoods,
@@ -2054,7 +2055,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         if (grant_av.GoodsInfo) av.GoodsInfo = grant_av.GoodsInfo;
 
         rpcResponseObj = formatRpcResponse(
-          { Chapter: ch_obj, BaseGetGameResourceList: [resource] },
+          { Chapter: ch_obj, BaseGetGameResourceList: [resource], KcNote: kcNote(bonus) },
           av
         );
       }
@@ -2114,6 +2115,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
       );
 
       const claimed_rewards = [];
+      const kc_bonuses = [];
       for (const [is_road, box_group] of [[false, star_ids], [true, road_ids]]) {
         for (const box_id of box_group) {
           if (box_id <= 0) continue;
@@ -2140,11 +2142,15 @@ function handleRpcRequestInner(conn, rawBodyStr) {
           }
 
           if (res && (res.rowcount > 0 || res.changes > 0)) {
-            claimed_rewards.push(
+            const { reward: box_reward, bonus } = addKcBonus(
+              conn,
+              player_id,
               is_road
                 ? apk_story_fap_engine.resolve_road_box_reward(box_id)
                 : apk_story_fap_engine.resolve_chapter_box_reward(box_id)
             );
+            claimed_rewards.push(box_reward);
+            kc_bonuses.push(bonus);
           }
         }
       }
@@ -2191,6 +2197,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
         {
           Chapter: chapter,
           BaseGetGameResourceList: Object.keys(reward).length > 0 ? [reward] : [],
+          KcNote: kcNote(kc_bonuses),
         },
         av
       );
