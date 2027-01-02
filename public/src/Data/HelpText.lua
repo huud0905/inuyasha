@@ -291,7 +291,7 @@ local HelpText = {
         "1. Mỗi ngày có hai đợt, lúc 0 giờ và 18 giờ. Mỗi đợt được bù lại thành 3 lượt.",
         "2. Lượt không cộng dồn, nên hãy đánh hết trước 18 giờ và trước 0 giờ.",
         "3. Thắng một ải thì mở ải kế tiếp.",
-        "4. Lần đầu qua mỗi ải có quà riêng, nhớ bấm nhận.",
+        "4. Lần đầu qua mỗi ải có quà riêng, nhớ bấm nhận. Trong đó có 1.000 Kim Cương, cộng thêm theo VIP và theo số ngày chăm. Cách tính xem ở nút ? của Kho Báu.",
         "5. Mỗi trận tốn 10 Thể Lực. Kim Cương chỉ rơi trong vài trận đầu của ngày.",
     },
     AdventureBoss = {

@@ -28,6 +28,7 @@ import * as rpc_pvp_social from "./rpc_pvp_social.js";
 import * as rpc_v600_features from "./rpc_v600_features.js";
 import { trustClaimedWin } from "./pve_win_check.js";
 import { kc2027On } from "./kc_2027.js";
+import { addKcBonus, kcNote } from "./kc_bonus.js";
 import { charge_sweep } from "./sweep_cost.js";
 import { FIGHT_HP, tuneBoss } from "./yeu_vuong.js";
 import { activeDrops, rollDrops } from "./event_effects.js";
@@ -646,8 +647,11 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
     if (method === "drawfirstreward") {
         if (node.CanDraw !== "True") return ok({ NodeInfo: node, BaseGetGameResourceList: [] });
         node.CanDraw = "False";
-        const rewards = adventureRewards(apk_full_parity_engine.resolve_elite_first_reward(nodeId));
-        return _round32g_claim(conn, player_id, ctx, feature, state, { NodeInfo: node }, rewards);
+        // KC lần đầu qua ải được cộng theo VIP và chăm lúc nhận; KC rơi mỗi trận thì không
+        const added = adventureRewards(apk_full_parity_engine.resolve_elite_first_reward(nodeId))
+            .map((group) => addKcBonus(conn, player_id, group));
+        const value = { NodeInfo: node, KcNote: kcNote(added.map((a) => a.bonus)) };
+        return _round32g_claim(conn, player_id, ctx, feature, state, value, added.map((a) => a.reward));
     }
 
     if (info.FightCount < 1 && node.Flag !== 0 && info.LastFight && info.LastFight.NodeId === nodeId &&

@@ -78,6 +78,7 @@ export function chapterBoxKc(filename, boxId, rows) {
   return Math.floor((sum * weights[slot - 1]) / all);
 }
 
-export const ELITE_FIRST_KC = 500;
+// Gốc, chưa cộng VIP và chăm. Khớp ApplyKc2027 ở CommonFunc.lua và InfiniteTables.lua
+export const ELITE_FIRST_KC = 1000;
 export const ELITE_FIGHT_KC = 300;
 export const ELITE_VIRTUAL_FIRST_KC_BEFORE_2027 = 2000;

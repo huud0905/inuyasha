@@ -5430,11 +5430,11 @@ function ApplyKc2027()
             local fr = row.firstReward
             if type(fr) == "string" then
               if fr == "" then
-                row.firstReward = "1111,0,500||"
+                row.firstReward = "1111,0,1000||"
               elseif not fr:find("1111,0,") then
-                row.firstReward = "1111,0,500||" .. fr
+                row.firstReward = "1111,0,1000||" .. fr
               else
-                row.firstReward = setKc(fr, 500)
+                row.firstReward = setKc(fr, 1000)
               end
             end
           end
@@ -5448,11 +5448,11 @@ function ApplyKc2027()
               local fr = row.firstReward
               if type(fr) == "string" then
                 if fr == "" then
-                  row.firstReward = "1111,0,500||"
+                  row.firstReward = "1111,0,1000||"
                 elseif not fr:find("1111,0,") then
-                  row.firstReward = "1111,0,500||" .. fr
+                  row.firstReward = "1111,0,1000||" .. fr
                 else
-                  row.firstReward = setKc(fr, 500)
+                  row.firstReward = setKc(fr, 1000)
                 end
               end
             end

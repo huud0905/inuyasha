@@ -32,6 +32,15 @@ function EliteFirstRewardLayer:ctor(firstReward)
     })
     self.mParentLayer:addChild(labelTitle)
 
+    -- KC ghi sẵn số sẽ nhận, kèm dòng nhỏ nói phần được cộng
+    KcAddBonus(self.mRewardList)
+    local note = KcBonusNote()
+    if note ~= "" then
+        local noteLabel = ui.newLabel({text = note, size = 18, color = cc.c3b(150, 70, 20)})
+        noteLabel:setPosition(cc.p(self.mParentSize.width / 2, self.mParentSize.height * 0.7 - 27))
+        self.mParentLayer:addChild(noteLabel)
+    end
+
     self.mBtnGetReward = ui.newButton({
         normalImage = "c_7.png",
         text = TR("确定"),
