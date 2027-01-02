@@ -1,18 +1,28 @@
-// Quản lý Búa Vàng, Vé Vòng Quay Bảo Khố và Xúc Xắc Đại Phú Ông: chỉ tặng khi nạp trong đợt đang mở, sang đợt mới về 0
+// Quản lý Búa Vàng, Vé Vòng Quay Bảo Khố và Xúc Xắc Đại Phú Ông: chỉ tặng khi nạp trong đợt đang mở, vật phẩm thừa được giữ lại cho đợt sau
 import * as mp from "./multiplayer_store.js";
 import { getAdminEvents, parseDateTimeToSec } from "./admin_engine.js";
 
 export const EGG_HAMMER_ID = 16050061;
 export const WHEEL_TICKET_ID = 16050027;
 export const DICE_ID = 16050103;
-export const VND_PER_TICKET = 10000;
+export const VND_PER_TICKET = 20000;
+export const OLD_VND_PER_TICKET = 10000;
 
 const KINDS = [
   { id: 16050061, subs: [4426, 6306, 6406], feature: "egg_hammer", tag: "hammer", runFeature: "smashing_eggs" },
   { id: 16050027, subs: [4412, 6304, 6404], feature: "wheel_ticket", tag: "ticket", runFeature: "timed_luck_draw" },
-  // runFeature giữ ô đang đứng, số vòng và rương đã nhận: sang đợt mới tính lại từ đầu
+  // Điểm, bảng hạng và số vòng tính lại từ đầu mỗi đợt
   { id: 16050103, subs: [10101], feature: "dice_ticket", tag: "dice", runFeature: "v600_millionaire" }
 ];
+
+function ticketsFor(st) {
+  const vnd = Math.max(0, Number(st.Vnd || 0));
+  const base = Math.max(0, Number(st.BaseVnd || 0));
+  if (vnd <= base) {
+    return Math.floor(vnd / OLD_VND_PER_TICKET);
+  }
+  return Math.floor(base / OLD_VND_PER_TICKET) + Math.floor((vnd - base) / VND_PER_TICKET);
+}
 
 export function ticketRows(conn, pid, goodsId) {
   const rows = conn.execute(
@@ -71,23 +81,24 @@ function syncKind(conn, pid, now, kind) {
       st.End = ev.end;
       changed = true;
     }
+    if (st.Unit !== VND_PER_TICKET) {
+      st.BaseVnd = Number(st.Given || 0) * OLD_VND_PER_TICKET;
+      st.Unit = VND_PER_TICKET;
+      changed = true;
+    }
     if (changed) {
       mp.saveSharedState(conn, pid, kind.feature, st);
     }
     return true;
   }
 
-  // Đợt mới: bỏ vật phẩm thừa của đợt trước
-  conn.execute(
-    "DELETE FROM player_goods WHERE player_id = ? AND goods_model_id = ?",
-    [pid, kind.id]
-  );
+  // Đợt mới: vật phẩm thừa được giữ nguyên trong túi
   // Xoá điểm và nhật ký của đợt trước
   conn.execute(
     "DELETE FROM player_feature_state WHERE player_id = ? AND feature = ?",
     [pid, kind.runFeature]
   );
-  const newSt = { Id: ev.id, Start: ev.start, End: ev.end, Vnd: 0, Given: 0, Orders: {} };
+  const newSt = { Id: ev.id, Start: ev.start, End: ev.end, Vnd: 0, Given: 0, Unit: VND_PER_TICKET, BaseVnd: 0, Orders: {} };
   mp.saveSharedState(conn, pid, kind.feature, newSt);
   return true;
 }
@@ -117,7 +128,7 @@ function grantKind(conn, pid, orderId, vnd, now, kind) {
   st.Vnd = Number(st.Vnd || 0) + numericVnd;
   st.Orders[orderId] = numericVnd;
 
-  const total = Math.floor(st.Vnd / VND_PER_TICKET);
+  const total = ticketsFor(st);
   const given = Number(st.Given || 0);
   const add = Math.max(0, total - given);
   st.Given = Math.max(given, total);
@@ -164,7 +175,7 @@ function revokeKind(conn, pid, orderId, kind) {
   delete st.Orders[orderId];
   st.Vnd = Math.max(0, Number(st.Vnd || 0) - vndToRemove);
 
-  const total = Math.floor(st.Vnd / VND_PER_TICKET);
+  const total = ticketsFor(st);
   const given = Number(st.Given || 0);
   const rm = Math.max(0, given - total);
   st.Given = total;

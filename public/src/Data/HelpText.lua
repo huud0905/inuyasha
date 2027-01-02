@@ -53,18 +53,18 @@ local HelpText = {
         "5. " .. CLOSE_LINE,
     },
     TimedSlotLayer = {
-        "1. Nạp trong lúc sự kiện đang mở, cứ đủ 10.000đ được tặng 1 vé quay. Số lẻ cộng dồn sang lần nạp sau trong cùng đợt.",
+        "1. Nạp trong lúc sự kiện đang mở, cứ đủ 20.000đ được tặng 1 vé quay. Số lẻ cộng dồn sang lần nạp sau trong cùng đợt.",
         "2. Quay thường tốn 1 vé. Quay cao cấp tốn 5 vé và quà tốt hơn.",
         "3. Quay thường được 10 điểm, quay cao cấp được 20 điểm.",
         "4. Quà trúng vào thẳng túi của bạn.",
-        "5. Vé chỉ dùng trong đợt này. Đợt sau mở lại thì số vé về 0, nên hãy quay hết trước khi hết giờ.",
+        "5. Vé còn thừa được giữ lại cho đợt sau. Điểm và bảng xếp hạng thì mỗi đợt tính lại từ đầu.",
         "6. Hết sự kiện, ba người nhiều điểm nhất mỗi máy chủ nhận quà xếp hạng trong Khu Quà ngoài sảnh. Cần từ 500 điểm. Bằng điểm thì ai đạt trước xếp trên.",
     },
     TimedSmashEggLayer = {
-        "1. Nạp trong lúc sự kiện đang mở, cứ đủ 10.000đ được tặng 1 Búa Vàng. Số lẻ cộng dồn sang lần nạp sau trong cùng đợt.",
+        "1. Nạp trong lúc sự kiện đang mở, cứ đủ 20.000đ được tặng 1 Búa Vàng. Số lẻ cộng dồn sang lần nạp sau trong cùng đợt.",
         "2. Mỗi quả trứng tốn 1 Búa Vàng. Đập được 1 quả, 10 quả, hoặc Đập Tối Đa để dùng hết búa một lượt.",
         "3. Mỗi quả ra một món ngẫu nhiên trong danh sách quà trên màn hình, vào thẳng túi của bạn.",
-        "4. Búa chỉ dùng trong đợt này. Đợt sau mở lại thì số búa về 0, nên hãy đập hết trước khi hết giờ.",
+        "4. Búa còn thừa không mất, được giữ lại cho đợt sau.",
     },
     TimedPointsMallLayer = {
         "1. Nạp tiền thì được điểm. Nạp càng nhiều, điểm càng nhiều.",
@@ -173,11 +173,11 @@ local HelpText = {
         "3. " .. CLOSE_LINE,
     },
     DafuWengScene = {
-        "1. Nạp trong lúc sự kiện đang mở, cứ đủ 10.000đ được tặng 1 Xúc Xắc. Số lẻ cộng dồn sang lần nạp sau trong cùng đợt.",
+        "1. Nạp trong lúc sự kiện đang mở, cứ đủ 20.000đ được tặng 1 Xúc Xắc. Số lẻ cộng dồn sang lần nạp sau trong cùng đợt.",
         "2. Mỗi Xúc Xắc gieo một lần, đi theo số chấm và nhận quà của ô bạn dừng lại. Gieo 10 lần thì nhận quà của cả 10 ô.",
         "3. Bấm vào một ô để xem quà của ô đó.",
         "4. Đi qua ô xuất phát là xong một vòng. Đủ số vòng thì bấm rương bên trái để nhận quà vòng, mỗi mốc một lần.",
-        "5. Xúc Xắc, số vòng và quà vòng chỉ tính trong đợt này. Hãy gieo hết và nhận hết rương trước khi hết giờ, đợt sau tính lại từ đầu.",
+        "5. Xúc Xắc còn thừa được giữ lại cho đợt sau. Số vòng và quà vòng chỉ tính trong đợt này, hãy nhận hết rương trước khi hết giờ.",
     },
     SkinSpinLayer = {
         "1. Mỗi đợt có một skin làm giải lớn, còn lại là quà kèm. Tỉ lệ của từng món ghi ngay trên màn hình.",

@@ -187,7 +187,7 @@ function DafuWengScene:setUI()
 
     -- 右边框里的字
     local label = ui.newLabel({
-        text        = "Nạp 10.000đ trong sự kiện được 1 Xúc Xắc",
+        text        = "Nạp 20.000đ trong sự kiện được 1 Xúc Xắc",
         size        = 24,
         font        = _FONT_PANGWA,
         color       = ColorList.ccGold,

@@ -3749,7 +3749,7 @@ function handleTimedAndMisc(conn, playerId, key, data, ctx) {
       const milCfg = getLuaSingleCfg("MillionaireConfig.lua");
       const diceUseStr = String(milCfg.goodID || "1605,16050103,1");
       const [okSpend, spendAv, spendErr] = spend_resource_str(conn, playerId, diceUseStr, ctx, count);
-      if (!okSpend) return err(spendErr || "Không đủ Xúc Xắc (nạp 10.000đ trong sự kiện được 1 viên)");
+      if (!okSpend) return err(spendErr || "Không đủ Xúc Xắc (nạp 20.000đ trong sự kiện được 1 viên)");
 
       const milModel = getLuaItems("MillionaireModel.lua");
       const modelList = Array.isArray(milModel) ? milModel : Object.values(milModel || {});
