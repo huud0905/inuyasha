@@ -5362,9 +5362,9 @@ function ApplyKc2027()
     local function processBoxTable(tbl, boxType)
       if type(tbl) ~= "table" or type(tbl.items) ~= "table" or tbl.__kc2027 then return end
 
-      -- Gốc của cả chương, khớp chapterTotalKc trong js_backend/kc_2027.js: rương sao 70%, rương đường 30%
+      -- Gốc của cả chương, khớp js_backend/kc_2027.js: rương sao 70%, rương đường 30%; hai chương đầu 60% và 40%
       local function chapterKc(ch)
-        return ch <= 11 and 210 or ch == 12 and 480 or ch <= 19 and 810 or ch <= 30 and 960 or 1000
+        return ch <= 12 and 500 or ch <= 19 and 810 or ch <= 30 and 960 or 1000
       end
       local cfg = (boxType == "star") and { {1}, {1,2}, {1,2,4} } or { {1}, {1,1}, {1,1,1} }
 
@@ -5387,7 +5387,7 @@ function ApplyKc2027()
         local weights = cfg[n]
         if weights and weights[slot] and rawget(row, "outputResource") then
           local total = chapterKc(ch)
-          local sum = math.floor(total * 7 / 10)
+          local sum = math.floor(total * (ch <= 12 and 6 or 7) / 10)
           if boxType ~= "star" then sum = total - sum end
           local all = 0
           for _, w in ipairs(weights) do all = all + w end

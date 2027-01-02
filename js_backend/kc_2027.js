@@ -31,16 +31,20 @@ export function dailyChestKc(needCredit) {
   return map[needCredit];
 }
 
-// Gốc KC của cả chương: bằng tổng trong bảng cũ, tối đa 1.000. Chương ảo (từ mã 91) dùng mức 1.000.
+// Gốc KC của cả chương: bằng tổng trong bảng cũ, ít nhất 500, tối đa 1.000. Chương ảo (từ mã 91) dùng mức 1.000.
 export function chapterTotalKc(chapter) {
-  if (chapter <= 11) return 210;
-  if (chapter === 12) return 480;
+  if (chapter <= 12) return 500;
   if (chapter <= 19) return 810;
   if (chapter <= 30) return 960;
   return 1000;
 }
 
-// Thưởng rương chương cốt truyện (star và road): rương sao 70%, rương đường 30% của cả chương
+// Phần của các rương sao: 70%. Hai chương đầu giữ 60% như r906 để không rương nào bị giảm.
+export function chapterStarKc(chapter) {
+  return Math.floor((chapterTotalKc(chapter) * (chapter <= 12 ? 6 : 7)) / 10);
+}
+
+// Thưởng rương chương cốt truyện (star và road)
 export function chapterBoxKc(filename, boxId, rows) {
   if (!rows || typeof rows !== "object") return undefined;
   const chapter = Math.floor(boxId / 10);
@@ -58,7 +62,7 @@ export function chapterBoxKc(filename, boxId, rows) {
   if (slot < 1 || slot > n) return undefined;
 
   const total = chapterTotalKc(chapter);
-  const star = Math.floor((total * 7) / 10);
+  const star = chapterStarKc(chapter);
   let sum;
   let weights;
   if (filename === "BattleChapterBoxRelation.json") {
