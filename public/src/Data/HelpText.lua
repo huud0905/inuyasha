@@ -285,6 +285,7 @@ local HelpText = {
         "4. Ải đã qua có thể đánh lại nhiều lần để gom đồ.",
         "5. Thể Lực tự hồi 1 điểm mỗi 6 phút khi chưa đầy.",
         "6. Bật Auto mà thua một ải thì game đánh lại ải đó thêm 2 lần, vẫn thua mới sang ải khác. Thua không mất Thể Lực.",
+        "7. Tất cả rương của một chương cho tổng cộng tối đa 1.000 Kim Cương, cộng thêm theo VIP và theo số ngày chăm. Cách tính xem ở nút ? của Kho Báu.",
     },
     AdventureElite = {
         "1. Mỗi ngày có hai đợt, lúc 0 giờ và 18 giờ. Mỗi đợt được bù lại thành 3 lượt.",
@@ -339,7 +340,9 @@ local HelpText = {
         "1. Chọn một trong các kho báu bên trái. Mỗi kho báu cho một loại quà khác nhau.",
         "2. Mỗi kho báu có 5 lượt mỗi ngày, không tốn Thể Lực, làm mới lúc 0 giờ.",
         "3. Gây sát thương càng cao thì quà mỗi lượt càng nhiều. Mức quà ghi ở bảng bên phải.",
-        "4. Đạt mốc sát thương thì nhận thêm Kim Cương ở ô phía dưới. Từ 1/1/2027, mỗi mốc nhận một lần.",
+        "4. Đạt mốc sát thương thì nhận thêm Kim Cương ở ô phía dưới, gốc 200 mỗi mốc. Sang ngày mới các mốc mở lại từ đầu.",
+        "5. Số Kim Cương đó được cộng thêm theo VIP: VIP 1 +5%, VIP 6 +40%, VIP 12 +100%, từ VIP 20 là +200%.",
+        "6. Chăm: ngày nào mở đủ 5 rương Nhiệm Vụ Ngày thì được tính 1 ngày. Đủ 7 ngày được +20%, đủ 14 ngày được +40%. Mỗi ngày bỏ lỡ bị trừ 7 ngày.",
     },
     GoddessKissScene = {
         "1. Mỗi ngày có 5 lượt Ước. Mỗi lượt thắp sáng ngẫu nhiên từ 1 đến 6 viên ngọc.",
@@ -390,7 +393,7 @@ local HelpText = {
         "3. Có 3, 4 hoặc 5 tướng cùng phe thì cả đội tăng 10%, 15% hoặc 20% Máu, Công và Thủ. Ô 1–3 là hàng đầu, ô 4–6 đứng sau: nên để tướng nhiều Máu ở hàng đầu.",
         "4. Đối thủ là người chơi có điểm gần bằng bạn. Trận nào quá 30 hiệp thì bên tấn công thua.",
         "5. Thắng được 10 điểm, thua bị trừ 10 điểm. Bảng xếp hạng tính theo điểm, bằng điểm thì ai đánh ít trận hơn đứng trên.",
-        "6. Đủ số trận thắng trong ngày thì mở được rương. Số trận thắng và rương tính lại lúc 0 giờ.",
+        "6. Thắng 1, 3 và 6 trận trong ngày thì mở được rương có 700, 800 và 600 Kim Cương, ai cũng như nhau. Số trận thắng và rương tính lại lúc 0 giờ.",
         "7. Mỗi mùa dài một tuần. 23 giờ Chủ Nhật chốt hạng, 50 người đầu nhận quà trong Khu Quà. Phải đánh ít nhất 1 trận trong tuần mới có hạng.",
         "8. Từ 0 giờ thứ Hai mọi người bắt đầu lại với 1.000 điểm.",
     },
@@ -492,6 +495,7 @@ local HelpText = {
         "1. Làm các việc trong danh sách để được điểm. Bấm Đi để tới đúng chỗ cần làm.",
         "2. Đủ điểm thì mở được các rương ở phía trên.",
         "3. 0 giờ mỗi ngày, danh sách và điểm làm lại từ đầu. Nhớ mở rương trước giờ đó.",
+        "4. Mở đủ 5 rương là được tính 1 ngày chăm. Đủ 7 ngày thì Kim Cương ở Kho Báu và rương chương tăng 20%, đủ 14 ngày tăng 40%. Mỗi ngày bỏ lỡ bị trừ 7 ngày.",
     },
     GuildHomeScene = {
         "1. Xây Dựng: mỗi ngày một lần, góp Kim Cương để hội có quỹ và bạn có điểm Cống Hiến. Lượt xây dựng làm mới lúc 0 giờ.",

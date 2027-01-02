@@ -31,7 +31,16 @@ export function dailyChestKc(needCredit) {
   return map[needCredit];
 }
 
-// Thưởng rương chương cốt truyện (star và road)
+// Gốc KC của cả chương: bằng tổng trong bảng cũ, tối đa 1.000. Chương ảo (từ mã 91) dùng mức 1.000.
+export function chapterTotalKc(chapter) {
+  if (chapter <= 11) return 210;
+  if (chapter === 12) return 480;
+  if (chapter <= 19) return 810;
+  if (chapter <= 30) return 960;
+  return 1000;
+}
+
+// Thưởng rương chương cốt truyện (star và road): rương sao 70%, rương đường 30% của cả chương
 export function chapterBoxKc(filename, boxId, rows) {
   if (!rows || typeof rows !== "object") return undefined;
   const chapter = Math.floor(boxId / 10);
@@ -46,27 +55,23 @@ export function chapterBoxKc(filename, boxId, rows) {
   }
   if (n <= 0 || n > 3) return undefined;
 
-  let table;
-  if (filename === "BattleChapterBoxRelation.json") {
-    // Star boxes
-    const starMap = {
-      1: [300],
-      2: [100, 200],
-      3: [50, 100, 200]
-    };
-    table = starMap[n];
-  } else if (filename === "BattleRoadBoxRelation.json") {
-    // Road boxes
-    const roadMap = {
-      1: [200],
-      2: [100, 100],
-      3: [50, 50, 50]
-    };
-    table = roadMap[n];
-  }
+  if (slot < 1 || slot > n) return undefined;
 
-  if (!table || slot < 1 || slot > n) return undefined;
-  return table[slot - 1];
+  const total = chapterTotalKc(chapter);
+  const star = Math.floor((total * 7) / 10);
+  let sum;
+  let weights;
+  if (filename === "BattleChapterBoxRelation.json") {
+    sum = star;
+    weights = [1, 2, 4].slice(0, n);
+  } else if (filename === "BattleRoadBoxRelation.json") {
+    sum = total - star;
+    weights = [1, 1, 1].slice(0, n);
+  } else {
+    return undefined;
+  }
+  const all = weights.reduce((a, b) => a + b, 0);
+  return Math.floor((sum * weights[slot - 1]) / all);
 }
 
 export const ELITE_FIRST_KC = 500;

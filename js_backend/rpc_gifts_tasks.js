@@ -8,6 +8,7 @@ import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import * as admin_engine from "./admin_engine.js";
 import * as noel_lamps from "./noel_lamps.js";
 import { addBattlePassCredit, recordBattlePassProgress } from "./battle_pass.js"; // Chiến Lệnh
+import { careState } from "./kc_bonus.js";
 import {
   check_bag_capacity_for_rewards,
   err,
@@ -384,6 +385,7 @@ function _daily_rpc(conn, player_id, method, args, ctx, now) {
         state.TasksInfo.some((t) => Boolean(t.CanDrawCredit)) ||
         state.RewardInfo.some((c) => Number(c.Status ?? 0) === 1);
       av.RedDotInfo = { ...(av.RedDotInfo || {}), "3000": stillHasClaimable ? 1 : 0 };
+      av.KcCare = careState(conn, player_id, now); // nhận đủ 5 rương thì hôm nay tính là một ngày chăm
       res[2] = av;
     }
     return res;

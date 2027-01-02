@@ -45,6 +45,17 @@ function BattleStarBoxLayer:ctor(aBoxData, cbDrawBox, isRoadBox, roadBoxResource
     labelTitle:setPosition(cc.p(self.width * 0.5, self.height * 0.681))
     self.mParentLayer:addChild(labelTitle)
 
+    -- Rương chương của Ải Thường: KC ghi sẵn số sẽ nhận, kèm dòng nhỏ nói phần được cộng
+    if not isNightmare then
+        KcAddBonus(self.mBoxRewardList)
+        local note = KcBonusNote()
+        if note ~= "" then
+            local noteLabel = ui.newLabel({text = note, size = 18, color = cc.c3b(150, 70, 20)})
+            noteLabel:setPosition(cc.p(self.width * 0.5, self.height * 0.681 - 27))
+            self.mParentLayer:addChild(noteLabel)
+        end
+    end
+
     local btnText = TR("立即领取")
     local btnImage = "c_7.png"
     if isRoadBox then

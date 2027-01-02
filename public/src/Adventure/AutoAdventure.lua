@@ -477,6 +477,7 @@ function AutoAdventure:requsetDrawBox( boxId )
                     end,
                 })
                 self.parent:addChild(self.mMessageBoxLayer)
+                self.mMessageBoxLayer:showKcNote(response.Value.KcNote)
                 self.mMessageBoxLayer:showGetGameResoureList(response.Value.BaseGetGameResourceList, nil, nil,
                     function( ... )
                         -- body

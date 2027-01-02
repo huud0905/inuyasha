@@ -106,6 +106,17 @@ function TimedTreasure:createUi()
     self.mMaxHarm:setPosition(cc.p(self.mRightBg:getContentSize().width * 0.08,self.mRightBg:getContentSize().height * 0.1))
     self.mRightBg:addChild(self.mMaxHarm)
 
+    -- Dòng VIP và dòng Chăm, số lấy từ máy chủ
+    self.mKcLine = ui.newLabel({
+        text        = "",
+        size        = 18,
+        font        = _FONT_PANGWA,
+        needOutLine = true,
+        align       = ui.TEXT_ALIGN_CENTER,
+    })
+    self.mKcLine:setPosition(cc.p(self.mBgSize.width * 0.5 + 42, self.mBgSize.height * 0.5 - 195))
+    self.mParentSprite:addChild(self.mKcLine)
+
     --消耗体力
     local rewardLable =  ui.newLabel({
         text        = string.format(TR("消耗体力:%d"),XxbzConfig.items[1].needVIT),
@@ -478,6 +489,31 @@ function TimedTreasure:createNPCNode(tempData)
    cardNode:setPosition(cc.p(self.mBgSize.width * 0.5 + 30, self.mBgSize.height * 0.5 ))
 end
 
+-- Hiện phần KC được cộng nhờ VIP và nhờ chăm. Máy chủ cũ không gửi KcInfo thì để trống.
+function TimedTreasure:refreshKcInfo(info)
+    self.mKcInfo = type(info) == "table" and info or nil
+    if not self.mKcInfo then
+        self.mKcLine:setString("")
+        return
+    end
+    local lines = {}
+    if info.VipPct > 0 then
+        table.insert(lines, string.format("VIP %d đang được +%d%% KC", info.Vip, info.VipPct))
+    end
+    if info.NextVip then
+        table.insert(lines, string.format("Lên VIP %d được +%d%%, còn thiếu %sđ", info.NextVip, info.NextPct, string.formatNumberThousands(info.NeedVnd)))
+    end
+    local days = info.CareDays
+    if days >= 14 then
+        table.insert(lines, string.format("Chăm: 14/14 ngày, đang được +%d%% KC", info.CarePct))
+    elseif days >= 7 then
+        table.insert(lines, string.format("Chăm: %d/14 ngày, đang được +%d%% KC", days, info.CarePct))
+    else
+        table.insert(lines, string.format("Chăm: %d/7 ngày, đủ 7 ngày được +20%% KC", days))
+    end
+    self.mKcLine:setString(table.concat(lines, "\n"))
+end
+
 function TimedTreasure:refreshReward(tempData)
     local ID = tempData.ID
     if  not self.mInforList then
@@ -503,6 +539,9 @@ function TimedTreasure:refreshReward(tempData)
             if self.mRewardInfor[i].needLower >  tempInfor.DrawnMaxNum then
                 currentRewardHurt = self.mRewardInfor[i].needLower
                 currentRewardCount = self.mRewardInfor[i].onceRewardNum
+                if self.mKcInfo then
+                    currentRewardCount = math.floor(currentRewardCount * (100 + self.mKcInfo.VipPct + self.mKcInfo.CarePct) / 100)
+                end
                 break
             end
         end
@@ -519,7 +558,7 @@ function TimedTreasure:refreshReward(tempData)
 
    --一次性奖励的内容
     if allClaimed then
-        self.mMaxHarm:setString("{00ff00}Đã nhận hết thưởng KC")
+        self.mMaxHarm:setString("{00ff00}Đã nhận hết KC hôm nay")
     elseif tempInfor.HighestHurt >= currentRewardHurt then
         self.mMaxHarm:setString(string.format("{00ff00}%d{ffffff}/%d",tempInfor.HighestHurt,currentRewardHurt))
     else
@@ -574,6 +613,7 @@ function TimedTreasure:responseInfor(event)
         end)
 
         self.mLeftCount = event.Value.RemainNum
+        self:refreshKcInfo(event.Value.KcInfo)
         self:refreshReward(self.mData[self.mSelectId])
     end
 end
@@ -632,6 +672,7 @@ function TimedTreasure:responseReward(event)
         end)
 
         self.mLeftCount =  event.Value.RemainNum
+        self:refreshKcInfo(event.Value.KcInfo)
         self:refreshReward(self.mData[self.mIndex])
 
         if event.Value.BaseGetGameResourceList then
@@ -644,6 +685,7 @@ function TimedTreasure:responseReward(event)
                 end
             })
             self:addChild(messageBoxLayer)
+            messageBoxLayer:showKcNote(event.Value.KcNote)
             messageBoxLayer:showGetGameResoureList(event.Value.BaseGetGameResourceList)
         end
 

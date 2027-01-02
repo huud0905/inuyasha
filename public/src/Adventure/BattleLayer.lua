@@ -2726,6 +2726,7 @@ function BattleLayer:responseDrawBox(response)
                 end,
             })
             self.mParentLayer:addChild(self.mMessageBoxLayer)
+            self.mMessageBoxLayer:showKcNote(response.Value.KcNote)
             self.mMessageBoxLayer:showGetGameResoureList(response.Value.BaseGetGameResourceList, nil, nil, function()
                 -- 执行该页面当前的新手引导
                 self:executeGuide()
@@ -2799,6 +2800,7 @@ function BattleLayer:responseDrawRoadBox(response)
         end
 
         self.mParentLayer:addChild(self.mRoadBoxRewardLayer)
+        self.mRoadBoxRewardLayer:showKcNote(response.Value.KcNote)
         self.mRoadBoxRewardLayer:showGetGameResoureList(response.Value.BaseGetGameResourceList)
 
         if self.curBtnRoadBox then

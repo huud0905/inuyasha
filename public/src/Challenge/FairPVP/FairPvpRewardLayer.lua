@@ -123,7 +123,8 @@ function FairPvpRewardLayer:showReward()
     
         for i,v in ipairs(reward) do
             local item_layout = ccui.Layout:create()
-            item_layout:setContentSize(98, cellSize.height)
+            local cellW = math.min(98, 310 / #reward) -- rương có 4 món thì thu nhỏ cho thấy hết
+            item_layout:setContentSize(cellW, cellSize.height)
     
             local tempCardNode = createCardNode({
                 resourceTypeSub = v.resourcetypeSub,
@@ -132,8 +133,8 @@ function FairPvpRewardLayer:showReward()
                 cardShowAttrs   = {CardShowAttr.eBorder, CardShowAttr.eName, CardShowAttr.eNum},
                 isTouch         = true,
             })
-            tempCardNode:setScale(0.84)
-            tempCardNode:setPosition(cc.p(49, cellSize.height * 0.60))
+            tempCardNode:setScale(0.84 * cellW / 98)
+            tempCardNode:setPosition(cc.p(cellW / 2, cellSize.height * 0.60))
             item_layout:addChild(tempCardNode)
     
             tempListView:pushBackCustomItem(item_layout)

@@ -11,6 +11,7 @@ import * as mp from "./multiplayer_store.js";
 import * as temp_unlimited_config from "./temp_unlimited_config.js";
 import { buildTeamSideFighters } from "./rpc_economy_shops.js";
 import { kc2027On } from "./kc_2027.js";
+import { addKcBonus, kcInfo, kcNote } from "./kc_bonus.js";
 
 import {
     err,
@@ -1728,7 +1729,25 @@ function _default_xxbz_state() {
     };
 }
 
-function _normalize_xxbz_state(state) {
+// Số mốc KC Kho Báu đã nhận hôm nay theo sổ cái. Chỉ dùng một lần, lúc đổi sang luật nhận lại hằng ngày.
+function _xxbz_claims_today(conn, player_id) {
+    const day = new Date(Date.now() + 25200e3).toISOString().slice(0, 10).replace(/-/g, "");
+    const rows = load_feature_state(conn, player_id, `rl_${day}`, () => ({ list: [] })).list ?? [];
+    if (rows.length >= 600) return Infinity; // sổ trong ngày đã đầy, coi như đã nhận hết
+    return rows.filter((r) => r.k === "diamond" && r.d > 0 && /^rpc:xxbz\.drawreward$/i.test(r.s)).length;
+}
+
+// Bỏ qua các mốc đã nhận trong chính ngày đổi luật.
+function _xxbz_skip_claimed(box) {
+    const skip = Array.isArray(box.Skip) ? box.Skip : [];
+    for (const tier of _XXBZ_TIERS) {
+        if (tier <= _as_int(box.DrawnMaxNum, 0)) continue;
+        if (!skip.includes(tier)) break;
+        box.DrawnMaxNum = tier;
+    }
+}
+
+function _normalize_xxbz_state(state, conn, player_id) {
     const items = Array.isArray(state.XxbzList) ? state.XxbzList : [];
     const seen_ids = new Set();
     const normalized = [];
@@ -1794,7 +1813,8 @@ function _normalize_xxbz_state(state) {
     const nowSec = Math.floor(Date.now() / 1000);
     const day = Math.floor((nowSec + 7 * 3600) / 86400);
     const kcMode = kc2027On(nowSec) ? "once" : "daily";
-    if (state.ResetDay !== day) {
+    const sameDay = state.ResetDay === day;
+    if (!sameDay) {
         state.ResetDay = day;
         state.BuyCount = 0;
         if (state.XxbzInfo) {
@@ -1803,20 +1823,36 @@ function _normalize_xxbz_state(state) {
         for (const box of state.XxbzList) {
             box.RemainCount = 5;
             box.HighestHurt = 0;
-            // Trước 1/1/2027 mỗi mốc 500 KC nhận lại hằng ngày; từ 1/1/2027 mỗi mốc một lần.
-            if (kcMode === "daily") box.DrawnMaxNum = 0;
+            box.DrawnMaxNum = 0; // mỗi mốc nhận lại hằng ngày
+            delete box.Skip;
             box.IsPass = 0;
             box.IsDraw = 0;
             box.Status = 0;
         }
     }
 
-    // Đổi luật (một lần): sang 2027 mọi mốc tính lại từ đầu; về hằng ngày thì mở lại
-    // các mốc r815 còn giữ, trừ rương vừa nhận hôm nay (Status 2).
+    // KcMode giữ nguyên chữ "once" để bản r906 trở về trước (máy dự phòng) không mở lại mốc 500 KC.
     if (state.KcMode !== kcMode) {
         state.KcMode = kcMode;
         for (const box of state.XxbzList) {
             if (kcMode === "once" || _as_int(box.Status, 0) !== 2) box.DrawnMaxNum = 0;
+        }
+    }
+
+    // Đổi luật một lần: từ "mỗi mốc một lần" sang "nhận lại hằng ngày". Mốc nhận từ ngày trước mở lại,
+    // mốc đã nhận trong chính hôm nay thì không.
+    if (kcMode === "once" && state.KcRule !== 2) {
+        state.KcRule = 2;
+        if (sameDay) {
+            let claims = _xxbz_claims_today(conn, player_id);
+            if (claims === 0 && state.XxbzList.some((b) => _as_int(b.Status, 0) === 2)) claims = Infinity;
+            for (const box of state.XxbzList) {
+                const limit = Math.min(_as_int(box.DrawnMaxNum, 0), _as_int(box.HighestHurt, 0));
+                const reached = claims > 0 && _as_int(box.IsPass, 0) === 1 ? _XXBZ_TIERS.filter((t) => t <= limit) : [];
+                box.Skip = reached.slice(Math.max(0, reached.length - claims));
+                box.DrawnMaxNum = 0;
+                _xxbz_skip_claimed(box);
+            }
         }
     }
 
@@ -1831,13 +1867,10 @@ function _normalize_xxbz_state(state) {
 }
 
 function _xxbz_getinfo(conn, player_id, data, ctx) {
-    const state = load_feature_state(conn, player_id, "xxbz", _default_xxbz_state);
-    const reset_day = state.ResetDay;
-    _normalize_xxbz_state(state);
-    if (state.ResetDay !== reset_day) {
-        save_feature_state(conn, player_id, "xxbz", state);
-    }
+    const state = _normalize_xxbz_state(load_feature_state(conn, player_id, "xxbz", _default_xxbz_state), conn, player_id);
+    save_feature_state(conn, player_id, "xxbz", state);
     return ok({
+        ...(kc2027On() ? { KcInfo: kcInfo(conn, player_id) } : {}),
         CooledTime: state.CooledTime,
         RemainNum: state.RemainNum,
         XxbzInfo: state.XxbzInfo,
@@ -1858,7 +1891,7 @@ const _XXBZ_REWARDS = {
     2: [20, 24, 28, 33, 37, 41, 45, 49, 49],
     3: [24, 29, 33, 38, 43, 48, 52, 57, 57],
 };
-const _XXBZ_ONCE_DIAMOND = 500;
+const _XXBZ_TIER_KC = 200; // gốc mỗi mốc, chưa tính VIP và chăm; khớp onceRewardNum trong XxbzRewardBaseRelation.lua
 
 function _xxbz_hurt_rewards(box_id, hurt) {
     let tier = -1;
@@ -1925,12 +1958,8 @@ function _build_xxbz_boss_fight_info(conn, player_id, box_id, box, ctx) {
 }
 
 function _xxbz_getfightinfo(conn, player_id, data, ctx) {
-    const state = load_feature_state(conn, player_id, "xxbz", _default_xxbz_state);
-    const reset_day = state.ResetDay;
-    _normalize_xxbz_state(state);
-    if (state.ResetDay !== reset_day) {
-        save_feature_state(conn, player_id, "xxbz", state);
-    }
+    const state = _normalize_xxbz_state(load_feature_state(conn, player_id, "xxbz", _default_xxbz_state), conn, player_id);
+    save_feature_state(conn, player_id, "xxbz", state);
     const box_id = _as_int(_arg(data, 0), 1);
     const box = state.XxbzList.find((b) => _as_int(b.TreasureId ?? b.Id) === box_id);
     if (!box) {
@@ -1942,7 +1971,7 @@ function _xxbz_getfightinfo(conn, player_id, data, ctx) {
 }
 
 function _xxbz_fight(conn, player_id, data, ctx) {
-    const state = _normalize_xxbz_state(load_feature_state(conn, player_id, "xxbz", _default_xxbz_state));
+    const state = _normalize_xxbz_state(load_feature_state(conn, player_id, "xxbz", _default_xxbz_state), conn, player_id);
 
     const box_id = _as_int(_arg(data, 0), state.XxbzInfo.CurrBoxId ?? 1);
     const is_unlimited = temp_unlimited_config.is_unlimited();
@@ -2022,7 +2051,7 @@ function _xxbz_fight(conn, player_id, data, ctx) {
 }
 
 function _xxbz_drawreward(conn, player_id, data, ctx) {
-    const state = _normalize_xxbz_state(load_feature_state(conn, player_id, "xxbz", _default_xxbz_state));
+    const state = _normalize_xxbz_state(load_feature_state(conn, player_id, "xxbz", _default_xxbz_state), conn, player_id);
     const box_id = _as_int(_arg(data, 0), state.XxbzInfo.CurrBoxId ?? 1);
     const req_hurt = _as_int(_arg(data, 1), 0);
     const box = state.XxbzList.find((b) => _as_int(b.TreasureId ?? b.Id) === box_id);
@@ -2040,9 +2069,11 @@ function _xxbz_drawreward(conn, player_id, data, ctx) {
         return err("Chưa đạt sát thương yêu cầu!");
     }
     box.DrawnMaxNum = next_tier;
+    _xxbz_skip_claimed(box);
     box.Status = 2;
 
-    const [reward_groups] = _make_reward_groups(0, _XXBZ_ONCE_DIAMOND);
+    const { reward, bonus } = addKcBonus(conn, player_id, _make_reward_groups(0, kc2027On() ? _XXBZ_TIER_KC : 500)[0][0]);
+    const reward_groups = [reward];
     const avatar = _safe_grant(conn, player_id, reward_groups, ctx);
     save_feature_state(conn, player_id, "xxbz", state);
 
@@ -2067,13 +2098,15 @@ function _xxbz_drawreward(conn, player_id, data, ctx) {
             XxbzList: state.XxbzList,
             XxbzInfo: state.XxbzInfo,
             BaseGetGameResourceList: reward_groups,
+            KcNote: kcNote(bonus),
+            ...(kc2027On() ? { KcInfo: kcInfo(conn, player_id) } : {}),
         },
         avatar,
     );
 }
 
 function _xxbzinfo_buycount(conn, player_id, data, ctx) {
-    const state = _normalize_xxbz_state(load_feature_state(conn, player_id, "xxbz", _default_xxbz_state));
+    const state = _normalize_xxbz_state(load_feature_state(conn, player_id, "xxbz", _default_xxbz_state), conn, player_id);
     const tid = _as_int(_arg(data, 0), 0);
     let avatar = {};
     if (_as_int(state.BuyCount, 0) > 0) {

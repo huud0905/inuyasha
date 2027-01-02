@@ -3941,12 +3941,12 @@ function ShopNewIsOn()
 end
 
 --
-function ShowRewardGoods(baseDropList)
+function ShowRewardGoods(baseDropList, note)
     if not baseDropList then
         dump("BaseDropList is null.return")
         return
     end
-    local layer = require("Common.ShowResourceLayer").new(baseDropList)
+    local layer = require("Common.ShowResourceLayer").new(baseDropList, note)
     display.getRunningScene():addChild(layer, 256)
 end
 
@@ -5274,6 +5274,51 @@ function ConfirmSweepCost(parent, fightCount, perFight, cb)
     parent:addChild(box)
 end
 
+-- KC cộng thêm ở Kho Báu và rương chương, khớp js_backend/kc_bonus.js. Máy chủ mới là nơi tính số nhận thật.
+local KC_VIP_PCT = {5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 135, 150, 160, 170, 180, 200}
+
+-- Trả về: phần trăm nhờ VIP, phần trăm nhờ chăm, số ngày chăm, VIP
+function KcBonusPct()
+    local info = NetworkResData:getPlayerInfo() or {}
+    local vip = math.max(0, tonumber(info.Vip) or 0)
+    local days = 0
+    local care = info.KcCare
+    if type(care) == "table" and tonumber(care.Day) then
+        local now = tonumber(NetworkResData:getCurrentTime()) or os.time()
+        local passed = math.floor((now + 25200) / 86400) - tonumber(care.Day)
+        local done = tonumber(care.Done) == 1
+        days = tonumber(care.N) or 0
+        if passed > 0 then
+            days = done and math.min(14, days + 1) or math.max(0, days - 7)
+            days = math.max(0, days - 7 * (passed - 1))
+            done = false
+        end
+        days = math.min(14, days + (done and 1 or 0))
+    end
+    return KC_VIP_PCT[math.min(vip, #KC_VIP_PCT)] or 0, days >= 14 and 40 or days >= 7 and 20 or 0, days, vip
+end
+
+-- Cộng phần thưởng thêm vào KC trong danh sách quà xem trước của rương chương
+function KcAddBonus(list)
+    local vipPct, carePct = KcBonusPct()
+    for _, item in ipairs(list or {}) do
+        if item.resourcetypeSub == ResourcetypeSub.eDiamond then
+            item.count = math.floor((tonumber(item.count) or 0) * (100 + vipPct + carePct) / 100)
+        end
+    end
+    return list
+end
+
+-- Dòng nhỏ dưới bảng xem trước, rỗng nếu chưa được cộng
+function KcBonusNote()
+    local vipPct, carePct, days, vip = KcBonusPct()
+    local parts = {}
+    if vipPct > 0 then table.insert(parts, string.format("+%d%% nhờ VIP %d", vipPct, vip)) end
+    if carePct > 0 then table.insert(parts, string.format("+%d%% nhờ chăm %d ngày", carePct, days)) end
+    if #parts == 0 then return "" end
+    return "Kim Cương đã tính " .. table.concat(parts, ", ")
+end
+
 -- Từ 0h ngày 1/1/2027 (giờ máy chủ) các màn quà hiện mức KC mới. Gọi mỗi lần mở màn nên không cần khởi động lại.
 function ApplyKc2027()
   local ok, on = pcall(function()
@@ -5317,9 +5362,11 @@ function ApplyKc2027()
     local function processBoxTable(tbl, boxType)
       if type(tbl) ~= "table" or type(tbl.items) ~= "table" or tbl.__kc2027 then return end
 
-      local starCfg = { [1]={300}, [2]={100,200}, [3]={50,100,200} }
-      local roadCfg = { [1]={200}, [2]={100,100}, [3]={50,50,50} }
-      local cfg = (boxType == "star") and starCfg or roadCfg
+      -- Gốc của cả chương, khớp chapterTotalKc trong js_backend/kc_2027.js: rương sao 70%, rương đường 30%
+      local function chapterKc(ch)
+        return ch <= 11 and 210 or ch == 12 and 480 or ch <= 19 and 810 or ch <= 30 and 960 or 1000
+      end
+      local cfg = (boxType == "star") and { {1}, {1,2}, {1,2,4} } or { {1}, {1,1}, {1,1,1} }
 
       local function correctRow(row, key)
         if not row then return end
@@ -5337,9 +5384,14 @@ function ApplyKc2027()
             n = n + 1
           end
         end
-        local amounts = cfg[n]
-        if amounts and amounts[slot] and rawget(row, "outputResource") then
-          row.outputResource = setKc(row.outputResource, amounts[slot])
+        local weights = cfg[n]
+        if weights and weights[slot] and rawget(row, "outputResource") then
+          local total = chapterKc(ch)
+          local sum = math.floor(total * 7 / 10)
+          if boxType ~= "star" then sum = total - sum end
+          local all = 0
+          for _, w in ipairs(weights) do all = all + w end
+          row.outputResource = setKc(row.outputResource, math.floor(sum * weights[slot] / all))
         end
       end
 

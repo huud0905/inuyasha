@@ -88,12 +88,19 @@ end
 
 function DrawBoxRewardLayer:createBoxListView()
 
-    local lvSize = cc.size(self.mBgSize.width, self.mBgSize.height - 130)
+    local note = self.mIsNigthmare and "" or KcBonusNote()
+    local noteH = note ~= "" and 22 or 0
+    if noteH > 0 then
+        local noteLabel = ui.newLabel({text = note, size = 18, color = cc.c3b(150, 70, 20)})
+        noteLabel:setPosition(cc.p(self.mBgSize.width / 2, 78))
+        self.mBgSprite:addChild(noteLabel)
+    end
+    local lvSize = cc.size(self.mBgSize.width, self.mBgSize.height - 130 - noteH)
     self.mBoxListView = ccui.ListView:create()
     self.mBoxListView:setDirection(ccui.ScrollViewDir.vertical)
     self.mBoxListView:setBounceEnabled(true)
     self.mBoxListView:setContentSize(lvSize)
-    self.mBoxListView:setPosition(cc.p(0, 70))
+    self.mBoxListView:setPosition(cc.p(0, 70 + noteH))
     self.mBgSprite:addChild(self.mBoxListView)
     self:refreshBoxListView()
 end
@@ -177,6 +184,8 @@ function DrawBoxRewardLayer:createRewardListView(boxInfo)
         rewardList = AnalysisStrResList(outputResource)
     end
 
+    if not self.mIsNigthmare then KcAddBonus(rewardList) end
+
     for i = 1, table.maxn(rewardList) do
         local data = rewardList[i]
         local lvItem = ccui.Layout:create()
@@ -231,7 +240,7 @@ function DrawBoxRewardLayer:requestDrawBoxReward()
             if response and response.Status == 0 and response.Value then
                 self.mBattleDataCache:updateChapterInfo(response.Value.Chapter)
                 local _ = self.mCallback and self.mCallback()
-                ShowRewardGoods(response.Value.BaseGetGameResourceList)
+                ShowRewardGoods(response.Value.BaseGetGameResourceList, response.Value.KcNote)
                 if not tolua.isnull(self) then
                     self:removeFromParent()
                 end
