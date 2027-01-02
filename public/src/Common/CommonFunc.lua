@@ -5275,7 +5275,7 @@ function ConfirmSweepCost(parent, fightCount, perFight, cb)
 end
 
 -- KC cộng thêm ở Kho Báu và rương chương, khớp js_backend/kc_bonus.js. Máy chủ mới là nơi tính số nhận thật.
-local KC_VIP_PCT = {5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 135, 150, 160, 170, 180, 200}
+local KC_VIP_PCT = {3, 5, 8, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 70, 75, 80, 85, 90, 100}
 
 -- Trả về: phần trăm nhờ VIP, phần trăm nhờ chăm, số ngày chăm, VIP
 function KcBonusPct()
@@ -5295,7 +5295,7 @@ function KcBonusPct()
         end
         days = math.min(14, days + (done and 1 or 0))
     end
-    return KC_VIP_PCT[math.min(vip, #KC_VIP_PCT)] or 0, days >= 14 and 40 or days >= 7 and 20 or 0, days, vip
+    return KC_VIP_PCT[math.min(vip, #KC_VIP_PCT)] or 0, days >= 14 and 20 or days >= 7 and 10 or 0, days, vip
 end
 
 -- Cộng phần thưởng thêm vào KC trong danh sách quà xem trước của rương chương
@@ -5343,12 +5343,20 @@ function ApplyKc2027()
       return s
     end
 
+    -- Số KC trong bảng cũ, và mức mới khoảng 80% mức cũ làm tròn tới 10. Khớp js_backend/kc_2027.js
+    local function oldKc(s)
+      return type(s) == "string" and tonumber(s:match("1111,0,(%d+)")) or 0
+    end
+    local function near80(old)
+      return math.floor(old * 8 / 100 + 0.5) * 10
+    end
+
     -- Xử lý DailytaskRewardModel.items (daily chest theo needCredit)
     do
       local m = _G.DailytaskRewardModel
       if m and type(m.items) == "table" and not m.__kc2027 then
         m.__kc2027 = true
-        local amounts = { [30]=50, [80]=100, [130]=200, [170]=400, [220]=750 }
+        local amounts = { [30]=60, [80]=120, [130]=240, [170]=480, [220]=1000 }
         for _, row in pairs(m.items) do
           local credit = rawget(row, "needCredit") or rawget(row, "NeedCredit")
           if credit and amounts[credit] and rawget(row, "resourceList") then
@@ -5362,36 +5370,28 @@ function ApplyKc2027()
     local function processBoxTable(tbl, boxType)
       if type(tbl) ~= "table" or type(tbl.items) ~= "table" or tbl.__kc2027 then return end
 
-      -- Gốc của cả chương, khớp js_backend/kc_2027.js: rương sao 70%, rương đường 30%; hai chương đầu 60% và 40%
-      local function chapterKc(ch)
-        return ch <= 12 and 500 or ch <= 19 and 810 or ch <= 30 and 960 or 1000
+      -- Sàn từng rương là mức của r906, xếp theo số rương của chương
+      local floors = (boxType == "star") and { {300}, {100,200}, {50,100,200} } or { {200}, {100,100}, {50,50,50} }
+      -- Chép số cũ trước khi sửa, vì chương ảo tính lại từ rương mẫu mỗi lần đọc
+      local old = {}
+      for k, row in pairs(tbl.items) do
+        if type(k) == "number" then old[k] = oldKc(rawget(row, "outputResource")) end
       end
-      local cfg = (boxType == "star") and { {1}, {1,2}, {1,2,4} } or { {1}, {1,1}, {1,1,1} }
 
       local function correctRow(row, key)
-        if not row then return end
-        local ch
-        if key >= 911 then
-          ch = 81 + ((math.floor(key / 10) - 91) % 10)
-        else
-          ch = math.floor(key / 10)
+        if not row or not rawget(row, "outputResource") then return end
+        local ch, slot, mult = math.floor(key / 10), key % 10, 1
+        if ch >= 91 then
+          mult = 1 + math.min(3, (ch - 90) * 0.02)
+          ch = 81 + ((ch - 91) % 10)
         end
-        local slot = key % 10
-        local itemsTbl = tbl.items
         local n = 0
         for i = 1, 3 do
-          if rawget(itemsTbl, ch * 10 + i) ~= nil then
-            n = n + 1
-          end
+          if old[ch * 10 + i] then n = n + 1 end
         end
-        local weights = cfg[n]
-        if weights and weights[slot] and rawget(row, "outputResource") then
-          local total = chapterKc(ch)
-          local sum = math.floor(total * (ch <= 12 and 6 or 7) / 10)
-          if boxType ~= "star" then sum = total - sum end
-          local all = 0
-          for _, w in ipairs(weights) do all = all + w end
-          row.outputResource = setKc(row.outputResource, math.floor(sum * weights[slot] / all))
+        local floor = floors[n] and floors[n][slot]
+        if floor then
+          row.outputResource = setKc(row.outputResource, math.max(floor, near80(math.floor(old[ch * 10 + slot] * mult))))
         end
       end
 
@@ -5425,37 +5425,24 @@ function ApplyKc2027()
       local m = _G.ElitebattleNodeModel
       if m and m.items and not m.__kc2027 then
         m.__kc2027 = true
-        for _, row in pairs(m.items) do
-          if rawget(row, "firstReward") then
-            local fr = row.firstReward
-            if type(fr) == "string" then
-              if fr == "" then
-                row.firstReward = "1111,0,1000||"
-              elseif not fr:find("1111,0,") then
-                row.firstReward = "1111,0,1000||" .. fr
-              else
-                row.firstReward = setKc(fr, 1000)
-              end
-            end
+        local function setFirst(row, amount)
+          local fr = rawget(row, "firstReward")
+          if type(fr) ~= "string" then return end
+          if fr:find("1111,0,") then
+            row.firstReward = setKc(fr, amount)
+          else
+            row.firstReward = "1111,0," .. amount .. "||" .. fr
           end
+        end
+        for _, row in pairs(m.items) do
+          setFirst(row, math.max(1000, near80(oldKc(rawget(row, "firstReward")))))
         end
         local mt = getmetatable(m.items)
         if mt and type(mt.__index) == "function" then
           local old_index = mt.__index
           mt.__index = function(t, k)
             local row = old_index(t, k)
-            if row and rawget(row, "firstReward") then
-              local fr = row.firstReward
-              if type(fr) == "string" then
-                if fr == "" then
-                  row.firstReward = "1111,0,1000||"
-                elseif not fr:find("1111,0,") then
-                  row.firstReward = "1111,0,1000||" .. fr
-                else
-                  row.firstReward = setKc(fr, 1000)
-                end
-              end
-            end
+            if row then setFirst(row, 1600) end
             return row
           end
         end

@@ -22,63 +22,55 @@ export function setKc(resStr, n) {
 // Thưởng hằng ngày dựa theo needCredit
 export function dailyChestKc(needCredit) {
   const map = {
-    30: 50,
-    80: 100,
-    130: 200,
-    170: 400,
-    220: 750
+    30: 60,
+    80: 120,
+    130: 240,
+    170: 480,
+    220: 1000
   };
   return map[needCredit];
 }
 
-// Gốc KC của cả chương: bằng tổng trong bảng cũ, ít nhất 500, tối đa 1.000. Chương ảo (từ mã 91) dùng mức 1.000.
-export function chapterTotalKc(chapter) {
-  if (chapter <= 12) return 500;
-  if (chapter <= 19) return 810;
-  if (chapter <= 30) return 960;
-  return 1000;
+// Số KC ghi trong bảng cũ (mức trước 1/1/2027)
+function oldKc(resStr) {
+  return Number(String(resStr ?? "").match(/(?:^|\|\|)1111,0,(\d+)/)?.[1] ?? 0);
 }
 
-// Phần của các rương sao: 70%. Hai chương đầu giữ 60% như r906 để không rương nào bị giảm.
-export function chapterStarKc(chapter) {
-  return Math.floor((chapterTotalKc(chapter) * (chapter <= 12 ? 6 : 7)) / 10);
+// Mức mới khoảng 80% mức cũ, làm tròn tới 10. Bản sao ở ApplyKc2027 trong CommonFunc.lua, đổi thì đổi cả hai.
+function near80(old) {
+  return Math.round((old * 8) / 100) * 10;
 }
 
-// Thưởng rương chương cốt truyện (star và road)
+// Sàn từng rương: mức 500 mỗi chương của r906. Khoá là số rương của chương.
+const BOX_FLOOR = {
+  "BattleChapterBoxRelation.json": { 1: [300], 2: [100, 200], 3: [50, 100, 200] },
+  "BattleRoadBoxRelation.json": { 1: [200], 2: [100, 100], 3: [50, 50, 50] }
+};
+
+// Gốc KC của một rương chương (sao hoặc đường). Chương ảo từ mã 91 lấy rương mẫu nhân hệ số, như trước 2027.
 export function chapterBoxKc(filename, boxId, rows) {
-  if (!rows || typeof rows !== "object") return undefined;
-  const chapter = Math.floor(boxId / 10);
+  const floors = BOX_FLOOR[filename];
+  if (!floors || !rows || typeof rows !== "object") return undefined;
+  let chapter = Math.floor(boxId / 10);
   const slot = boxId % 10;
-
-  // Đếm số lượng slot hợp lệ (1 đến 3) tồn tại trong rows cho chương này
-  let n = 0;
-  for (let i = 1; i <= 3; i++) {
-    if (rows[chapter * 10 + i] !== undefined) {
-      n++;
-    }
+  let mult = 1;
+  if (chapter >= 91) {
+    mult = 1 + Math.min(3, (chapter - 90) * 0.02);
+    chapter = 81 + ((chapter - 91) % 10);
   }
-  if (n <= 0 || n > 3) return undefined;
-
-  if (slot < 1 || slot > n) return undefined;
-
-  const total = chapterTotalKc(chapter);
-  const star = chapterStarKc(chapter);
-  let sum;
-  let weights;
-  if (filename === "BattleChapterBoxRelation.json") {
-    sum = star;
-    weights = [1, 2, 4].slice(0, n);
-  } else if (filename === "BattleRoadBoxRelation.json") {
-    sum = total - star;
-    weights = [1, 1, 1].slice(0, n);
-  } else {
-    return undefined;
-  }
-  const all = weights.reduce((a, b) => a + b, 0);
-  return Math.floor((sum * weights[slot - 1]) / all);
+  const count = [1, 2, 3].filter((i) => rows[chapter * 10 + i] !== undefined).length;
+  const floor = floors[count]?.[slot - 1];
+  if (floor === undefined) return undefined;
+  const old = Math.trunc(oldKc(rows[chapter * 10 + slot]?.outputResource) * mult);
+  return Math.max(floor, near80(old));
 }
 
-// Gốc, chưa cộng VIP và chăm. Khớp ApplyKc2027 ở CommonFunc.lua và InfiniteTables.lua
-export const ELITE_FIRST_KC = 1000;
+// Quà qua ải tinh anh lần đầu, gốc chưa cộng VIP và chăm. Khớp ApplyKc2027 ở CommonFunc.lua
+export function eliteFirstKc(oldReward) {
+  return Math.max(1000, near80(oldKc(oldReward)));
+}
+
 export const ELITE_FIGHT_KC = 300;
 export const ELITE_VIRTUAL_FIRST_KC_BEFORE_2027 = 2000;
+// Ải tinh anh ảo (mã 47 trở lên). Khớp CommonFunc.lua, InfiniteTables.lua và LuaHostExtensions.js
+export const ELITE_VIRTUAL_FIRST_KC = near80(ELITE_VIRTUAL_FIRST_KC_BEFORE_2027);

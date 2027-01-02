@@ -285,13 +285,13 @@ local HelpText = {
         "4. Ải đã qua có thể đánh lại nhiều lần để gom đồ.",
         "5. Thể Lực tự hồi 1 điểm mỗi 6 phút khi chưa đầy.",
         "6. Bật Auto mà thua một ải thì game đánh lại ải đó thêm 2 lần, vẫn thua mới sang ải khác. Thua không mất Thể Lực.",
-        "7. Tất cả rương của một chương cho tổng cộng tối đa 1.000 Kim Cương, cộng thêm theo VIP và theo số ngày chăm. Cách tính xem ở nút ? của Kho Báu.",
+        "7. Rương sao và rương đường của mỗi chương cho Kim Cương, chương càng về sau càng nhiều. Kim Cương được cộng thêm theo VIP và theo số ngày chăm. Cách tính xem ở nút ? của Kho Báu.",
     },
     AdventureElite = {
         "1. Mỗi ngày có hai đợt, lúc 0 giờ và 18 giờ. Mỗi đợt được bù lại thành 3 lượt.",
         "2. Lượt không cộng dồn, nên hãy đánh hết trước 18 giờ và trước 0 giờ.",
         "3. Thắng một ải thì mở ải kế tiếp.",
-        "4. Lần đầu qua mỗi ải có quà riêng, nhớ bấm nhận. Trong đó có 1.000 Kim Cương, cộng thêm theo VIP và theo số ngày chăm. Cách tính xem ở nút ? của Kho Báu.",
+        "4. Lần đầu qua mỗi ải có quà riêng, nhớ bấm nhận. Trong đó có ít nhất 1.000 Kim Cương, cộng thêm theo VIP và theo số ngày chăm. Cách tính xem ở nút ? của Kho Báu.",
         "5. Mỗi trận tốn 10 Thể Lực. Kim Cương chỉ rơi trong vài trận đầu của ngày.",
     },
     AdventureBoss = {
@@ -340,9 +340,9 @@ local HelpText = {
         "1. Chọn một trong các kho báu bên trái. Mỗi kho báu cho một loại quà khác nhau.",
         "2. Mỗi kho báu có 5 lượt mỗi ngày, không tốn Thể Lực, làm mới lúc 0 giờ.",
         "3. Gây sát thương càng cao thì quà mỗi lượt càng nhiều. Mức quà ghi ở bảng bên phải.",
-        "4. Đạt mốc sát thương thì nhận thêm Kim Cương ở ô phía dưới, gốc 200 mỗi mốc. Sang ngày mới các mốc mở lại từ đầu.",
-        "5. Số Kim Cương đó được cộng thêm theo VIP: VIP 1 +5%, VIP 6 +40%, VIP 12 +100%, từ VIP 20 là +200%.",
-        "6. Chăm: ngày nào mở đủ 5 rương Nhiệm Vụ Ngày thì được tính 1 ngày. Đủ 7 ngày được +20%, đủ 14 ngày được +40%. Mỗi ngày bỏ lỡ bị trừ 7 ngày.",
+        "4. Đạt mốc sát thương thì nhận thêm Kim Cương ở ô phía dưới, gốc 400 mỗi mốc. Sang ngày mới các mốc mở lại từ đầu.",
+        "5. Số Kim Cương đó được cộng thêm theo VIP: VIP 1 +3%, VIP 6 +20%, VIP 12 +50%, từ VIP 20 là +100%.",
+        "6. Chăm: ngày nào mở đủ 5 rương Nhiệm Vụ Ngày thì được tính 1 ngày. Đủ 7 ngày được +10%, đủ 14 ngày được +20%. Mỗi ngày bỏ lỡ bị trừ 7 ngày.",
     },
     GoddessKissScene = {
         "1. Mỗi ngày có 5 lượt Ước. Mỗi lượt thắp sáng ngẫu nhiên từ 1 đến 6 viên ngọc.",

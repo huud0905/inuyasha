@@ -1891,7 +1891,7 @@ const _XXBZ_REWARDS = {
     2: [20, 24, 28, 33, 37, 41, 45, 49, 49],
     3: [24, 29, 33, 38, 43, 48, 52, 57, 57],
 };
-const _XXBZ_TIER_KC = 200; // gốc mỗi mốc, chưa tính VIP và chăm; khớp onceRewardNum trong XxbzRewardBaseRelation.lua
+const _XXBZ_TIER_KC = 400; // gốc mỗi mốc, chưa tính VIP và chăm; khớp onceRewardNum trong XxbzRewardBaseRelation.lua
 
 function _xxbz_hurt_rewards(box_id, hurt) {
     let tier = -1;

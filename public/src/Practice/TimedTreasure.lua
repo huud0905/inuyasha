@@ -509,7 +509,7 @@ function TimedTreasure:refreshKcInfo(info)
     elseif days >= 7 then
         table.insert(lines, string.format("Chăm: %d/14 ngày, đang được +%d%% KC", days, info.CarePct))
     else
-        table.insert(lines, string.format("Chăm: %d/7 ngày, đủ 7 ngày được +20%% KC", days))
+        table.insert(lines, string.format("Chăm: %d/7 ngày, đủ 7 ngày được +10%% KC", days))
     end
     self.mKcLine:setString(table.concat(lines, "\n"))
 end

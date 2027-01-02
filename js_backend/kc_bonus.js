@@ -9,7 +9,7 @@ const CARE_MAX = 14;
 const CARE_LOSE = 7;
 
 // Chỉ số là VIP; VIP 20 trở lên lấy mức cuối. Bản sao ở CommonFunc.lua, đổi số thì đổi cả hai.
-export const VIP_PCT = [0, 5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 135, 150, 160, 170, 180, 200];
+export const VIP_PCT = [0, 3, 5, 8, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 70, 75, 80, 85, 90, 100];
 
 const int = (v) => Math.trunc(Number(v) || 0);
 
@@ -18,7 +18,7 @@ export function vipPct(vip) {
 }
 
 export function carePct(days) {
-  return days >= 14 ? 40 : days >= 7 ? 20 : 0;
+  return days >= 14 ? 20 : days >= 7 ? 10 : 0;
 }
 
 // Đẩy sổ chăm tới ngày `day`: N là số đếm của các ngày đã qua, Done là hôm nay đã nhận đủ 5 rương chưa.

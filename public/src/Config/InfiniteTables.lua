@@ -367,7 +367,7 @@ do
           if row.firstReward then
             row.firstReward = scale_res_str(row.firstReward, scale)
           end
-          local firstDia = (os.time() < 1798736400) and "1111,0,2000" or "1111,0,1000"
+          local firstDia = (os.time() < 1798736400) and "1111,0,2000" or "1111,0,1600"
           if row.firstReward and row.firstReward ~= "" then
             row.firstReward = firstDia .. "||" .. row.firstReward
           else

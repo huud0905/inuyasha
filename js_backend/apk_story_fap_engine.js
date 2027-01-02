@@ -2472,15 +2472,17 @@ function _box_reward(filename, box_id) {
     const bid = _int(box_id, 0);
     let lookupId = bid;
     let infMult = 1.0;
+    let kcId = bid;
     if (bid >= 911) {
         const chId = Math.floor(bid / 10);
         const slot = Math.max(1, Math.min(3, bid % 10));
+        kcId = chId * 10 + slot;
         lookupId = (81 + ((chId - 91) % 10)) * 10 + slot;
         infMult = 1.0 + Math.min(3.0, (chId - 90) * 0.02);
     }
     const row = _rows(filename)[String(lookupId)] ?? {};
     let output = _fieldD(row, ["outputResource", "OutputResource"], "");
-    const kc2027Value = kc2027On() ? chapterBoxKc(filename, lookupId, _rows(filename)) : undefined;
+    const kc2027Value = kc2027On() ? chapterBoxKc(filename, kcId, _rows(filename)) : undefined;
     const isKc2027Active = typeof kc2027Value === "number";
 
     if (isKc2027Active && output) {
