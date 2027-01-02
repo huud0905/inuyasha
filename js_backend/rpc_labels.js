@@ -236,6 +236,7 @@ export const RPC_LABELS = {
 
   // EliteBattle
   'elitebattle.buyfightcount': 'Mua lượt đánh tinh anh',
+  'elitebattle.confight': 'Quét ải tinh anh',
   'elitebattle.drawfirstreward': 'Nhận thưởng ải tinh anh',
   'elitebattle.fight': 'Đánh ải tinh anh',
   'elitebattle.getbattleinfo': 'Xem thông tin ải tinh anh',

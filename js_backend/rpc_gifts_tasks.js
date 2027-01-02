@@ -511,7 +511,10 @@ export function record_daily_task_progress(
   if (key === "elitebattle.fight") {
     if (val.IsSuccess !== "False" && val.IsSuccess !== false && val.Replay !== true) add(2, 1); // Chỉ tính khi thành công và không phải replay
   } else if (key === "elitebattle.confight") {
-    add(2, Math.max(1, Math.trunc(Number(args[1] ?? args[2] ?? 3))));
+    if (val.IsSuccess !== "False" && val.Replay !== true) {
+      const cnt = Math.max(0, Math.min(99, Math.trunc(Number(val.FightCount) || 0)));
+      if (cnt > 0) add(2, cnt);
+    }
   }
 
   // ID 3: 5 lần Đoạt Bảo

@@ -115,6 +115,16 @@ function EliteLayer:ctor(titleBkg, parentLayer)
     self.vitLable:setAnchorPoint(cc.p(0, 0.5))
     self.mTitleBkg:addChild(self.vitLable)
 
+    self.mBtnSweepAll = ui.newButton({
+        normalImage = "c_77.png",
+        text = "Quét Hết",
+        fontSize = 24,
+        position = Adapter.AutoPos(1040, 30),
+        clickAction = function() self:onSweepAllClick() end
+    })
+    self.mBtnSweepAll:setScale(Adapter.MinScale * 0.8)
+    self:addChild(self.mBtnSweepAll)
+
     --挑战触发妖王的提示
     local labelBossTip = ui.newLabel({
         text = TR("{ffcc00}每次挑战胜利会触发一次妖王"),
@@ -200,7 +210,7 @@ function EliteLayer:refershListView()
                     --]]
                     self.mCurElite = eliteInfo
                     BattleDataCache:setSelectEliteIndex(i)
-                    self.mParentLayer:addChild(require("Adventure.EliteDropLayer").new(self.mEliteInfo, eliteInfo, handler(self, self.requestFightInfo)))
+                    self.mParentLayer:addChild(require("Adventure.EliteDropLayer").new(self.mEliteInfo, eliteInfo, handler(self, self.requestFightInfo), function(node) if not tolua.isnull(self) then self:confirmSweep(node) end end))
                 end
             end
         })
@@ -503,6 +513,103 @@ function EliteLayer:updateEliteNodeList(currentNode, nextNode)
             v.PassTime = nextNode.PassTime
         end
     end
+end
+
+function EliteLayer:getSweepCount()
+    local cost = tonumber(self.mElitebattleConfig.fightVITSuccessful) or 10
+    return math.max(0, math.min(self.mLeftFightCount or 0, math.floor((NetworkResData:getPlayerInfo().VIT or 0) / cost), 99))
+end
+
+function EliteLayer:onSweepAllClick()
+    if not self.mEliteInfo then return end
+    require("Config.ElitebattleNodeModel")
+    local targetNode = nil
+    for i = 1, table.maxn(self.mEliteNodeList) do
+        local v = self.mEliteNodeList[i]
+        if v and (v.Flag or 0) >= 2 then
+            v.model = ElitebattleNodeModel.items[v.NodeModelId]
+            targetNode = v
+        end
+    end
+    if not targetNode then
+        ui.showFlashView({parent = self.mParentLayer, image = nil, text = "Chưa có ải nào đã qua để quét."})
+        return
+    end
+    self:confirmSweep(targetNode)
+end
+
+function EliteLayer:confirmSweep(eliteInfo)
+    local cost = tonumber(self.mElitebattleConfig.fightVITSuccessful) or 10
+    if (self.mLeftFightCount or 0) <= 0 then
+        ui.showFlashView({parent = self.mParentLayer, image = nil, text = "Đã hết lượt. Lượt mới có lúc 0 giờ và 18 giờ."})
+        return
+    end
+    if (NetworkResData:getPlayerInfo().VIT or 0) < cost then
+        showStaOrVitNotEnough(ResourcetypeSub.eVIT)
+        return
+    end
+    local bagSpace = checkBagSpace({switchType = 1, callback = function() game.replaceScene(require("Adventure.AdventureScene").new(BattleType.eElite), "CCtransitionCrossFade", 0.1) end})
+    if not bagSpace then return end
+
+    local n = self:getSweepCount()
+    local name = eliteInfo.model and eliteInfo.model.name or ""
+    local layer = nil
+    layer = require("Common.MessageBoxLayer").new({
+        bgImage = "c_43.png",
+        title = "Quét Ải Tinh Anh",
+        closeBtnImage = "",
+        content = string.format("Dùng %d lượt còn lại quét %s, tốn %d Thể Lực. Muốn đánh ải mới thì hãy đánh trước. Quét luôn?", n, name, n * cost),
+        leftBtnTitle = TR("取消"),
+        rightBtnTitle = TR("确定"),
+        leftBtnCallback = function()
+            if layer and not tolua.isnull(layer) then
+                layer:removeFromParent()
+            end
+        end,
+        rightBtnCallback = function()
+            if layer and not tolua.isnull(layer) then
+                layer:removeFromParent()
+            end
+            if not tolua.isnull(self) then
+                self:requestConFight(eliteInfo.NodeModelId)
+            end
+        end
+    })
+    self.mParentLayer:addChild(layer, 128)
+end
+
+function EliteLayer:requestConFight(nodeId)
+    if self.mSweeping then return end
+    self.mSweeping = true
+    LoadingWait:begin(self.mParentLayer)
+    HttpRequest("EliteBattle", "ConFight", {nodeId}, handler(self, self.responseConFight))
+end
+
+function EliteLayer:responseConFight(response)
+    LoadingWait:ends()
+    if tolua.isnull(self) then return end
+    self.mSweeping = false
+    if not (response and response.Status == 0 and response.Value) then return end
+    local v = response.Value
+    if v.BattleInfo then
+        self:updateBattleInfo(v.BattleInfo)
+    end
+    if self.vitLable and not tolua.isnull(self.vitLable) then
+        self.vitLable:setString(TR("体力:") .. NumberToBigUnit(NetworkResData:getPlayerInfo().VIT))
+    end
+    local box = require("Common.MessageBoxLayer").new({
+        bgImage = "c_43.png",
+        title = string.format("Quét %d Lượt", tonumber(v.FightCount) or 0),
+        closeBtnImage = "",
+        middleBtnTitle = TR("确定"),
+        middleBtnCallback = function(target)
+            if target and not tolua.isnull(target) then
+                target:removeFromParent()
+            end
+        end
+    })
+    self.mParentLayer:addChild(box, 128)
+    box:showGetGameResoureList(v.BaseGetGameResourceList or {})
 end
 
 ----------------------------------------------------

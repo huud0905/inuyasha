@@ -3591,9 +3591,7 @@ function handleRpcRequestInner(conn, rawBodyStr) {
           let safeEquipMats = [];
           let safeTreasureMats = [];
           if (!unlimitedStep) {
-            if (Number(h_row.lv) < (Number(step_cfg.needLv) || 0)) {
-              return { statusCode: 200, data: formatRpcResponse({}, null, -1, "Tướng chưa đủ cấp để đột phá") };
-            }
+            // Đột Phá không đòi cấp, chỉ cần nguyên liệu
             const matCounts = new Map();
             for (const id of rawMats) {
               matCounts.set(id, (matCounts.get(id) || 0) + 1);
@@ -4105,13 +4103,6 @@ function handleRpcRequestInner(conn, rawBodyStr) {
               stop_reason = "max";
               break;
             }
-            const req_lv = Math.max(0, Number(step_cfg.needLv ?? step_cfg.needLV ?? 0));
-            if (hero_lv < req_lv) {
-              stop_reason = "need_lv";
-              need_lv = req_lv;
-              break;
-            }
-
             let step_gold = 0;
             const req_props = new Map();
             const req_equips = new Map();

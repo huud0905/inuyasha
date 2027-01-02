@@ -113,7 +113,7 @@ function VipGiftPreviewLayer:refreshListView()
             --outlineColor = ColorList.ccOutline,
         })
         lvItem:addChild(goodsInfoLabel)
-        self.mListView:addChild(lvItem)
+        self.mListView:pushBackCustomItem(lvItem)
     end
     print("refreshListView End")
 end

@@ -4541,23 +4541,23 @@ function toRewardGroups(list) {
 
 export function redeemGiftCode(conn, playerId, rawCode, ctx) {
   const code = String(rawCode || "").trim().toUpperCase();
-  if (!code) return { ok: false, errCode: -8901, error: "Mã Giftcode không được để trống!" };
+  if (!code) return { ok: false, errCode: -1, error: "Mã Giftcode không được để trống!" };
   const list = getGiftCodes(conn);
   const idx = list.findIndex((g) => g.code === code);
-  if (idx < 0) return { ok: false, errCode: -8901, error: "Mã Giftcode không tồn tại!" };
+  if (idx < 0) return { ok: false, errCode: -1, error: "Mã Giftcode không tồn tại!" };
   const gc = list[idx];
-  if (!gc.enabled) return { ok: false, errCode: -8903, error: "Mã Giftcode đang tạm khóa!" };
+  if (!gc.enabled) return { ok: false, errCode: -1, error: "Mã Giftcode đang tạm khóa!" };
   if (gc.startDate) {
     const startTs = parseDateTimeToSec(gc.startDate);
     if (startTs > 0 && nowTs() < startTs) {
-      return { ok: false, errCode: -8903, error: "Mã Giftcode chưa tới giờ sử dụng!" };
+      return { ok: false, errCode: -1, error: "Mã Giftcode chưa tới giờ sử dụng!" };
     }
   }
   const endTs = parseDateTimeToSec(gc.endDate);
-  if (endTs > 0 && nowTs() > endTs) return { ok: false, errCode: -8903, error: "Mã Giftcode đã hết hạn!" };
-  if (gc.maxUses > 0 && gc.usedCount >= gc.maxUses) return { ok: false, errCode: -8903, error: "Mã Giftcode đã hết lượt sử dụng!" };
+  if (endTs > 0 && nowTs() > endTs) return { ok: false, errCode: -1, error: "Mã Giftcode đã hết hạn!" };
+  if (gc.maxUses > 0 && gc.usedCount >= gc.maxUses) return { ok: false, errCode: -1, error: "Mã Giftcode đã hết lượt sử dụng!" };
   const pid = String(playerId);
-  if (gc.usedBy.includes(pid)) return { ok: false, errCode: -8902, error: "Bạn đã sử dụng mã Giftcode này rồi!" };
+  if (gc.usedBy.includes(pid)) return { ok: false, errCode: -1, error: "Bạn đã sử dụng mã Giftcode này rồi!" };
 
   const minVip = Math.min(30, Math.max(0, mp.safeInt(gc.minVip, 0)));
   if (minVip > 0) {
@@ -4568,7 +4568,7 @@ export function redeemGiftCode(conn, playerId, rawCode, ctx) {
     }
   }
 
-  if (!gc.rewards || gc.rewards.length === 0) return { ok: false, errCode: -8903, error: "Giftcode chưa cấu hình phần quà!" };
+  if (!gc.rewards || gc.rewards.length === 0) return { ok: false, errCode: -1, error: "Giftcode chưa cấu hình phần quà!" };
 
   const groups = toRewardGroups(gc.rewards);
   const bagCheck = check_bag_capacity_for_rewards(conn, pid, groups);
@@ -4591,7 +4591,7 @@ export function redeemGiftCode(conn, playerId, rawCode, ctx) {
     [pid, claimFeature]
   ).fetchone();
   if (alreadyClaimed) {
-    return { ok: false, errCode: -8902, error: "Bạn đã sử dụng mã Giftcode này rồi!" };
+    return { ok: false, errCode: -1, error: "Bạn đã sử dụng mã Giftcode này rồi!" };
   }
   const claimCur = conn.execute(
     "INSERT OR IGNORE INTO player_feature_state (player_id, feature, data_json) VALUES (?, ?, ?)",
@@ -4599,7 +4599,7 @@ export function redeemGiftCode(conn, playerId, rawCode, ctx) {
   );
   const claimedNew = claimCur && typeof claimCur.rowcount === "number" ? claimCur.rowcount : (claimCur && typeof claimCur.changes === "number" ? claimCur.changes : 1);
   if (claimedNew === 0) {
-    return { ok: false, errCode: -8902, error: "Bạn đã sử dụng mã Giftcode này rồi!" };
+    return { ok: false, errCode: -1, error: "Bạn đã sử dụng mã Giftcode này rồi!" };
   }
   const prevUsedCount = gc.usedCount;
   const prevUsedByLen = gc.usedBy.length;

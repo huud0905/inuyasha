@@ -554,6 +554,29 @@ export function ensureEliteJudgeForClaim(conn, player_id, data, ctx) {
     }
 }
 
+function _eliteWinRewards(info, nodeId, vnNow) {
+    const vnDay = Math.floor(vnNow / 86400);
+    if (info.KcDay !== vnDay) { info.KcDay = vnDay; info.KcFights = 0; }
+    const eliteCfg = Object.values(loadCfg("ElitebattleConfig.json").items || {})[0] || {};
+    const maxEliteFree = kc2027On() ? _round32g_int(eliteCfg.maxFightNum, 3) : 2 * _round32g_int(eliteCfg.maxFightNum, 3);
+    let rawEliteRewards = adventureRewards(apk_full_parity_engine.resolve_elite_fight_reward(nodeId));
+    let eliteRewards = rawEliteRewards;
+    const isUnlimited = temp_unlimited_config.is_unlimited();
+    const has1111 = rawEliteRewards.some(group => Array.isArray(group.PlayerAttr) && group.PlayerAttr.some(attr => Number(attr.ResourceTypeSub) === 1111));
+    if (!isUnlimited && info.KcFights >= maxEliteFree && has1111) {
+        eliteRewards = rawEliteRewards.map(group => {
+            if (!Array.isArray(group.PlayerAttr)) return group;
+            const filteredAttrs = group.PlayerAttr.filter(attr => Number(attr.ResourceTypeSub) !== 1111);
+            if (filteredAttrs.length === group.PlayerAttr.length) return group;
+            const copy = { ...group, PlayerAttr: filteredAttrs };
+            return copy;
+        }).filter(group => Object.values(group).some(v => !Array.isArray(v) || v.length > 0));
+    } else if (!isUnlimited && has1111) {
+        info.KcFights = _round32g_int(info.KcFights, 0) + 1;
+    }
+    return eliteRewards;
+}
+
 export function _round32g_elite(conn, player_id, method, data, ctx) {
     const feature = "elite_battle";
     const state = _round32g_state(conn, player_id, feature, () => ({
@@ -643,6 +666,77 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
     const index = nodes.findIndex((row) => row.NodeModelId === nodeId);
     if (index < 0) return err("Unknown elite node");
     const node = nodes[index];
+    if (method === "confight") {
+        const nowSec = Math.floor(Date.now() / 1000);
+        if (info.FightCount < 1 && info.LastConFight && info.LastConFight.NodeId === nodeId &&
+            nowSec - Number(info.LastConFight.At || 0) <= 120) {
+            return ok({ ...info.LastConFight.Value, Replay: true });
+        }
+        if (Number(node.Flag) < 2) return err("Chỉ quét được ải đã qua. Hãy thắng ải này một lần trước.");
+        let count = 0;
+        let vitCost = 10;
+        const isUnlimited = temp_unlimited_config.is_unlimited();
+        if (!isUnlimited) {
+            const cfg = Object.values(loadCfg("ElitebattleConfig.json").items || {})[0] || {};
+            vitCost = _round32g_int(cfg.fightVITSuccessful, 10);
+            let vit = 0;
+            try {
+                const r = conn.execute("SELECT vit FROM players WHERE player_id = ?", [player_id]).fetchone();
+                vit = _round32g_int(r?.vit ?? (Array.isArray(r) ? r[0] : 0), 0);
+            } catch {
+                vit = 0;
+            }
+            count = Math.min(integer(info.FightCount), Math.floor(vit / vitCost), 99);
+        } else {
+            count = Math.min(integer(info.FightCount), 99);
+        }
+        if (count < 1) {
+            if (integer(info.FightCount) < 1) return err("Đã hết lượt Ải Tinh Anh. Lượt mới có lúc 0 giờ và 18 giờ.");
+            return err("Không đủ Thể Lực để quét.");
+        }
+        const kcDay0 = info.KcDay, kcFights0 = info.KcFights;
+        const rewards = [];
+        for (let i = 0; i < count; i += 1) {
+            rewards.push(..._eliteWinRewards(info, nodeId, vnNow));
+        }
+        const bag = check_bag_capacity_for_rewards(conn, player_id, rewards);
+        if (!bag.ok) {
+            info.KcDay = kcDay0;
+            info.KcFights = kcFights0;
+            return err(bag.error || "Túi đã đầy, hãy dọn túi trước khi quét.");
+        }
+        let avatar = {};
+        if (!isUnlimited) {
+            const [okVit, vitAv] = spend_currency(conn, player_id, "vit", vitCost * count);
+            if (!okVit) {
+                info.KcDay = kcDay0;
+                info.KcFights = kcFights0;
+                return err("Không đủ Thể Lực để quét.");
+            }
+            avatar = vitAv || {};
+        }
+        info.FightCount -= count;
+        const slimInfo = {
+            FightCount: info.FightCount,
+            BuyCount: info.BuyCount,
+            ConsumeBuyCount: info.ConsumeBuyCount,
+            RefreshCount: info.RefreshCount,
+            CanFightTime: info.CanFightTime,
+        };
+        const value = {
+            IsSuccess: "True",
+            FightCount: count,
+            NodeId: nodeId,
+            BattleInfo: slimInfo,
+            BossId: 0,
+        };
+        info.LastConFight = {
+            NodeId: nodeId,
+            At: nowSec,
+            Value: { ...value, BaseGetGameResourceList: rewards },
+        };
+        return _round32g_claim(conn, player_id, ctx, feature, state, value, rewards, avatar);
+    }
     if (method === "drawfirstreward") {
         if (node.CanDraw !== "True") return ok({ NodeInfo: node, BaseGetGameResourceList: [] });
         node.CanDraw = "False";
@@ -687,26 +781,7 @@ export function _round32g_elite(conn, player_id, method, data, ctx) {
     } else if (node.Flag >= 2 && index + 1 === nodes.length && nodeId < apk_full_parity_engine.EL_MAX) {
         nodes.push({ NodeModelId: nodeId + 1, Flag: 1, CanDraw: "False" });
     }
-    // Mỗi ngày chỉ 6 trận đầu rơi KC, từ 1/1/2027 còn 3 trận (3 x 300 = 900): chặn mua Lệnh Tinh Anh bằng vàng để cày KC
-    const vnDay = Math.floor(vnNow / 86400);
-    if (info.KcDay !== vnDay) { info.KcDay = vnDay; info.KcFights = 0; }
-    const eliteCfg = Object.values(loadCfg("ElitebattleConfig.json").items || {})[0] || {};
-    const maxEliteFree = kc2027On() ? _round32g_int(eliteCfg.maxFightNum, 3) : 2 * _round32g_int(eliteCfg.maxFightNum, 3);
-    let rawEliteRewards = adventureRewards(apk_full_parity_engine.resolve_elite_fight_reward(nodeId));
-    let eliteRewards = rawEliteRewards;
-    const isUnlimited = temp_unlimited_config.is_unlimited();
-    const has1111 = rawEliteRewards.some(group => Array.isArray(group.PlayerAttr) && group.PlayerAttr.some(attr => Number(attr.ResourceTypeSub) === 1111));
-    if (!isUnlimited && info.KcFights >= maxEliteFree && has1111) {
-        eliteRewards = rawEliteRewards.map(group => {
-            if (!Array.isArray(group.PlayerAttr)) return group;
-            const filteredAttrs = group.PlayerAttr.filter(attr => Number(attr.ResourceTypeSub) !== 1111);
-            if (filteredAttrs.length === group.PlayerAttr.length) return group;
-            const copy = { ...group, PlayerAttr: filteredAttrs };
-            return copy;
-        }).filter(group => Object.values(group).some(v => !Array.isArray(v) || v.length > 0));
-    } else if (!isUnlimited && has1111) {
-        info.KcFights = _round32g_int(info.KcFights, 0) + 1;
-    }
+    const eliteRewards = _eliteWinRewards(info, nodeId, vnNow);
     const eliteValue = { IsSuccess: "True", TargetCsHp: _build_win_target_cs_hp(conn, player_id), BossId: 0 };
     info.LastFight = {
         NodeId: nodeId,
@@ -1548,7 +1623,7 @@ export function _round32g_nightmare(conn, player_id, method, data, ctx) {
 }
 
 const NIGHTMARE_VIT_COST = 10;
-const eliteMethods = new Set(["getbattleinfo", "getfightinfo", "buyfightcount", "drawfirstreward", "fight"]);
+const eliteMethods = new Set(["getbattleinfo", "getfightinfo", "buyfightcount", "drawfirstreward", "fight", "confight"]);
 const bossMethods = new Set([
     "getbosslist", "getbossinfo", "jifenranking", "getfightinfo", "fight",
     "friendhelp", "buycount", "boxlist", "drawbox", "onekeydrawbox", "exchangeinfo", "exchange",

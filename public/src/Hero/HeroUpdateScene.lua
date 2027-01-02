@@ -1017,23 +1017,6 @@ function HeroUpdateScene:createHeroBreakthrough(step)
         inbornLable:setPosition(cc.p(100, 210))
         inbornLable:setColor(ColorList.ccWhite)
         materialBgSprite:addChild(inbornLable)
-
-        --需要等级
-        local heroStepItem = ConfigFunc:getHeroStepAttr(self.mHero.HeroModelId, step)
-        local needLvLable = ui.newLabel({
-            text        = TR("(需要")..heroStepItem.needLV..TR("级)"),
-            size        = 24,
-            needOutLine = true,
-            font        = _FONT_PANGWA,
-        })
-        needLvLable:setPosition(cc.p(230, 210))
-
-        if self.mHero.Lv < heroStepItem.needLV then
-            needLvLable:setColor(cc.c3b(255,0,0))
-        else
-            needLvLable:setColor(ColorList.ccGreen)
-        end
-        materialBgSprite:addChild(needLvLable)
     end
 
     --开始突破按钮
@@ -1042,17 +1025,9 @@ function HeroUpdateScene:createHeroBreakthrough(step)
         normalImage = "c_76.png",
         text        = TR("开始突破"),
         clickAction = function()
-            --进阶等级限制的判断
+            -- Chặn khi đã đột phá hết bậc
             if not ConfigFunc:getHeroStepAttr(self.mHero.HeroModelId, step + 1) then
                 ui.showFlashView({parent = self, text = TR("人物突破达到上限！")})
-                self:executeGuide()
-                return
-            end
-
-            local curStepAttr = ConfigFunc:getHeroStepAttr(self.mHero.HeroModelId, step)
-            local needLV = (curStepAttr and curStepAttr.needLV) or 0
-            if self.mHero.Lv < needLV then
-                ui.showFlashView({parent = self, text = string.format(TR("进阶到下一级需要等级%d"), needLV)})
                 self:executeGuide()
                 return
             end
@@ -1080,12 +1055,6 @@ function HeroUpdateScene:createHeroBreakthrough(step)
         clickAction = function()
             if not ConfigFunc:getHeroStepAttr(self.mHero.HeroModelId, step + 1) then
                 ui.showFlashView({parent = self, text = TR("人物突破达到上限！")})
-                return
-            end
-            local curStepAttr = ConfigFunc:getHeroStepAttr(self.mHero.HeroModelId, step)
-            local needLV = (curStepAttr and curStepAttr.needLV) or 0
-            if self.mHero.Lv < needLV then
-                ui.showFlashView({parent = self, text = string.format(TR("进阶到下一级需要等级%d"), needLV)})
                 return
             end
             self:requestHeroStepUpMax(self.mHero.Id)

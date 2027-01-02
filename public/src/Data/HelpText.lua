@@ -292,6 +292,7 @@ local HelpText = {
         "3. Thắng một ải thì mở ải kế tiếp.",
         "4. Lần đầu qua mỗi ải có quà riêng, nhớ bấm nhận.",
         "5. Mỗi trận tốn 10 Thể Lực. Kim Cương chỉ rơi trong vài trận đầu của ngày.",
+        "6. Ải đã qua có thể bấm Quét để dùng hết lượt còn lại trong một lần. Quà, Thể Lực và Kim Cương tính như đánh tay.",
     },
     AdventureBoss = {
         "1. Đánh thường tốn 1 lượt và 5 Thể Lực. Đánh Toàn Lực tốn 3 lượt và 15 Thể Lực, bù lại Công của đội tăng gấp 3 và ra trận đã đầy Nộ.",
@@ -527,10 +528,10 @@ local HelpText = {
     EquipCompose = {
         "1. Đặt 5 món cùng phẩm chất để hợp thành 1 món phẩm chất cao hơn.",
         "2. Muốn ra đúng loại, ví dụ vũ khí, thì đặt 5 món cùng loại đó.",
-        "3. Hợp Nhanh giúp hợp nhiều lần một lúc.",
+        "3. Hợp Nhanh giúp hợp nhiều lần một lúc. Có Đá Song Sinh trang bị thì tự dùng, mỗi lần tốn 1 đá và nhận 2 món (nút Hợp Thành cũng vậy).",
         "4. Đá quý: 4 viên cùng loại cùng cấp hợp thành 1 viên cấp cao hơn. Từ Lv16 cần 5 viên.",
         "5. Có Đá Song Sinh đúng cấp muốn ra thì nhận 2 viên, mỗi lần tốn 1 Đá Song Sinh. Đá này tự được dùng khi bấm Hợp Thành.",
-        "6. Hợp Nhanh và nâng đá đang gắn trên tướng không dùng Đá Song Sinh.",
+        "6. Hợp Nhanh đá quý và nâng đá đang gắn trên tướng không dùng Đá Song Sinh.",
     },
     EquipEnhance = {
         "1. Cường hóa tốn Vàng và tăng chỉ số của món trang bị.",

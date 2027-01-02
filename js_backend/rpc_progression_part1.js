@@ -15,6 +15,7 @@ import {
   err,
   rank_fixtures,
   BAG_BASE_SIZES,
+  get_goods_qty,
 } from "./rpc_common.js";
 import {
   normStackNum,
@@ -592,6 +593,14 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     let gold = goldRow ? _int(goldRow.gold, 0) : 0;
     const goldCosts = { 1: 1000, 2: 5000, 3: 10000, 4: 100000, 5: 500000, 6: 5000000, 7: 10000000 };
 
+    // Đếm Đá Song Sinh theo phẩm NGUYÊN LIỆU
+    const stoneModelsByColor = { 4: 16050066, 5: 16050067, 6: 16050068, 7: 16050079 };
+    const stoneCounts = new Map();
+    for (const modelId of Object.values(stoneModelsByColor)) {
+      stoneCounts.set(modelId, get_goods_qty(conn, playerId, modelId));
+    }
+    const usedStones = new Map();
+
     const consumeQtyById = new Map();
     const outCountsByEmid = new Map();
     let totalBatches = 0;
@@ -624,6 +633,8 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
 
       const cost = goldCosts[colorLv] ?? 1000;
       const targetColor = colorLv + 1;
+      const stoneModelId = stoneModelsByColor[colorLv];
+
       // Giống hợp thành lẻ: ngẫu nhiên giữa các món thuộc bộ (equipGroupID > 0) cùng loại/phẩm; không có bộ thì lấy mọi món
       const bestModelByType = new Map();
       for (const [eid, em] of Object.entries(equipModels)) {
@@ -650,29 +661,57 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
         const pool = poolForType(targetType);
         return pool.length > 0 ? pool[Math.floor(Math.random() * pool.length)] : null;
       };
+      const isUnlimitedCompose = temp_unlimited_config.is_unlimited();
+
       // Chia `possible` mẻ cho các món: ngẫu nhiên từng mẻ (tối đa 2000), phần dư chia đều để giữ O(K)
       const addOutputs = (tid, possible) => {
         if (possible <= 0) return;
+        let doubles = 0;
+        if (isUnlimitedCompose) {
+          doubles = possible;
+        } else if (stoneModelId) {
+          const avail = stoneCounts.get(stoneModelId) || 0;
+          doubles = Math.min(possible, avail);
+          stoneCounts.set(stoneModelId, avail - doubles);
+          usedStones.set(stoneModelId, (usedStones.get(stoneModelId) || 0) + doubles);
+        }
+
         const simCount = Math.min(possible, 2000);
         for (let i = 0; i < simCount; i++) {
           const emid = resolveOutEmid(tid);
-          if (emid) outCountsByEmid.set(emid, (outCountsByEmid.get(emid) || 0) + 1);
+          if (emid) {
+            const outQty = i < doubles ? 2 : 1;
+            outCountsByEmid.set(emid, (outCountsByEmid.get(emid) || 0) + outQty);
+          }
         }
         const rem = possible - simCount;
-        const pool = rem > 0 ? poolForType(tid) : [];
-        if (pool.length > 0) {
-          const base = Math.floor(rem / pool.length);
-          const extra = rem % pool.length;
-          if (base > 0) {
-            for (const id of pool) outCountsByEmid.set(id, (outCountsByEmid.get(id) || 0) + base);
-          }
-          for (let i = 0; i < extra; i++) {
-            const rId = pool[Math.floor(Math.random() * pool.length)];
-            outCountsByEmid.set(rId, (outCountsByEmid.get(rId) || 0) + 1);
+        if (rem > 0) {
+          const pool = poolForType(tid);
+          if (pool.length > 0) {
+            const base = Math.floor(rem / pool.length);
+            const extra = rem % pool.length;
+            if (base > 0) {
+              for (const id of pool) outCountsByEmid.set(id, (outCountsByEmid.get(id) || 0) + base);
+            }
+            for (let i = 0; i < extra; i++) {
+              const rId = pool[Math.floor(Math.random() * pool.length)];
+              outCountsByEmid.set(rId, (outCountsByEmid.get(rId) || 0) + 1);
+            }
+            const bonus = Math.max(0, doubles - simCount);
+            if (bonus > 0) {
+              const bonusBase = Math.floor(bonus / pool.length);
+              const bonusExtra = bonus % pool.length;
+              if (bonusBase > 0) {
+                for (const id of pool) outCountsByEmid.set(id, (outCountsByEmid.get(id) || 0) + bonusBase);
+              }
+              for (let i = 0; i < bonusExtra; i++) {
+                const rId = pool[Math.floor(Math.random() * pool.length)];
+                outCountsByEmid.set(rId, (outCountsByEmid.get(rId) || 0) + 1);
+              }
+            }
           }
         }
       };
-      const isUnlimitedCompose = temp_unlimited_config.is_unlimited();
 
       // 1) Same-typeId 5-of-a-kind batches in O(1) math per type
       const byType = new Map();
@@ -723,7 +762,18 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
           chosenType = eligibleTypeIds[Math.floor(Math.random() * eligibleTypeIds.length)];
         }
         const outEmid = resolveOutEmid(chosenType);
-        outCountsByEmid.set(outEmid, (outCountsByEmid.get(outEmid) || 0) + 1);
+        let outQty = 1;
+        if (isUnlimitedCompose) {
+          outQty = 2;
+        } else if (stoneModelId) {
+          const avail = stoneCounts.get(stoneModelId) || 0;
+          if (avail > 0) {
+            outQty = 2;
+            stoneCounts.set(stoneModelId, avail - 1);
+            usedStones.set(stoneModelId, (usedStones.get(stoneModelId) || 0) + 1);
+          }
+        }
+        outCountsByEmid.set(outEmid, (outCountsByEmid.get(outEmid) || 0) + outQty);
         totalBatches += 1;
       }
       if (insufficientGold) break;
@@ -737,6 +787,19 @@ export function handle_progression_part1(conn, playerId, key, data, ctx, module,
     }
 
     const avatarOut = { ...curAvatar };
+
+    // Trừ Đá Song Sinh trước khi trừ trang bị nguyên liệu
+    if (!temp_unlimited_config.is_unlimited()) {
+      for (const [stoneModelId, soDaDung] of usedStones.entries()) {
+        if (soDaDung <= 0) continue;
+        const [spOk, spAvatar, spMsg] = spend_resource_str(conn, playerId, `1605,${stoneModelId},1`, context, soDaDung);
+        if (!spOk) {
+          return err(spMsg || "Không đủ Đá Song Sinh");
+        }
+        mergeAvatarDiff(avatarOut, spAvatar);
+      }
+    }
+
     const cBatch = consumeStackedEntityBatch(conn, playerId, "Equip", consumeQtyById, { avatar: avatarOut });
     const consumedById = new Map((cBatch.consumedEntries || []).map(({ id, consumed }) => [id, consumed]));
     let refundGold = 0;

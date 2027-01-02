@@ -15,11 +15,12 @@ title = TR("副本预览"),
 })
 end)
 
-function EliteDropLayer:ctor(battleInfo, eliteData, fightCallback)
+function EliteDropLayer:ctor(battleInfo, eliteData, fightCallback, sweepCallback)
     if ApplyKc2027 then ApplyKc2027() end
     self.mBattleInfo = battleInfo
     self.mCurElite = eliteData
     self.mFightCallback = fightCallback
+    self.mSweepCallback = sweepCallback
     self.mParentLayer = self.mBgSprite
     self.mParentSize = self.mBgSprite:getContentSize()
     self.mDrawBoxCallback = cbDrawBox
@@ -132,6 +133,26 @@ color = ColorList.ccBlack,
 vitLabel:setPosition(cc.p(self.mParentSize.width * 0.65, 90))
 self.mParentLayer:addChild(vitLabel)
 
+if self.mSweepCallback and (tonumber(self.mCurElite.Flag) or 0) >= 2 then
+    local left = self.mBattleInfo.FightCount + (self.mBattleInfo.BuyCount - self.mBattleInfo.ConsumeBuyCount)
+    local cost = ElitebattleConfig.items[1].fightVITSuccessful
+    local n = math.max(0, math.min(left, math.floor((NetworkResData:getPlayerInfo().VIT or 0) / cost), 99))
+    self.mBtnSweep = ui.newButton({
+        normalImage = "c_7.png",
+        text = string.format("Quét %d Lượt", n),
+        fontSize = 26,
+        position = cc.p(self.mParentSize.width * 0.28, 90),
+        textColor = ColorList.ccWhite,
+        clickAction = function()
+            local cb = self.mSweepCallback
+            local node = self.mCurElite
+            self:removeFromParent()
+            cb(node)
+        end
+    })
+    self.mParentLayer:addChild(self.mBtnSweep)
+end
+
 
 
 --- 初始化掉落预览
@@ -228,7 +249,7 @@ function EliteDropLayer:createTableView()
                 custom_item:addChild(tempCard)
             end
         end
-        self.mListView:addChild(custom_item)
+        self.mListView:pushBackCustomItem(custom_item)
     end
     self.mListView:setItemsMargin(1.5)
 
